@@ -2134,7 +2134,7 @@ function pickerHtml(q){
   const taken={};
   (pickMode==="plan"?D.plans.filter(p=>p.week_start===planWeek):D.moves.filter(mv=>mv.week_start===week))
     .forEach(x=>taken[x.scope_item_id]=1);
-  const list=D.scope.filter(s=>!q||((s.code+" "+s.description).toLowerCase().indexOf(q.toLowerCase())>=0)).slice(0,60);
+  const list=D.scope.filter(s=>!q||((s.code+" "+s.description).toLowerCase().indexOf(q.toLowerCase())>=0));
   return '<div class="ph"><div class="pt">'+(pickMode==="plan"?"What are you planning?":"What did you work on?")+
     '</div><button class="x" data-act="close">✕</button></div><div style="padding:14px">'+
     '<input class="in" id="pickQ" placeholder="Search by ID or description" value="'+esc(q||"")+'" data-act="pickq">'+
