@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MJGG Purchase orders</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="GreenGuard">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root{--g:#1f4e3d;--g2:#2e7d5b;--bg:#f4f6f3;--ink:#1a1f1c;--mut:#6b746f;--line:#dde3df;--yellow:#fff2cc;--red:#b91c1c;--ok:#15803d;--amber:#b45309}
+  *{box-sizing:border-box} body{margin:0;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:var(--g);color:#fff;padding:10px 18px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:5} header h1{font-size:16px;margin:0;flex:1;font-weight:600} header button,header a{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:8px;padding:7px 10px;font:inherit;cursor:pointer;text-decoration:none}
+  main{padding:14px 18px;max-width:1100px;margin:0 auto}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+  h2{font-size:13px;margin:0 0 10px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+  label{display:block;font-size:12px;color:var(--mut);margin:8px 0 3px} input,select,textarea{font:inherit;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:#fff;width:100%} input.y{background:var(--yellow)}
+  .row{display:flex;gap:10px;flex-wrap:wrap} .row>div{flex:1;min-width:150px}
+  .btn{padding:8px 14px;border:0;border-radius:8px;background:var(--g2);color:#fff;font-weight:600;cursor:pointer;font:inherit} .btn.secondary{background:#fff;color:var(--g);border:1.5px solid var(--g)} .btn.sm{padding:4px 8px;font-size:12px;font-weight:500} .btn:disabled{opacity:.5}
+  .mut{color:var(--mut)} .hidden{display:none} .ok{color:var(--ok)} .neg{color:var(--red)} .amber{color:var(--amber)}
+  .kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px} .kpi div{background:#f8faf8;border:1px solid var(--line);border-radius:10px;padding:10px} .kpi b{display:block;font-size:19px;margin-top:2px} .kpi small{color:var(--mut)}
+  table{width:100%;border-collapse:collapse;font-size:13px} th,td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top} th{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.03em} td.r,th.r{text-align:right} tr.sel td{background:#eef6f1}
+  #lines input{padding:5px 6px} #lines td{padding:3px 3px}
+  .pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:600;background:#eef3ef;color:var(--g)} .pill.Received{background:#e8f1ff;color:#1d4ed8} .pill.Invoiced{background:#e6f4ea;color:var(--ok)} .pill.Cancelled{background:#f3f4f6;color:var(--mut)}
+  .hd{display:none}
+  @media print{ body{background:#fff;font-size:12px} header,.noprint{display:none!important} .card{border:0;padding:0} main{padding:0;max-width:none} .hd{display:flex;justify-content:space-between;border-bottom:3px solid var(--g);padding-bottom:8px;margin-bottom:14px} .hd h1{font-size:20px;margin:0;color:var(--g)} }
+</style>
+</head>
+<body>
+<header><h1>Purchase orders</h1><a href="./hub.html">Hub</a><a href="./payables.html">Payables</a><button id="btnOut" class="hidden">Sign out</button></header>
+<main>
+<section id="vLogin" class="card" style="max-width:420px;margin:40px auto"><h2>Sign in</h2><label>Email</label><input id="email" type="email"><label>Password</label><input id="pw" type="password"><button class="btn" id="btnLogin" style="margin-top:12px;width:100%">Sign in</button><div id="loginMsg"></div></section>
+<section id="vP" class="hidden">
+  <div class="card noprint"><div class="kpi" id="k"></div>
+    <p class="mut" style="margin:8px 0 0;font-size:12px">Raise a PO before you order, so the money is committed in Payables ("Awaiting Invoice") and Cashflow the day you order it — not the day the invoice turns up. Copy the PO text into your email/SMS to the supplier; when their invoice arrives, hit <b>Invoice in</b> and it becomes a normal Payable with the real invoice number. Nothing is sent from here. Amounts ex GST.</p></div>
+
+  <div class="card noprint" id="newCard"><h2>New purchase order</h2>
+    <div class="row">
+      <div><label>Supplier</label><input id="nSup" class="y" list="sups" placeholder="Centenary Landscaping, Plantmark…"><datalist id="sups"></datalist></div>
+      <div><label>Supplier contact / email (for your records)</label><input id="nCon" placeholder="orders@…"></div>
+      <div><label>Job</label><select id="nJob"></select></div>
+      <div><label>Category</label><select id="nCat"><option>Materials</option><option>Plant / Equipment</option><option>Subcontractor</option><option>Delivery / Freight</option><option>Labour</option><option>Other</option></select></div>
+    </div>
+    <div class="row">
+      <div style="flex:2"><label>Deliver to</label><input id="nDel" placeholder="site address / pick up"></div>
+      <div><label>Needed by</label><input id="nBy" type="date"></div>
+    </div>
+    <table id="lines" style="margin-top:10px"><thead><tr><th style="width:44%">Item</th><th>Qty</th><th>Unit</th><th>Rate ex GST</th><th class="r">Amount</th><th></th></tr></thead><tbody id="lb"></tbody>
+      <tfoot><tr><td colspan="4" class="r"><button class="btn sm secondary" id="btnLine">+ line</button> <button class="btn sm secondary" id="btnLib">+ from rate library</button> &nbsp; <b>Total ex GST</b></td><td class="r" id="nTot">$0.00</td><td></td></tr></tfoot></table>
+    <label>Note to supplier (optional)</label><input id="nNote" placeholder="e.g. call Hoy on arrival 04xx xxx xxx; tipper access via Gate 2">
+    <div style="margin-top:12px;display:flex;gap:10px;align-items:center"><button class="btn" id="btnRaise">Raise PO</button><span id="nMsg" class="mut"></span></div>
+  </div>
+
+  <div class="card noprint"><h2>Register <span class="mut" style="text-transform:none;font-weight:400">· <select id="fStatus" style="width:auto;padding:3px 6px"><option value="">Open + Received</option><option>Open</option><option>Received</option><option>Invoiced</option><option>Cancelled</option><option value="*">All</option></select></span></h2>
+    <table id="t"></table></div>
+
+  <div class="card hidden" id="det"><div class="hd" id="hd"></div><div id="dBody"></div>
+    <div class="noprint" style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap" id="dBtns"></div><div id="dMsg" class="mut" style="margin-top:6px"></div></div>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+const CFG_KEY='mjgg:cfg'; let cfg=null; try{cfg=JSON.parse(localStorage.getItem(CFG_KEY)||'null')}catch(e){}
+if(!cfg||!cfg.url||!cfg.key){ const url=prompt('Supabase Project URL:','https://xlmfkmswvwwddtkiuccz.supabase.co'); const key=url?prompt('anon public key:'):null; if(url&&key){cfg={url:url.trim(),key:key.trim()};localStorage.setItem(CFG_KEY,JSON.stringify(cfg));} else { document.body.innerHTML='<main><div class="card">Open the MJGG platform (index.html) on this device first and connect it.</div></main>'; throw new Error('no cfg'); } }
+const sb=supabase.createClient(cfg.url,cfg.key); const $=id=>document.getElementById(id); const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10); const today=()=>iso(new Date()); const monday=s=>{const d=new Date(s);const w=(d.getDay()+6)%7;d.setDate(d.getDate()-w);return iso(d)}; const addDays=(s,n)=>{const d=new Date(s);d.setDate(d.getDate()+n);return iso(d)};
+const fmt=n=>'$'+(Math.round((+n||0)*100)/100).toLocaleString('en-AU',{minimumFractionDigits:2,maximumFractionDigits:2}); const fmtD=s=>s?new Date(s+'T00:00').toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'}):'';
+const CO={name:'MJ GreenGuard Landscaping',entity:'Match International Pty Ltd',qbcc:'QBCC 15471933',addr:'Brookwater QLD'};
+let user=null,booted=false,prof=null,jobs=[],rows=[],rates=[],cur=null,nl=[];
+function show(v){['vLogin','vP'].forEach(x=>$(x).classList.toggle('hidden',x!==v)); $('btnOut').classList.toggle('hidden',v==='vLogin')}
+$('btnLogin').onclick=async()=>{const {error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('pw').value}); if(error) $('loginMsg').textContent=error.message};
+$('btnOut').onclick=async()=>{await sb.auth.signOut();location.reload()};
+sb.auth.onAuthStateChange((_e,s)=>{user=s?.user||null; if(user) start(); else show('vLogin')});
+async function start(){ if(booted) return; booted=true; const {data:p}=await sb.from('profiles').select('org_id,full_name,role').eq('id',user.id).maybeSingle(); if(!p){await sb.auth.signOut();show('vLogin');return} prof=p;
+  if(!['owner','admin'].includes(p.role)){ document.querySelector('main').innerHTML='<div class="card">Purchase orders are for the office. Ask Matt if you need something ordered.</div>'; return; }
+  const [{data:j},{data:s},{data:r}]=await Promise.all([sb.from('jobs').select('id,name,status,site_address').order('name'),sb.from('costs').select('supplier').not('supplier','is',null).order('cost_date',{ascending:false}).limit(400),sb.from('rates').select('item,unit,cost,category').order('sort')]);
+  jobs=(j||[]).filter(x=>x.status!=='Archived'); rates=r||[];
+  $('nJob').innerHTML=jobs.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join(''); const u=new URLSearchParams(location.search).get('job'); if(u&&jobs.find(x=>x.id===u)) $('nJob').value=u;
+  $('sups').innerHTML=[...new Set((s||[]).map(x=>x.supplier))].map(x=>`<option value="${esc(x)}">`).join('');
+  $('nJob').onchange=()=>{ const jb=jobs.find(x=>x.id===$('nJob').value); if(jb?.site_address&&!$('nDel').value) $('nDel').value=jb.site_address; }; $('nJob').onchange();
+  $('btnLine').onclick=()=>{nl.push({desc:'',qty:1,unit:'',rate:0}); renderLines();}; $('btnLib').onclick=fromLib; $('btnRaise').onclick=raise; $('fStatus').onchange=renderList;
+  nl=[{desc:'',qty:1,unit:'',rate:0}]; renderLines(); show('vP'); await load(); }
+function renderLines(){ $('lb').innerHTML=nl.map((l,i)=>`<tr><td><input data-i="${i}" data-k="desc" value="${esc(l.desc)}" list="rl"></td><td><input data-i="${i}" data-k="qty" type="number" step="any" value="${l.qty}"></td><td><input data-i="${i}" data-k="unit" value="${esc(l.unit)}" placeholder="m³ / ea / t"></td><td><input data-i="${i}" data-k="rate" type="number" step="0.01" value="${l.rate}"></td><td class="r">${fmt((+l.qty||0)*(+l.rate||0))}</td><td><button class="btn sm secondary" data-del="${i}">×</button></td></tr>`).join('')+`<datalist id="rl">${rates.map(r=>`<option value="${esc(r.item)}">`).join('')}</datalist>`;
+  $('lb').querySelectorAll('input').forEach(inp=>{ inp.onchange=()=>{ const l=nl[+inp.dataset.i]; l[inp.dataset.k]=inp.dataset.k==='desc'||inp.dataset.k==='unit'?inp.value:(+inp.value||0); if(inp.dataset.k==='desc'){ const r=rates.find(x=>x.item===inp.value); if(r){ if(!l.unit) l.unit=r.unit||''; if(!l.rate) l.rate=+r.cost||0; } } renderLines(); }; });
+  $('lb').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{ nl.splice(+b.dataset.del,1); if(!nl.length) nl.push({desc:'',qty:1,unit:'',rate:0}); renderLines(); });
+  $('nTot').textContent=fmt(total(nl)); }
+const total=ls=>ls.reduce((a,l)=>a+(+l.qty||0)*(+l.rate||0),0);
+function fromLib(){ if(!rates.length) return alert('Rate library is empty — add items in Rate library first.'); const pick=prompt('Type part of a rate-library item name:'); if(!pick) return; const hits=rates.filter(r=>r.item.toLowerCase().includes(pick.toLowerCase())); if(!hits.length) return alert('No match.'); const r=hits.length===1?hits[0]:hits[+prompt(hits.map((h,i)=>`${i}: ${h.item} (${h.unit||''} · cost ${fmt(h.cost)})`).join('\n')+'\n\nNumber?')]; if(!r) return; if(nl.length===1&&!nl[0].desc) nl=[]; nl.push({desc:r.item,qty:1,unit:r.unit||'',rate:+r.cost||0}); renderLines(); }
+async function load(){ const {data,error}=await sb.from('purchase_orders').select('*').order('seq',{ascending:false}); if(error){alert(error.message);return} rows=data||[]; renderList(); const open=rows.filter(r=>['Open','Received'].includes(r.status));
+  $('k').innerHTML=[['Open POs',open.length,'raised, invoice not yet in'],['Committed, not invoiced',fmt(open.reduce((a,r)=>a+(+r.total||0),0)),'sits in Payables as Awaiting Invoice'],['Overdue delivery',open.filter(r=>r.status==='Open'&&r.needed_by&&r.needed_by<today()).length,'needed-by date passed, not received'],['Raised this month',rows.filter(r=>(r.created_at||'').slice(0,7)===today().slice(0,7)&&r.status!=='Cancelled').length,fmt(rows.filter(r=>(r.created_at||'').slice(0,7)===today().slice(0,7)&&r.status!=='Cancelled').reduce((a,r)=>a+(+r.total||0),0))]].map(([a,b,c])=>`<div><small>${a}</small><b>${b}</b><small>${c}</small></div>`).join(''); }
+const jn=id=>jobs.find(j=>j.id===id)?.name||'';
+function renderList(){ const f=$('fStatus').value; const list=rows.filter(r=>f==='*'?true:f?r.status===f:['Open','Received'].includes(r.status));
+  $('t').innerHTML=`<thead><tr><th>PO</th><th>Date</th><th>Supplier</th><th>Job</th><th>Needed by</th><th class="r">Ex GST</th><th>Status</th><th></th></tr></thead><tbody>${list.length?list.map(r=>`<tr class="${cur?.id===r.id?'sel':''}"><td><b>${esc(r.po_no)}</b></td><td>${fmtD((r.created_at||'').slice(0,10))}</td><td>${esc(r.supplier)}<div class="mut" style="font-size:11px">${esc((r.lines||[]).map(l=>l.desc).filter(Boolean).slice(0,2).join(', '))}${(r.lines||[]).length>2?'…':''}</div></td><td>${esc(jn(r.job_id).split(/[—]/)[0])}</td><td class="${r.status==='Open'&&r.needed_by&&r.needed_by<today()?'neg':''}">${fmtD(r.needed_by)}</td><td class="r">${fmt(r.total)}</td><td><span class="pill ${r.status}">${esc(r.status)}</span>${r.invoice_ref?'<div class="mut" style="font-size:11px">'+esc(r.invoice_ref)+'</div>':''}</td><td><button class="btn sm secondary" data-open="${r.id}">Open</button></td></tr>`).join(''):'<tr><td colspan="8" class="mut">No purchase orders yet.</td></tr>'}</tbody>`;
+  $('t').querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>open(b.dataset.open)); }
+function open(id){ cur=rows.find(r=>r.id===id); if(!cur) return; $('det').classList.remove('hidden'); renderList(); const jb=jobs.find(j=>j.id===cur.job_id);
+  $('hd').innerHTML=`<div><h1>Purchase order ${esc(cur.po_no)}</h1><div>To: <b>${esc(cur.supplier)}</b>${cur.supplier_contact?' · '+esc(cur.supplier_contact):''}<br>Date ${fmtD((cur.created_at||'').slice(0,10))}${cur.needed_by?' · Needed by '+fmtD(cur.needed_by):''}</div></div><div style="text-align:right"><b>${CO.name}</b><br>${CO.entity}<br>${CO.qbcc}<br>${CO.addr}</div>`;
+  $('dBody').innerHTML=`<h2>${esc(cur.po_no)} · ${esc(cur.supplier)} · <span class="pill ${cur.status}">${esc(cur.status)}</span></h2>
+    <div class="row" style="font-size:13px"><div><span class="mut">Job</span><br>${esc(jb?.name||'')}</div><div><span class="mut">Deliver to</span><br>${esc(cur.deliver_to||'—')}</div><div><span class="mut">Needed by</span><br>${fmtD(cur.needed_by)||'—'}</div><div><span class="mut">Category</span><br>${esc(cur.category||'')}</div></div>
+    <table style="margin-top:10px"><thead><tr><th>Item</th><th class="r">Qty</th><th>Unit</th><th class="r">Rate ex GST</th><th class="r">Amount</th></tr></thead><tbody>${(cur.lines||[]).map(l=>`<tr><td>${esc(l.desc)}</td><td class="r">${l.qty}</td><td>${esc(l.unit||'')}</td><td class="r">${fmt(l.rate)}</td><td class="r">${fmt((+l.qty||0)*(+l.rate||0))}</td></tr>`).join('')}<tr><td colspan="4" class="r"><b>Total ex GST</b></td><td class="r"><b>${fmt(cur.total)}</b></td></tr><tr><td colspan="4" class="r">GST</td><td class="r">${fmt(cur.total*0.1)}</td></tr><tr><td colspan="4" class="r"><b>Total inc GST</b></td><td class="r"><b>${fmt(cur.total*1.1)}</b></td></tr></tbody></table>
+    ${cur.note?'<p style="font-size:13px"><span class="mut">Note:</span> '+esc(cur.note)+'</p>':''}<p class="mut" style="font-size:11px">Please quote PO number <b>${esc(cur.po_no)}</b> on your invoice and delivery docket. Invoices without a PO number may be delayed.</p>${cur.invoice_ref?'<p style="font-size:13px"><span class="mut">Invoice:</span> '+esc(cur.invoice_ref)+'</p>':''}`;
+  const b=[]; b.push(`<button class="btn secondary" id="bCopy">Copy PO text</button>`,`<button class="btn secondary" id="bPrint">Print PO</button>`);
+  if(cur.status==='Open') b.push(`<button class="btn secondary" id="bRecv">Mark received</button>`);
+  if(['Open','Received'].includes(cur.status)) b.push(`<button class="btn" id="bInv">Invoice in →</button>`,`<button class="btn secondary" id="bCancel">Cancel PO</button>`);
+  if(cur.cost_id) b.push(`<a class="btn secondary" href="./payables.html" style="text-decoration:none">View in Payables</a>`);
+  $('dBtns').innerHTML=b.join(''); $('dMsg').textContent='';
+  $('bCopy').onclick=copyText; $('bPrint').onclick=()=>window.print(); if($('bRecv')) $('bRecv').onclick=()=>setStatus('Received'); if($('bInv')) $('bInv').onclick=invoiceIn; if($('bCancel')) $('bCancel').onclick=cancel; $('det').scrollIntoView({behavior:'smooth'}); }
+function poText(r){ const jb=jobs.find(j=>j.id===r.job_id); return `PURCHASE ORDER ${r.po_no}\n${CO.name} (${CO.entity}) · ${CO.qbcc}\nDate: ${fmtD((r.created_at||'').slice(0,10))}\n\nTo: ${r.supplier}${r.supplier_contact?' ('+r.supplier_contact+')':''}\nJob: ${jb?.name||''}\nDeliver to: ${r.deliver_to||'—'}${r.needed_by?'\nNeeded by: '+fmtD(r.needed_by):''}\n\n${(r.lines||[]).map(l=>`  ${l.qty} ${l.unit||''} ${l.desc} @ ${fmt(l.rate)} = ${fmt((+l.qty||0)*(+l.rate||0))}`).join('\n')}\n\n  Total ex GST ${fmt(r.total)}\n  GST ${fmt(r.total*0.1)}\n  Total inc GST ${fmt(r.total*1.1)}\n${r.note?'\nNote: '+r.note+'\n':''}\nPlease quote PO ${r.po_no} on your invoice and delivery docket.\n\nThanks,\nMatt — ${CO.name}`; }
+async function copyText(){ try{ await navigator.clipboard.writeText(poText(cur)); $('dMsg').innerHTML='<span class="ok">Copied — paste into your email or SMS to the supplier.</span>'; }catch(e){ prompt('Copy this:',poText(cur)); } }
+async function raise(){ const sup=$('nSup').value.trim(); const ls=nl.filter(l=>l.desc&&(+l.qty||0)>0); if(!sup) return alert('Supplier?'); if(!ls.length) return alert('At least one line with a description and quantity.'); const tot=Math.round(total(ls)*100)/100; const jb=jobs.find(j=>j.id===$('nJob').value);
+  if(!confirm(`Raise PO to ${sup} for ${fmt(tot)} ex GST (${fmt(tot*1.1)} inc) on ${jb?.name||'job'}?\nThis adds an "Awaiting Invoice" cost in Payables.`)) return; $('btnRaise').disabled=true; $('nMsg').textContent='Raising…';
+  try{ const seq=rows.reduce((m,r)=>Math.max(m,+r.seq||0),0)+1; const po_no='PO-'+String(seq).padStart(4,'0'); const d=today();
+    const cost={org_id:prof.org_id,job_id:$('nJob').value,cost_date:d,week_start:monday(d),category:$('nCat').value,supplier:sup,description:`${po_no} · ${ls.map(l=>l.desc).slice(0,3).join(', ')}${ls.length>3?' +'+(ls.length-3)+' more':''}`,invoice_ref:po_no,amount:tot,status:'Awaiting Invoice',paid:0,due_date:$('nBy').value||null,note:`Purchase order ${po_no} raised by ${prof.full_name||user.email}`};
+    const {data:c,error:e1}=await sb.from('costs').insert(cost).select('id').single(); if(e1) throw e1;
+    const po={org_id:prof.org_id,job_id:$('nJob').value,po_no,seq,supplier:sup,supplier_contact:$('nCon').value.trim()||null,category:$('nCat').value,deliver_to:$('nDel').value.trim()||null,needed_by:$('nBy').value||null,lines:ls,total:tot,status:'Open',cost_id:c.id,note:$('nNote').value.trim()||null,created_by:user.email};
+    const {data:p,error:e2}=await sb.from('purchase_orders').insert(po).select().single(); if(e2){ await sb.from('costs').delete().eq('id',c.id); throw e2; }
+    rows.unshift(p); nl=[{desc:'',qty:1,unit:'',rate:0}]; renderLines(); ['nSup','nCon','nNote','nBy'].forEach(i=>$(i).value=''); $('nMsg').innerHTML=`<span class="ok">${po_no} raised — ${fmt(tot)} committed.</span>`; await load(); open(p.id); }
+  catch(e){ $('nMsg').innerHTML='<span class="neg">'+esc(e.message)+'</span>'; } $('btnRaise').disabled=false; }
+async function setStatus(st){ const {error}=await sb.from('purchase_orders').update({status:st,updated_at:new Date().toISOString()}).eq('id',cur.id); if(error) return alert(error.message); cur.status=st; await load(); open(cur.id); }
+async function invoiceIn(){ const ref=prompt(`Supplier invoice number for ${cur.po_no}:`,''); if(ref==null) return; const amtInc=prompt(`Invoice total INC GST (PO was ${fmt(cur.total*1.1)} inc):`,(Math.round(cur.total*110)/100).toFixed(2)); if(amtInc==null) return; const ex=Math.round((+amtInc||0)/1.1*100)/100; const terms=+prompt('Payment terms (days):','30')||30; const inv=prompt('Invoice date (YYYY-MM-DD):',today())||today();
+  if(Math.abs(ex-cur.total)>0.5&&!confirm(`Invoice ${fmt(ex)} ex GST differs from PO ${fmt(cur.total)} by ${fmt(ex-cur.total)}. Accept the invoice amount?`)) return;
+  try{ if(cur.cost_id){ const {error}=await sb.from('costs').update({status:'Payable',invoice_ref:ref.trim()||cur.po_no,amount:ex,cost_date:inv,week_start:monday(inv),due_date:addDays(inv,terms),terms_days:terms,note:`${cur.po_no} · invoice ${ref.trim()}${Math.abs(ex-cur.total)>0.5?' · PO was '+fmt(cur.total):''}`}).eq('id',cur.cost_id); if(error) throw error; }
+    else { const d=inv; const {data:c,error}=await sb.from('costs').insert({org_id:prof.org_id,job_id:cur.job_id,cost_date:d,week_start:monday(d),category:cur.category||'Materials',supplier:cur.supplier,description:`${cur.po_no} · invoice ${ref.trim()}`,invoice_ref:ref.trim()||cur.po_no,amount:ex,status:'Payable',paid:0,due_date:addDays(d,terms),terms_days:terms}).select('id').single(); if(error) throw error; cur.cost_id=c.id; }
+    const {error:e2}=await sb.from('purchase_orders').update({status:'Invoiced',invoice_ref:ref.trim()||null,cost_id:cur.cost_id,updated_at:new Date().toISOString()}).eq('id',cur.id); if(e2) throw e2; await load(); open(cur.id); $('dMsg').innerHTML=`<span class="ok">Now a Payable of ${fmt(ex)} ex GST due ${fmtD(addDays(inv,terms))}.</span>`; }
+  catch(e){ alert(e.message); } }
+async function cancel(){ if(!confirm(`Cancel ${cur.po_no}? The Awaiting Invoice cost it created will be removed.`)) return; try{ if(cur.cost_id){ const {error}=await sb.from('costs').delete().eq('id',cur.cost_id).eq('status','Awaiting Invoice'); if(error) throw error; } const {error:e2}=await sb.from('purchase_orders').update({status:'Cancelled',cost_id:null,updated_at:new Date().toISOString()}).eq('id',cur.id); if(e2) throw e2; await load(); open(cur.id); }catch(e){ alert(e.message); } }
+</script>
+<script>if("serviceWorker" in navigator&&location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
+</body>
+</html>
