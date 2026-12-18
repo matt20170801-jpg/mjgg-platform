@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MJGG Payables</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="GreenGuard">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root{--g:#1f4e3d;--g2:#2e7d5b;--bg:#f4f6f3;--ink:#1a1f1c;--mut:#6b746f;--line:#dde3df;--yellow:#fff2cc;--red:#b91c1c;--amber:#b45309;--ok:#15803d}
+  *{box-sizing:border-box} body{margin:0;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:var(--g);color:#fff;padding:10px 18px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:5} header h1{font-size:16px;margin:0;flex:1;font-weight:600} header button{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:8px;padding:7px 10px;font:inherit;cursor:pointer}
+  main{padding:14px 18px;max-width:1250px;margin:0 auto}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+  h2{font-size:13px;margin:0 0 10px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+  label{display:block;font-size:12px;color:var(--mut);margin:0 0 3px} input,select{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:#fff} input.y{background:var(--yellow)}
+  .row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end} .btn{padding:8px 13px;border:0;border-radius:9px;background:var(--g2);color:#fff;font-weight:600;cursor:pointer} .btn.secondary{background:#fff;color:var(--g);border:1.5px solid var(--g)} .btn.sm{padding:4px 8px;font-size:12px} .btn:disabled{opacity:.5}
+  .mut{color:var(--mut)} .hidden{display:none} .neg{color:var(--red);font-weight:600} .amb{color:var(--amber)} .ok{color:var(--ok)}
+  .kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px} .kpi div{background:#f8faf8;border:1px solid var(--line);border-radius:10px;padding:10px;cursor:pointer} .kpi div.on{outline:2px solid var(--g2)} .kpi b{display:block;font-size:19px;margin-top:2px} .kpi small{color:var(--mut)}
+  table{width:100%;border-collapse:collapse;font-size:13px} th,td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:right;vertical-align:middle} th{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.03em} td.l,th.l{text-align:left} tr.sup td{background:#eef3ef;font-weight:700;color:var(--g);text-align:left} td input[type=date]{padding:3px 5px;font-size:12px} td input.pp{width:90px;padding:3px 5px;text-align:right}
+  tr.od td.due{color:var(--red);font-weight:600} tr.tc td.l{color:var(--amber)}
+  .remit{white-space:pre-wrap;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;background:#f8faf8;border:1px solid var(--line);border-radius:8px;padding:10px;max-height:300px;overflow:auto}
+  @media print{header,.noprint{display:none!important} body{background:#fff;font-size:12px} .card{border:0} .remit{max-height:none;border:0} main{padding:0;max-width:none}}
+</style>
+</head>
+<body>
+<header><h1>Payables · pay run</h1><button id="btnOut" class="hidden">Sign out</button></header>
+<main>
+<section id="vLogin" class="card" style="max-width:420px;margin:40px auto"><h2>Sign in</h2><label>Email</label><input id="email" type="email" style="width:100%"><label style="margin-top:8px">Password</label><input id="pw" type="password" style="width:100%"><button class="btn" id="btnLogin" style="margin-top:12px;width:100%">Sign in</button><div id="loginMsg"></div></section>
+<section id="vP" class="hidden">
+  <div class="card noprint"><div class="kpi" id="k"></div><p class="mut" style="margin:8px 0 0;font-size:12px">Click a bucket to filter. Amounts are ex GST in the platform; the <b>inc GST</b> column is what you actually pay. Tick invoices, set the pay date and reference, then <b>Mark paid</b> — that sets status Paid and paid = amount on each row. Type a smaller amount in "paid so far" for a part payment.</p></div>
+  <div class="card noprint"><div class="row">
+    <div><label>Pay date</label><input id="payDate" type="date"></div>
+    <div><label>Reference (bank batch / note)</label><input id="payRef" placeholder="e.g. NAB batch 19 Dec" style="width:220px"></div>
+    <div><label>Supplier filter</label><select id="supF"><option value="">All suppliers</option></select></div>
+    <div><label>Job filter</label><select id="jobF"><option value="">All jobs</option></select></div>
+    <button class="btn" id="btnPaid" disabled>Mark paid (0)</button>
+    <button class="btn secondary" id="btnRemit" disabled>Remittance list</button>
+    <button class="btn secondary" id="btnPrint">Print</button>
+    <span id="msg" class="mut"></span>
+  </div></div>
+  <div class="card"><table id="t"></table></div>
+  <div class="card hidden" id="remitCard"><h2>Remittance — selected invoices by supplier</h2><div class="remit" id="remit"></div><p class="mut noprint" style="font-size:12px;margin:8px 0 0">Copy a supplier's block into your email to them. Nothing is sent from here.</p></div>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+const CFG_KEY='mjgg:cfg'; let cfg=null; try{cfg=JSON.parse(localStorage.getItem(CFG_KEY)||'null')}catch(e){}
+if(!cfg||!cfg.url||!cfg.key){ const url=prompt('Supabase Project URL:','https://xlmfkmswvwwddtkiuccz.supabase.co'); const key=url?prompt('anon public key:'):null; if(url&&key){cfg={url:url.trim(),key:key.trim()};localStorage.setItem(CFG_KEY,JSON.stringify(cfg));} else { document.body.innerHTML='<main><div class="card">Open the MJGG platform (index.html) on this device first and connect it.</div></main>'; throw new Error('no cfg'); } }
+const sb=supabase.createClient(cfg.url,cfg.key); const $=id=>document.getElementById(id); const esc=s=>String(s??'').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const fmt=n=>'$'+(Math.round((+n||0)*100)/100).toLocaleString('en-AU',{minimumFractionDigits:2,maximumFractionDigits:2}); const iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10); const addDays=(s,n)=>{const d=new Date(s);d.setDate(d.getDate()+n);return iso(d)};
+let user=null,booted=false,prof=null,jobs=[],rows=[],sel=new Set(),bucket='';
+function show(v){['vLogin','vP'].forEach(x=>$(x).classList.toggle('hidden',x!==v)); $('btnOut').classList.toggle('hidden',v==='vLogin')}
+$('btnLogin').onclick=async()=>{const {error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('pw').value}); if(error) $('loginMsg').textContent=error.message};
+$('btnOut').onclick=async()=>{await sb.auth.signOut();location.reload()}; $('btnPrint').onclick=()=>window.print();
+sb.auth.onAuthStateChange((_e,s)=>{user=s?.user||null; if(user) start(); else show('vLogin')});
+async function start(){ if(booted) return; booted=true; const {data:p}=await sb.from('profiles').select('org_id,full_name,role').eq('id',user.id).maybeSingle(); if(!p){await sb.auth.signOut();show('vLogin');return} prof=p;
+  if(!['owner','admin'].includes(p.role)){ $('vP').innerHTML='<div class="card">Owner / admin only.</div>'; show('vP'); return; }
+  const {data:j}=await sb.from('jobs').select('id,name').order('name'); jobs=j||[]; $('jobF').innerHTML='<option value="">All jobs</option>'+jobs.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('');
+  $('payDate').value=iso(new Date()); $('btnPaid').onclick=markPaid; $('btnRemit').onclick=remit; $('supF').onchange=render; $('jobF').onchange=render; show('vP'); await load(); }
+const today=()=>iso(new Date()); const dueOf=r=>r.due_date||(r.terms_days?addDays(r.cost_date,r.terms_days):addDays(r.cost_date,30));
+function bucketOf(r){ const d=dueOf(r); const t=today(); if(r.status==='To Confirm') return 'tc'; if(d<t) return 'od'; if(d<=addDays(t,7)) return 'w1'; if(d<=addDays(t,14)) return 'w2'; return 'later'; }
+async function load(){ $('msg').textContent='Loading…'; const {data,error}=await sb.from('costs').select('id,job_id,cost_date,category,supplier,description,invoice_ref,amount,status,paid,note,due_date,terms_days').neq('status','Paid').order('supplier').order('cost_date'); if(error){$('msg').textContent=error.message;return} rows=data||[]; sel=new Set();
+  const sups=[...new Set(rows.map(r=>r.supplier||'?'))].sort(); const cur=$('supF').value; $('supF').innerHTML='<option value="">All suppliers</option>'+sups.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join(''); if(sups.includes(cur)) $('supF').value=cur;
+  render(); $('msg').textContent=''; }
+function owing(r){ return Math.max(0,(+r.amount||0)-(+r.paid||0)); }
+function render(){ const B={od:0,w1:0,w2:0,later:0,tc:0}; const N={od:0,w1:0,w2:0,later:0,tc:0}; rows.forEach(r=>{ const b=bucketOf(r); B[b]+=owing(r); N[b]++; }); const tot=Object.values(B).reduce((a,b)=>a+b,0);
+  $('k').innerHTML=[['','All unpaid',tot,rows.length],['od','Overdue',B.od,N.od],['w1','Due within 7 days',B.w1,N.w1],['w2','Due 8–14 days',B.w2,N.w2],['later','Later',B.later,N.later],['tc','To confirm',B.tc,N.tc]].map(([b,l,v,n])=>`<div data-b="${b}" class="${bucket===b?'on':''}"><small>${l}</small><b class="${b==='od'&&v?'neg':''}">${fmt(v)}</b><small>${n} inv · inc GST ${fmt(v*1.1)}</small></div>`).join('');
+  $('k').querySelectorAll('div[data-b]').forEach(d=>d.onclick=()=>{bucket=d.dataset.b; render();});
+  const sf=$('supF').value, jf=$('jobF').value; const list=rows.filter(r=>(!bucket||bucketOf(r)===bucket)&&(!sf||(r.supplier||'?')===sf)&&(!jf||r.job_id===jf)).sort((a,b)=>(a.supplier||'').localeCompare(b.supplier||'')||dueOf(a).localeCompare(dueOf(b)));
+  const jn=id=>jobs.find(j=>j.id===id)?.name||''; let html=`<thead><tr><th class="noprint"><input type="checkbox" id="selAll"></th><th class="l">Invoice</th><th class="l">Description</th><th class="l">Job</th><th>Dated</th><th>Due</th><th>Status</th><th>Ex GST</th><th>Inc GST</th><th>Paid so far</th><th>Owing</th><th class="noprint"></th></tr></thead><tbody>`; let lastSup=null, supTot=0;
+  const supRow=(s,t)=>`<tr class="sup"><td colspan="12">${esc(s)} <span class="mut" style="font-weight:400">· owing ${fmt(t)} ex / ${fmt(t*1.1)} inc</span></td></tr>`;
+  list.forEach(r=>{ const s=r.supplier||'?'; if(s!==lastSup){ supTot=list.filter(x=>(x.supplier||'?')===s).reduce((a,x)=>a+owing(x),0); html+=supRow(s,supTot); lastSup=s; }
+    const b=bucketOf(r); html+=`<tr class="${b} ${sel.has(r.id)?'on':''}" data-id="${r.id}"><td class="noprint"><input type="checkbox" class="ck" ${sel.has(r.id)?'checked':''}></td><td class="l">${esc(r.invoice_ref||'—')}</td><td class="l" title="${esc(r.note||'')}">${esc(r.description||'')}${r.note?' <span class="mut">ⓘ</span>':''}</td><td class="l mut">${esc(jn(r.job_id).slice(0,28))}</td><td>${r.cost_date||''}</td><td class="due"><input type="date" class="dd" value="${dueOf(r)}" title="due date (saves on change)"></td><td class="${b==='tc'?'amb':''}">${esc(r.status)}${b==='od'?' <span class="neg">overdue</span>':''}</td><td>${fmt(r.amount)}</td><td>${fmt((+r.amount||0)*1.1)}</td><td><input class="pp" type="number" step="0.01" value="${+r.paid||0}" title="paid so far ex GST (saves on change)"></td><td><b>${fmt(owing(r))}</b></td><td class="noprint">${b==='tc'?`<button class="btn sm secondary confirm">Confirm</button>`:''}</td></tr>`; });
+  html+=`<tr class="sup"><td colspan="7">Shown: ${list.length} invoices</td><td style="text-align:right">${fmt(list.reduce((a,r)=>a+(+r.amount||0),0))}</td><td style="text-align:right">${fmt(list.reduce((a,r)=>a+(+r.amount||0)*1.1,0))}</td><td></td><td style="text-align:right">${fmt(list.reduce((a,r)=>a+owing(r),0))}</td><td></td></tr></tbody>`;
+  $('t').innerHTML=html;
+  $('t').querySelectorAll('.ck').forEach(c=>c.onchange=()=>{ const id=c.closest('tr').dataset.id; if(c.checked) sel.add(id); else sel.delete(id); paintSel(); });
+  $('selAll').onchange=()=>{ list.forEach(r=>$('selAll').checked?sel.add(r.id):sel.delete(r.id)); render(); };
+  $('t').querySelectorAll('.dd').forEach(i=>i.onchange=async()=>{ const id=i.closest('tr').dataset.id; const {error}=await sb.from('costs').update({due_date:i.value||null}).eq('id',id); if(error) return alert(error.message); const r=rows.find(x=>x.id===id); r.due_date=i.value; render(); });
+  $('t').querySelectorAll('.pp').forEach(i=>i.onchange=async()=>{ const id=i.closest('tr').dataset.id; const r=rows.find(x=>x.id===id); const v=Math.max(0,+i.value||0); const full=v>=(+r.amount||0)-0.005; const upd={paid:full?+r.amount:v,status:full?'Paid':r.status}; if(full) upd.note=[r.note,`Paid ${$('payDate').value}${$('payRef').value?' · '+$('payRef').value:''}`].filter(Boolean).join(' | '); const {error}=await sb.from('costs').update(upd).eq('id',id); if(error) return alert(error.message); Object.assign(r,upd); if(full) rows=rows.filter(x=>x.id!==id); render(); });
+  $('t').querySelectorAll('.confirm').forEach(b=>b.onclick=async()=>{ const id=b.closest('tr').dataset.id; const {error}=await sb.from('costs').update({status:'Payable'}).eq('id',id); if(error) return alert(error.message); rows.find(x=>x.id===id).status='Payable'; render(); });
+  paintSel(); }
+function paintSel(){ const n=sel.size; const v=rows.filter(r=>sel.has(r.id)).reduce((a,r)=>a+owing(r),0); $('btnPaid').textContent=`Mark paid (${n}) ${n?fmt(v*1.1)+' inc':''}`; $('btnPaid').disabled=!n; $('btnRemit').disabled=!n; $('t').querySelectorAll('tr[data-id]').forEach(tr=>tr.style.background=sel.has(tr.dataset.id)?'#fff8dc':''); }
+async function markPaid(){ const ids=[...sel]; const date=$('payDate').value; if(!date) return alert('Set the pay date'); const list=rows.filter(r=>ids.includes(r.id)); if(!confirm(`Mark ${list.length} invoice(s) as paid on ${date}?\n${fmt(list.reduce((a,r)=>a+owing(r),0))} ex GST / ${fmt(list.reduce((a,r)=>a+owing(r),0)*1.1)} inc GST`)) return;
+  $('btnPaid').disabled=true; let ok=0; for(const r of list){ const note=[r.note,`Paid ${date}${$('payRef').value?' · '+$('payRef').value:''}`].filter(Boolean).join(' | '); const {error}=await sb.from('costs').update({status:'Paid',paid:+r.amount,note}).eq('id',r.id); if(error){ alert(r.invoice_ref+': '+error.message); } else ok++; }
+  $('msg').textContent=`${ok} marked paid`; setTimeout(()=>$('msg').textContent='',4000); await load(); }
+function remit(){ const list=rows.filter(r=>sel.has(r.id)); const by={}; list.forEach(r=>(by[r.supplier||'?']||(by[r.supplier||'?']=[])).push(r)); const date=$('payDate').value; const jn=id=>jobs.find(j=>j.id===id)?.name||'';
+  $('remit').textContent=Object.entries(by).map(([s,rs])=>{ const t=rs.reduce((a,r)=>a+owing(r),0); return `REMITTANCE ADVICE — ${s}\nFrom: Match International Pty Ltd T/A MJ GreenGuard Landscaping\nPayment date: ${date}${$('payRef').value?'  Ref: '+$('payRef').value:''}\n\n`+rs.map(r=>`  Inv ${(r.invoice_ref||'—').padEnd(14)} ${(r.cost_date||'').padEnd(11)} ${fmt(owing(r)*1.1).padStart(12)} inc GST   ${jn(r.job_id).slice(0,30)}`).join('\n')+`\n\n  TOTAL PAID ${fmt(t*1.1).padStart(12)} inc GST (${fmt(t)} ex GST)\n`; }).join('\n────────────────────────────────────────\n\n');
+  $('remitCard').classList.remove('hidden'); $('remitCard').scrollIntoView({behavior:'smooth'}); }
+</script>
+<script>if("serviceWorker" in navigator&&location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
+</body>
+</html>
