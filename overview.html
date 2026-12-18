@@ -61,7 +61,7 @@ async function load(){ $('msg').textContent='Loading…'; const onc=+$('oncost')
   const [J,S,C,CL,MV,CO,TS,CR,P]=(await Promise.all([
     sb.from('jobs').select('id,name,ref,status,created_at'), sb.from('scope_items').select('id,job_id,kind,variation_status,qty,rate,opening_qty'), sb.from('claims').select('id,job_id,no,status,certified,received,retention,due_date,period_to'),
     sb.from('claim_lines').select('claim_id,scope_item_id,qty'), sb.from('movements').select('job_id,scope_item_id,qty'), sb.from('costs').select('job_id,cost_date,amount,status,paid,due_date,category'),
-    sb.from('timesheets').select('job_id,crew_id,week_start,d0,d1,d2,d3,d4,d5,d6,override_amount'), sb.from('crew').select('id,basis,rate,category'), sb.from('pipeline').select('name,stage,quote_ex,win_pct,start_month')
+    sb.from('timesheets').select('job_id,crew_id,week_start,d0,d1,d2,d3,d4,d5,d6,override_amount'), sb.from('crew').select('id,basis,rate,category'), sb.from('pipeline').select('name,stage,quote_ex,probability,start_month')
   ])).map(x=>x.data||[]);
   const isOH=j=>/admin|overhead/i.test(j.name); const ohJob=J.find(isOH); const rate={}; S.forEach(x=>rate[x.id]=+x.rate||0);
   const live=new Set(C.filter(c=>c.status!=='Draft').map(c=>c.id)); const claimVal={}; const clQ={}; CL.forEach(l=>{ if(!live.has(l.claim_id)) return; claimVal[l.claim_id]=(claimVal[l.claim_id]||0)+(+l.qty||0)*(rate[l.scope_item_id]||0); clQ[l.scope_item_id]=(clQ[l.scope_item_id]||0)+(+l.qty||0); });
@@ -83,7 +83,7 @@ async function load(){ $('msg').textContent='Loading…'; const onc=+$('oncost')
   const months=Object.keys(M).sort().slice(-12); let cum=0; const mr=months.map(m=>{const x=M[m]; const net=x.earned-x.spent-x.oh; cum+=net; return {m,...x,net,cum};});
   $('mon').innerHTML=`<thead><tr><th class="l">Month</th><th>Earned</th><th>Job spend</th><th>Overheads</th><th>Net</th><th>Cumulative</th></tr></thead><tbody>${mr.map(r=>`<tr><td class="l">${r.m}</td><td>${fmt(r.earned)}</td><td>${fmt(r.spent)}</td><td>${fmt(r.oh)}</td><td class="${r.net<0?'neg':''}">${fmt(r.net)}</td><td class="${r.cum<0?'neg':''}">${fmt(r.cum)}</td></tr>`).join('')}</tbody>`;
   const mx=Math.max(1,...mr.map(r=>Math.max(r.earned,r.spent+r.oh))); const n=mr.length||1, bw=1000/n; $('svg').innerHTML=mr.map((r,i)=>{ const x=i*bw; const he=r.earned/mx*160, hs=r.spent/mx*160, ho=r.oh/mx*160; return `<rect x="${x+bw*0.08}" y="${170-he}" width="${bw*0.38}" height="${he}" fill="#2e7d5b"/><rect x="${x+bw*0.52}" y="${170-hs}" width="${bw*0.38}" height="${hs}" fill="rgba(185,28,28,.55)"/><rect x="${x+bw*0.52}" y="${170-hs-ho}" width="${bw*0.38}" height="${ho}" fill="#9ca3af"/><text x="${x+bw/2}" y="185" font-size="11" text-anchor="middle" fill="#6b746f">${r.m.slice(2)}</text>`; }).join('');
-  const open=P.filter(p=>['Lead','Quoting','Quoted'].includes(p.stage)); const won=P.filter(p=>p.stage==='Won'); const wv=open.reduce((a,p)=>a+(+p.quote_ex||0)*((+p.win_pct||0)/100),0);
+  const open=P.filter(p=>['Lead','Quoting','Quoted'].includes(p.stage)); const won=P.filter(p=>p.stage==='Won'); const wv=open.reduce((a,p)=>a+(+p.quote_ex||0)*((+p.probability||0)/100),0);
   $('pk').innerHTML=[['Open quotes',open.length,`${open.filter(p=>!p.quote_ex).length} without a $`],['Open value',fmt(open.reduce((a,p)=>a+(+p.quote_ex||0),0)),'ex GST'],['Weighted by win %',fmt(wv),''],['Won, not started',won.length,fmt(won.reduce((a,p)=>a+(+p.quote_ex||0),0))]].map(([a,b,c])=>`<div><small>${a}</small><b>${b}</b><span class="sub">${c}</span></div>`).join('');
   $('msg').textContent=''; }
 </script>
