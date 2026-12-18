@@ -52,6 +52,7 @@
     <div class="card"><h2>Wages by crew</h2><table id="crew"></table></div>
   </div>
   <div class="card"><h2>Variations</h2><table id="var"></table></div>
+  <div class="card"><h2>Retention &amp; defects period</h2><div class="kpi" id="ret"></div></div>
 </section>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
@@ -67,7 +68,7 @@ $('btnOut').onclick=async()=>{await sb.auth.signOut();location.reload()}; $('btn
 sb.auth.onAuthStateChange((_e,s)=>{user=s?.user||null; if(user) start(); else show('vLogin')});
 async function start(){ if(booted) return; booted=true; const {data:p}=await sb.from('profiles').select('org_id,full_name,role').eq('id',user.id).maybeSingle(); if(!p){await sb.auth.signOut();show('vLogin');return} prof=p;
   if(!['owner','admin'].includes(p.role)){ $('vP').innerHTML='<div class="card">Owner / admin only.</div>'; show('vP'); return; }
-  const [{data:j},{data:c}]=await Promise.all([sb.from('jobs').select('id,name,ref,status,created_at,retention_pct').order('name'), sb.from('crew').select('id,name,basis,rate,category')]); jobs=j||[]; crew=c||[];
+  const [{data:j},{data:c}]=await Promise.all([sb.from('jobs').select('id,name,ref,status,created_at,retention_pct,retention_cap_pct,pc_date,dlp_weeks,ret_release1,ret_release1_on,ret_release2,ret_release2_on,ret_note').order('name'), sb.from('crew').select('id,name,basis,rate,category')]); jobs=j||[]; crew=c||[];
   $('job').innerHTML=jobs.filter(x=>!/admin|overhead/i.test(x.name)).map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('');
   const last=localStorage.getItem('mjgg:jobpl:job'); if(last&&jobs.find(x=>x.id===last)) $('job').value=last; $('asof').value=iso(new Date());
   const s=JSON.parse(localStorage.getItem('mjgg:jobpl:set')||'{}'); if(s.oncost!=null) $('oncost').value=s.oncost; if(s.ohpct!=null) $('ohpct').value=s.ohpct;
@@ -126,7 +127,10 @@ async function load(){ $('msg').textContent='Loading…'; const jid=$('job').val
   const V=S.filter(isVar); const byNo={}; V.forEach(s=>{ const k=s.variation_no||s.code||'?'; const v=byNo[k]||(byNo[k]={no:k,status:s.variation_status||'',label:s.label,value:0,claimed:0}); v.value+=(+s.qty||0)*(+s.rate||0); v.claimed+=(claimedQty[s.id]||0)*(+s.rate||0); });
   const vr=Object.values(byNo).sort((a,b)=>String(a.no).localeCompare(String(b.no),undefined,{numeric:true}));
   $('var').innerHTML=vr.length?`<thead><tr><th class="l">VO</th><th class="l">Description</th><th>Status</th><th>Value</th><th>Claimed</th><th>Left</th></tr></thead><tbody>${vr.map(v=>`<tr><td class="l">${esc(v.no)}</td><td class="l">${esc(v.label)}</td><td class="${/approved/i.test(v.status)?'ok':'amb'}">${esc(v.status||'—')}</td><td>${fmt(v.value)}</td><td>${fmt(v.claimed)}</td><td>${fmt(v.value-v.claimed)}</td></tr>`).join('')}<tr class="tot"><td class="l">${vr.length} VOs</td><td></td><td></td><td>${fmt(vr.reduce((a,v)=>a+v.value,0))}</td><td>${fmt(vr.reduce((a,v)=>a+v.claimed,0))}</td><td>${fmt(vr.reduce((a,v)=>a+v.value-v.claimed,0))}</td></tr></tbody>`:'<tr><td class="l mut">No variations on this job.</td></tr>';
+  const cap=job.retention_cap_pct!=null?contract*(+job.retention_cap_pct)/100:null; const dlpEnd=job.pc_date&&job.dlp_weeks?addDaysISO(job.pc_date,7*(+job.dlp_weeks)):null; const rel1=+job.ret_release1||0, rel2=+job.ret_release2||0;
+  $('ret').innerHTML=[['Retention held',fmt(retHeld-rel1-rel2),`${job.retention_pct??5}% of certified${cap!=null?' · cap '+fmt(cap)+' ('+job.retention_cap_pct+'%)':''}`],['Practical completion',job.pc_date||'not set','release 1 (usually half) due at PC'],['Release 1',rel1?fmt(rel1)+' on '+(job.ret_release1_on||'?'):'not yet',job.pc_date?'PC '+job.pc_date:'set PC date on the job'],['Defects period ends',dlpEnd||'—',job.dlp_weeks?`${job.dlp_weeks} weeks after PC · release 2 due then`:'set DLP weeks on the job'],['Release 2',rel2?fmt(rel2)+' on '+(job.ret_release2_on||'?'):'not yet',job.ret_note||'']].map(([a,b,c])=>`<div><small>${a}</small><b>${b}</b><span class="sub">${esc(c)}</span></div>`).join('');
   $('msg').textContent=''; }
+const addDaysISO=(s,n)=>{const d=new Date(s);d.setDate(d.getDate()+n);return iso(d)};
 </script>
 <script>if("serviceWorker" in navigator&&location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
 </body>
