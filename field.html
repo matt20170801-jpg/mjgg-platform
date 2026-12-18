@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#1f4e3d">
+<title>MJGG Field</title>
+<link rel="manifest" href='data:application/json,{"name":"MJGG Field","short_name":"MJGG","display":"standalone","background_color":"%231f4e3d","theme_color":"%231f4e3d","start_url":"./field.html"}'>
+<style>
+  :root{--g:#1f4e3d;--g2:#2e7d5b;--bg:#f4f6f3;--card:#fff;--ink:#1a1f1c;--mut:#6b746f;--line:#dde3df;--warn:#b45309;--ok:#15803d;--yellow:#fff2cc}
+  *{box-sizing:border-box}
+  body{margin:0;font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);-webkit-tap-highlight-color:transparent}
+  header{background:var(--g);color:#fff;padding:14px 16px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:5}
+  header h1{font-size:17px;margin:0;flex:1;font-weight:600}
+  header button{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:8px;padding:8px 10px;font-size:14px}
+  main{padding:14px;max-width:560px;margin:0 auto}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+  h2{font-size:15px;margin:0 0 10px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+  label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+  input,select,textarea{width:100%;font:inherit;padding:12px;border:1px solid var(--line);border-radius:10px;background:#fff}
+  input[type=number]{background:var(--yellow);font-size:18px;text-align:center}
+  textarea{min-height:70px}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .grid label{margin:0 0 2px;text-align:center;font-weight:600;color:var(--ink)}
+  .grid .sub{font-size:11px;color:var(--mut);text-align:center;margin-top:2px}
+  .row{display:flex;gap:8px}.row>*{flex:1}
+  .btn{display:block;width:100%;padding:15px;border:0;border-radius:12px;background:var(--g2);color:#fff;font-size:17px;font-weight:600;margin-top:12px}
+  .btn.secondary{background:#fff;color:var(--g);border:1.5px solid var(--g)}
+  .btn:disabled{opacity:.5}
+  .areas{display:grid;gap:8px}
+  .area{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff}
+  .area .code{font-weight:700;min-width:54px;color:var(--g)}
+  .area .name{flex:1;font-size:14px}
+  .area .pct{font-size:13px;color:var(--mut);min-width:46px;text-align:right}
+  .bar{height:6px;background:#e6ebe8;border-radius:3px;overflow:hidden;margin-top:6px}
+  .bar i{display:block;height:100%;background:var(--g2)}
+  .tot{font-size:13px;color:var(--mut);display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:8px}
+  .tot b{display:block;color:var(--ink);font-size:15px}
+  .msg{padding:10px 12px;border-radius:10px;font-size:14px;margin-top:10px}
+  .msg.ok{background:#dcfce7;color:var(--ok)}.msg.err{background:#fee2e2;color:#b91c1c}.msg.info{background:#e0f2fe;color:#0369a1}
+  .photos{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .photos img{width:72px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+  .hist{font-size:13px;border-top:1px solid var(--line);padding:8px 0}
+  .hist b{color:var(--g)}
+  .hidden{display:none}
+  .chips{display:flex;gap:6px;flex-wrap:wrap}
+  .chip{padding:8px 12px;border:1.5px solid var(--line);border-radius:999px;font-size:14px;background:#fff}
+  .chip.on{background:var(--g);color:#fff;border-color:var(--g)}
+  small.help{color:var(--mut);font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">MJGG Field</h1>
+  <button id="btnBack" class="hidden">‹ Areas</button>
+  <button id="btnOut" class="hidden">Sign out</button>
+</header>
+<main>
+
+<!-- LOGIN -->
+<section id="vLogin" class="card">
+  <h2>Sign in</h2>
+  <p style="margin:0 0 8px">Same login as the MJGG platform.</p>
+  <label>Email</label>
+  <input id="email" type="email" inputmode="email" autocomplete="username" placeholder="you@company.com.au">
+  <label>Password</label>
+  <input id="pw" type="password" autocomplete="current-password">
+  <button class="btn" id="btnLogin">Sign in</button>
+  <button class="btn secondary" id="btnMagic">Email me a sign-in link instead</button>
+  <div id="loginMsg"></div>
+  <p class="help" style="font-size:13px;color:var(--mut);margin:12px 0 0">No account yet? Open <a href="./index.html">the platform</a>, tap "Create account" and use the join code Matt gives you. Then come back here.</p>
+</section>
+
+<!-- JOB + AREAS -->
+<section id="vAreas" class="hidden">
+  <div class="card">
+    <label>Job</label>
+    <select id="job"></select>
+  </div>
+  <div class="card">
+    <h2>Areas — tap one to log today</h2>
+    <div class="areas" id="areaList"></div>
+  </div>
+  <div class="card">
+    <h2>Delivery arrived?</h2>
+    <button class="btn secondary" id="btnDelivery">Log a delivery docket</button>
+  </div>
+</section>
+
+<!-- ENTRY -->
+<section id="vEntry" class="hidden">
+  <div class="card">
+    <div id="areaHead"></div>
+    <div class="tot" id="areaTot"></div>
+  </div>
+  <div class="card">
+    <h2>Today</h2>
+    <div class="row">
+      <div><label>Date</label><input id="eDate" type="date"></div>
+      <div><label>Crew on this area</label><input id="eCrew" type="number" inputmode="numeric" min="0" step="1" value="0"></div>
+      <div><label>Total hours</label><input id="eHours" type="number" inputmode="decimal" min="0" step="0.5" value="0"></div>
+    </div>
+    <label>What was done</label>
+    <div class="chips" id="eAct">
+      <span class="chip" data-v="Excavation">Excavation</span><span class="chip" data-v="Soil">Soil</span><span class="chip on" data-v="Planting">Planting</span>
+      <span class="chip" data-v="Mulch">Mulch</span><span class="chip" data-v="Watering">Watering</span><span class="chip" data-v="Maintenance">Maintenance</span><span class="chip" data-v="Other">Other</span>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Plants installed today</h2>
+    <div class="grid">
+      <div><label>140mm</label><input id="p140" type="number" inputmode="numeric" min="0" value="0"><div class="sub" id="r140"></div></div>
+      <div><label>200mm</label><input id="p200" type="number" inputmode="numeric" min="0" value="0"><div class="sub" id="r200"></div></div>
+      <div><label>300mm</label><input id="p300" type="number" inputmode="numeric" min="0" value="0"><div class="sub" id="r300"></div></div>
+      <div><label>100L</label><input id="p100l" type="number" inputmode="numeric" min="0" value="0"><div class="sub" id="r100l"></div></div>
+      <div><label>200L</label><input id="p200l" type="number" inputmode="numeric" min="0" value="0"><div class="sub" id="r200l"></div></div>
+      <div><label>400L</label><input id="p400l" type="number" inputmode="numeric" min="0" value="0"><div class="sub" id="r400l"></div></div>
+      <div><label>2000L</label><input id="p2000l" type="number" inputmode="numeric" min="0" value="0"><div class="sub" id="r2000l"></div></div>
+    </div>
+    <small class="help">Grey number = still to go against the take-off.</small>
+  </div>
+  <div class="card">
+    <h2>Soil / mulch placed today (m³)</h2>
+    <div class="row">
+      <div><label>Soil m³</label><input id="eSoil" type="number" inputmode="decimal" min="0" step="0.5" value="0"><div class="sub" id="rSoil"></div></div>
+      <div><label>Mulch m³</label><input id="eMulch" type="number" inputmode="decimal" min="0" step="0.5" value="0"><div class="sub" id="rMulch"></div></div>
+      <div><label>Area % complete</label><input id="ePct" type="number" inputmode="numeric" min="0" max="100" step="5" placeholder="e.g. 80"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Photos</h2>
+    <input id="ePhotos" type="file" accept="image/*" capture="environment" multiple>
+    <div class="photos" id="photoPrev"></div>
+    <label>Notes (problems, damage, what's needed tomorrow)</label>
+    <textarea id="eNote"></textarea>
+  </div>
+  <button class="btn" id="btnSave">Save today's entry</button>
+  <div id="entryMsg"></div>
+  <div class="card" id="histCard"><h2>Recent entries here</h2><div id="hist"></div></div>
+</section>
+
+<!-- DELIVERY -->
+<section id="vDelivery" class="hidden">
+  <div class="card">
+    <h2>Delivery docket</h2>
+    <div class="row">
+      <div><label>Date</label><input id="dDate" type="date"></div>
+      <div><label>Supplier</label>
+        <select id="dSupplier"><option>Orgro</option><option>Hunmac</option><option>NuGrow</option><option>Centenary</option><option>Plantmark</option><option>Logans Nursery</option><option>Logan River Tree Farm</option><option>SKR Road Transport</option><option>Other</option></select></div>
+    </div>
+    <label>Docket / SO number</label><input id="dDocket" type="text" placeholder="Dkt 4004, SO-00926358">
+    <label>Product</label><input id="dProduct" type="text" placeholder="Garden soil <20mm / Tea tree mulch / Plants">
+    <div class="row">
+      <div><label>Qty</label><input id="dQty" type="number" inputmode="decimal" min="0" step="0.5"></div>
+      <div><label>Unit</label><select id="dUnit"><option>m3</option><option>t</option><option>no</option><option>load</option></select></div>
+      <div><label>Put in area</label><select id="dArea"></select></div>
+    </div>
+    <label>Docket photo</label><input id="dPhoto" type="file" accept="image/*" capture="environment">
+    <label>Note</label><input id="dNote" type="text">
+    <button class="btn" id="btnSaveDel">Save delivery</button>
+    <div id="delMsg"></div>
+  </div>
+</section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+// Connection: reuses what the platform (index.html) saved on this device under 'mjgg:cfg'.
+// First time on a new phone: open index.html once and enter Project URL + anon key there, or fill it below.
+const CFG_KEY='mjgg:cfg';
+let cfg=null; try{ cfg=JSON.parse(localStorage.getItem(CFG_KEY)||'null'); }catch(e){}
+if(!cfg||!cfg.url||!cfg.key){
+  const url=prompt('One-time setup. Supabase Project URL (from Matt):','https://xlmfkmswvwwddtkiuccz.supabase.co');
+  const key=url?prompt('anon public key (from Matt):'):null;
+  if(url&&key){ cfg={url:url.trim(),key:key.trim()}; localStorage.setItem(CFG_KEY,JSON.stringify(cfg)); }
+  else { document.body.innerHTML='<main><div class="card">Open the MJGG platform (index.html) on this phone first and connect it, then come back here.</div></main>'; throw new Error('no cfg'); }
+}
+let ORG_ID=null;
+const sb = supabase.createClient(cfg.url, cfg.key);
+const $ = id => document.getElementById(id);
+const sizes = ['140','200','300','100l','200l','400l','2000l'];
+let user=null, jobs=[], areas=[], progress={}, cur=null;
+const today = () => new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+
+function show(v){ ['vLogin','vAreas','vEntry','vDelivery'].forEach(x=>$(x).classList.toggle('hidden',x!==v));
+  $('btnBack').classList.toggle('hidden', v==='vLogin'||v==='vAreas'); $('btnOut').classList.toggle('hidden', v==='vLogin'); }
+function msg(el,t,k){ $(el).innerHTML = t?`<div class="msg ${k||'info'}">${t}</div>`:''; }
+
+// ---------- auth
+$('btnLogin').onclick = async () => {
+  const email=$('email').value.trim(), password=$('pw').value; if(!email||!password) return msg('loginMsg','Email and password needed.','err');
+  msg('loginMsg','Signing in…');
+  const {error}=await sb.auth.signInWithPassword({email,password});
+  if(error) msg('loginMsg', error.message,'err');
+};
+$('btnMagic').onclick = async () => {
+  const email=$('email').value.trim(); if(!email) return msg('loginMsg','Type your email first.','err');
+  const {error}=await sb.auth.signInWithOtp({email, options:{shouldCreateUser:false, emailRedirectTo: location.href.split('#')[0]}});
+  msg('loginMsg', error?error.message:'Link sent — open the email on this phone and tap it.', error?'err':'ok');
+};
+$('btnOut').onclick = async ()=>{ await sb.auth.signOut(); location.reload(); };
+$('btnBack').onclick = ()=>{ loadAreas(); show('vAreas'); };
+sb.auth.onAuthStateChange((_e,s)=>{ user=s?.user||null; if(user) start(); else show('vLogin'); });
+
+async function start(){
+  const {data:prof}=await sb.from('profiles').select('full_name,org_id,role').eq('id',user.id).maybeSingle();
+  if(!prof){ await sb.auth.signOut(); msg('loginMsg','That account is not on the crew list — create it with the join code first.','err'); show('vLogin'); return; }
+  ORG_ID=prof.org_id;
+  $('title').textContent='MJGG Field · '+(prof.full_name||user.email.split('@')[0]);
+  const {data,error}=await sb.from('jobs').select('id,name').order('name');
+  if(error){ msg('loginMsg','Signed in but cannot read jobs: '+error.message,'err'); show('vLogin'); return; }
+  jobs=data; $('job').innerHTML=jobs.map(j=>`<option value="${j.id}">${j.name}</option>`).join('');
+  const last=localStorage.getItem('mjgg_job'); if(last && jobs.find(j=>j.id===last)) $('job').value=last;
+  $('job').onchange=()=>{ localStorage.setItem('mjgg_job',$('job').value); loadAreas(); };
+  await loadAreas(); show('vAreas');
+}
+
+// ---------- areas
+async function loadAreas(){
+  const job=$('job').value;
+  const [{data:a},{data:p}] = await Promise.all([
+    sb.from('areas').select('*').eq('job_id',job).order('sort'),
+    sb.from('area_progress').select('*').eq('job_id',job)
+  ]);
+  areas=a||[]; progress={}; (p||[]).forEach(r=>progress[r.area_id]=r);
+  $('areaList').innerHTML = areas.map(ar=>{
+    const pr=progress[ar.id]||{}; const plan=sizes.reduce((s,k)=>s+(ar['to_'+k]||0),0); const done=sizes.reduce((s,k)=>s+(pr['done_'+k]||0),0);
+    const pct = pr.pct_complete ?? (plan? Math.min(100,Math.round(done/plan*100)) : 0);
+    return `<div class="area" data-id="${ar.id}"><div class="code">${ar.code}</div><div class="name">${ar.name}<div class="bar"><i style="width:${pct}%"></i></div></div><div class="pct">${pct}%</div></div>`;
+  }).join('') || '<p>No areas set up for this job yet.</p>';
+  document.querySelectorAll('.area').forEach(el=>el.onclick=()=>openArea(el.dataset.id));
+  $('dArea').innerHTML='<option value="">— not to an area / stockpile —</option>'+areas.map(ar=>`<option value="${ar.id}">${ar.code} ${ar.name}</option>`).join('');
+}
+
+async function openArea(id){
+  cur=areas.find(a=>a.id===id); const pr=progress[id]||{};
+  $('areaHead').innerHTML=`<b style="font-size:18px;color:var(--g)">${cur.code}</b> &nbsp;${cur.name}<br><small class="help">Drawing p.${cur.drawing_page||'-'} · ${cur.area_m2||'?'} m² · status: ${cur.status}</small>`;
+  $('areaTot').innerHTML = sizes.map(k=>`<div>${k.toUpperCase().replace('L','L').replace(/^(\d+)$/,'$1mm')}<b>${pr['done_'+k]||0} / ${cur['to_'+k]||0}</b></div>`).join('')
+    + `<div>Soil m³<b>${(+pr.done_soil_m3||0).toFixed(1)} / ${cur.to_soil_m3||0}</b></div><div>Mulch m³<b>${(+pr.done_mulch_m3||0).toFixed(1)} / ${cur.to_mulch_m3||0}</b></div><div>Hours<b>${(+pr.hours||0).toFixed(1)}</b></div>`;
+  sizes.forEach(k=>{ $('p'+k).value=0; $('r'+k).textContent = Math.max(0,(cur['to_'+k]||0)-(pr['done_'+k]||0))+' to go'; });
+  $('rSoil').textContent=Math.max(0,(cur.to_soil_m3||0)-(pr.done_soil_m3||0)).toFixed(1)+' to go';
+  $('rMulch').textContent=Math.max(0,(cur.to_mulch_m3||0)-(pr.done_mulch_m3||0)).toFixed(1)+' to go';
+  $('eDate').value=today(); $('eCrew').value=0; $('eHours').value=0; $('eSoil').value=0; $('eMulch').value=0; $('ePct').value=pr.pct_complete||''; $('eNote').value=''; $('ePhotos').value=''; $('photoPrev').innerHTML=''; msg('entryMsg','');
+  const {data:h}=await sb.from('area_entries').select('*').eq('area_id',id).order('entry_date',{ascending:false}).limit(8);
+  $('hist').innerHTML=(h||[]).map(e=>`<div class="hist"><b>${e.entry_date}</b> ${e.activity||''} · ${e.crew_count} crew ${e.hours}h · 140:${e.p_140} 200:${e.p_200} 300:${e.p_300} trees:${e.p_100l+e.p_200l+e.p_400l+e.p_2000l} · soil ${e.soil_m3} mulch ${e.mulch_m3} m³ ${e.photos?.length?'📷'+e.photos.length:''}<br><span style="color:var(--mut)">${e.entered_by||''} ${e.note?'— '+e.note:''}</span></div>`).join('')||'<p class="help">Nothing logged yet.</p>';
+  show('vEntry'); window.scrollTo(0,0);
+}
+document.querySelectorAll('#eAct .chip').forEach(c=>c.onclick=()=>{document.querySelectorAll('#eAct .chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');});
+$('ePhotos').onchange=()=>{ $('photoPrev').innerHTML=[...$('ePhotos').files].map(f=>`<img src="${URL.createObjectURL(f)}">`).join(''); };
+
+async function shrink(file, max=1600){ // resize photo client-side before upload
+  const img=await createImageBitmap(file); const s=Math.min(1,max/Math.max(img.width,img.height));
+  const c=document.createElement('canvas'); c.width=Math.round(img.width*s); c.height=Math.round(img.height*s);
+  c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  return new Promise(r=>c.toBlob(b=>r(b),'image/jpeg',0.82));
+}
+async function uploadPhotos(files, prefix){
+  const out=[];
+  for(const f of files){ const blob=await shrink(f); const path=`${prefix}/${Date.now()}_${Math.random().toString(36).slice(2,7)}.jpg`;
+    const {error}=await sb.storage.from('site-photos').upload(path,blob,{contentType:'image/jpeg'}); if(error) throw error; out.push({path}); }
+  return out;
+}
+
+$('btnSave').onclick = async ()=>{
+  const b=$('btnSave'); b.disabled=true; msg('entryMsg','Saving…');
+  try{
+    const photos=await uploadPhotos([...$('ePhotos').files], `${$('job').value}/${cur.code}`);
+    const row={org_id:ORG_ID, job_id:$('job').value, area_id:cur.id, entry_date:$('eDate').value, entered_by:user.email,
+      crew_count:+$('eCrew').value||0, hours:+$('eHours').value||0, activity:document.querySelector('#eAct .chip.on')?.dataset.v||null,
+      soil_m3:+$('eSoil').value||0, mulch_m3:+$('eMulch').value||0, pct_complete:$('ePct').value===''?null:+$('ePct').value,
+      photos, note:$('eNote').value||null};
+    sizes.forEach(k=>row['p_'+k]=+$('p'+k).value||0);
+    const {error}=await sb.from('area_entries').insert(row); if(error) throw error;
+    msg('entryMsg','Saved. Thanks — this goes straight into the claim.','ok');
+    setTimeout(()=>{ loadAreas().then(()=>openArea(cur.id)); },800);
+  }catch(e){ msg('entryMsg','Not saved: '+e.message,'err'); }
+  b.disabled=false;
+};
+
+// ---------- deliveries
+$('btnDelivery').onclick=()=>{ $('dDate').value=today(); msg('delMsg',''); show('vDelivery'); };
+$('btnSaveDel').onclick=async ()=>{
+  const b=$('btnSaveDel'); b.disabled=true; msg('delMsg','Saving…');
+  try{
+    let photo_path=null; if($('dPhoto').files[0]){ const p=await uploadPhotos([$('dPhoto').files[0]], `${$('job').value}/dockets`); photo_path=p[0].path; }
+    const row={org_id:ORG_ID, job_id:$('job').value, area_id:$('dArea').value||null, delivery_date:$('dDate').value, supplier:$('dSupplier').value,
+      docket_no:$('dDocket').value||null, product:$('dProduct').value, qty:+$('dQty').value, unit:$('dUnit').value, photo_path, entered_by:user.email, note:$('dNote').value||null};
+    if(!row.product||!row.qty) throw new Error('Product and qty are needed');
+    const {error}=await sb.from('deliveries').insert(row); if(error) throw error;
+    msg('delMsg','Delivery saved.','ok'); ['dDocket','dProduct','dQty','dNote'].forEach(i=>$(i).value=''); $('dPhoto').value='';
+  }catch(e){ msg('delMsg','Not saved: '+e.message,'err'); }
+  b.disabled=false;
+};
+
+// boot
+(async()=>{ const {data:{session}}=await sb.auth.getSession(); user=session?.user||null; if(user) start(); else show('vLogin'); })();
+</script>
+</body>
+</html>
