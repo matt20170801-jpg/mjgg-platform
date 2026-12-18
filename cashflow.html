@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MJGG Cashflow</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="GreenGuard">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root{--g:#1f4e3d;--g2:#2e7d5b;--bg:#f4f6f3;--ink:#1a1f1c;--mut:#6b746f;--line:#dde3df;--yellow:#fff2cc;--red:#b91c1c;--ok:#15803d}
+  *{box-sizing:border-box} body{margin:0;font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:var(--g);color:#fff;padding:10px 18px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:5}
+  header h1{font-size:16px;margin:0;flex:1;font-weight:600} header button,header select{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:8px;padding:7px 10px;font:inherit} header select option{color:#000}
+  main{padding:14px 18px;max-width:1300px;margin:0 auto}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+  h2{font-size:13px;margin:0 0 10px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+  label{display:block;font-size:12px;color:var(--mut);margin:0 0 3px} input,select{font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:#fff}
+  input.y{background:var(--yellow)} .row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+  .btn{padding:8px 13px;border:0;border-radius:9px;background:var(--g2);color:#fff;font-weight:600;cursor:pointer} .btn.secondary{background:#fff;color:var(--g);border:1.5px solid var(--g)}
+  .kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px} .kpi div{background:#f8faf8;border:1px solid var(--line);border-radius:10px;padding:10px} .kpi b{display:block;font-size:20px;margin-top:2px} .kpi small{color:var(--mut)}
+  table{width:100%;border-collapse:collapse;font-size:13px} th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top} th{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.03em} td.l,th.l{text-align:left}
+  tr.wk td{cursor:pointer} tr.wk.now td{background:#eef3ef;font-weight:600} tr.det td{background:#fafcfa;font-size:12px;color:#333;padding:3px 8px 3px 26px} tr.det td.l{white-space:normal}
+  .neg{color:var(--red);font-weight:600} .pos{color:var(--ok)} .mut{color:var(--mut)} .hidden{display:none}
+  .pill{display:inline-block;padding:1px 7px;border-radius:999px;font-size:11px;background:#e6ebe8;color:var(--g);margin-left:4px} .pill.od{background:#fee2e2;color:var(--red)}
+  svg text{font-size:11px;fill:var(--mut)} .msg{padding:9px 12px;border-radius:9px;margin-top:10px;font-size:13px;background:#e0f2fe;color:#0369a1}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:12px} @media(max-width:900px){.two{grid-template-columns:1fr}}
+  .list td{padding:4px 6px}
+</style>
+</head>
+<body>
+<header><h1>MJGG Cashflow</h1><select id="job" class="hidden"><option value="">All jobs</option></select><button id="btnOut" class="hidden">Sign out</button></header>
+<main>
+<section id="vLogin" class="card" style="max-width:420px;margin:40px auto"><h2>Sign in</h2><label>Email</label><input id="email" type="email" style="width:100%"><label style="margin-top:8px">Password</label><input id="pw" type="password" style="width:100%"><button class="btn" id="btnLogin" style="margin-top:12px;width:100%">Sign in</button><div id="loginMsg"></div></section>
+
+<section id="vMain" class="hidden">
+  <div class="card">
+    <h2>Your numbers (saved on this device)</h2>
+    <div class="row">
+      <div><label>Bank balance now ($)</label><input id="bank" class="y" type="number" step="100" style="width:130px"></div>
+      <div><label>As at</label><input id="asOf" type="date"></div>
+      <div><label>Weekly wages ($, blank = avg of last 4 wks)</label><input id="wages" class="y" type="number" step="100" style="width:150px" placeholder="auto"></div>
+      <div><label>Claims paid after</label><select id="claimLag"><option value="0">due date</option><option value="7">due +7 days</option><option value="14">due +14 days</option><option value="21">due +21 days</option></select></div>
+      <div><label>View</label><select id="gst"><option value="1.1">Inc GST (bank view)</option><option value="1">Ex GST</option></select></div>
+      <div><label>Weeks</label><select id="weeks"><option>8</option><option selected>13</option><option>20</option></select></div>
+      <button class="btn secondary" id="btnAdd">+ Add other item</button>
+    </div>
+    <div id="extras" style="margin-top:8px"></div>
+  </div>
+  <div class="card"><div class="kpi" id="kpi"></div><div id="warn"></div></div>
+  <div class="card"><h2>Projected bank balance by week</h2><div id="chart"></div></div>
+  <div class="card"><h2>Week by week — tap a week to see what's in it</h2><table id="wk"><thead><tr><th class="l">Week</th><th>Claims in</th><th>Suppliers out</th><th>Wages out</th><th>Other</th><th>Net</th><th>Balance</th></tr></thead><tbody></tbody></table></div>
+  <div class="two">
+    <div class="card"><h2>Money coming in</h2><table class="list" id="inList"><tbody></tbody></table></div>
+    <div class="card"><h2>Money going out (unpaid)</h2><table class="list" id="outList"><tbody></tbody></table></div>
+  </div>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+const CFG_KEY='mjgg:cfg'; let cfg=null; try{cfg=JSON.parse(localStorage.getItem(CFG_KEY)||'null')}catch(e){}
+if(!cfg||!cfg.url||!cfg.key){ const url=prompt('Supabase Project URL:','https://xlmfkmswvwwddtkiuccz.supabase.co'); const key=url?prompt('anon public key:'):null; if(url&&key){cfg={url:url.trim(),key:key.trim()};localStorage.setItem(CFG_KEY,JSON.stringify(cfg));} else { document.body.innerHTML='<main><div class="card">Open the MJGG platform (index.html) on this device first and connect it.</div></main>'; throw new Error('no cfg'); } }
+const sb=supabase.createClient(cfg.url,cfg.key); const $=id=>document.getElementById(id);
+const fmt=n=>{const v=Math.round(+n||0); return (v<0?'-':'')+'$'+Math.abs(v).toLocaleString('en-AU')};
+const iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10); const today=()=>iso(new Date());
+const monday=s=>{const d=new Date(s); const k=(d.getDay()+6)%7; d.setDate(d.getDate()-k); return iso(d)}; const addDays=(s,n)=>{const d=new Date(s);d.setDate(d.getDate()+n);return iso(d)};
+const dmy=s=>{const d=new Date(s); return d.getDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()]};
+let user=null, booted=false, jobs=[], claims=[], costs=[], ts=[], crew=[], scope=[], lines=[];
+const S_KEY='mjgg:cashflow'; let S={bank:'',asOf:today(),wages:'',lag:'7',gst:'1.1',weeks:'13',extras:[]}; try{Object.assign(S,JSON.parse(localStorage.getItem(S_KEY)||'{}'))}catch(e){}
+function save(){localStorage.setItem(S_KEY,JSON.stringify(S))}
+function show(v){['vLogin','vMain'].forEach(x=>$(x).classList.toggle('hidden',x!==v)); $('job').classList.toggle('hidden',v==='vLogin'); $('btnOut').classList.toggle('hidden',v==='vLogin')}
+$('btnLogin').onclick=async()=>{const {error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('pw').value}); if(error) $('loginMsg').innerHTML='<div class="msg">'+error.message+'</div>'};
+$('btnOut').onclick=async()=>{await sb.auth.signOut();location.reload()};
+sb.auth.onAuthStateChange((_e,s)=>{user=s?.user||null; if(user) start(); else show('vLogin')});
+
+async function start(){ if(booted) return; booted=true;
+  const {data:p}=await sb.from('profiles').select('org_id,role').eq('id',user.id).maybeSingle(); if(!p){await sb.auth.signOut();show('vLogin');return}
+  const r=await Promise.all([sb.from('jobs').select('id,name').order('name'), sb.from('claims').select('*'), sb.from('costs').select('id,job_id,cost_date,supplier,invoice_ref,description,amount,status,paid,due_date,terms_days,category'),
+    sb.from('timesheets').select('job_id,crew_id,week_start,d0,d1,d2,d3,d4,d5,d6,override_amount'), sb.from('crew').select('id,name,rate,basis'), sb.from('scope_items').select('id,rate'), sb.from('claim_lines').select('claim_id,scope_item_id,qty')]);
+  [jobs,claims,costs,ts,crew,scope,lines]=r.map(x=>x.data||[]);
+  $('job').innerHTML='<option value="">All jobs</option>'+jobs.map(j=>`<option value="${j.id}">${j.name}</option>`).join('');
+  $('bank').value=S.bank; $('asOf').value=S.asOf||today(); $('wages').value=S.wages; $('claimLag').value=S.lag; $('gst').value=S.gst; $('weeks').value=S.weeks;
+  ['bank','asOf','wages','claimLag','gst','weeks','job'].forEach(id=>$(id).onchange=()=>{S.bank=$('bank').value;S.asOf=$('asOf').value;S.wages=$('wages').value;S.lag=$('claimLag').value;S.gst=$('gst').value;S.weeks=$('weeks').value;save();render()});
+  $('btnAdd').onclick=()=>{S.extras.push({label:'',date:today(),amount:'',dir:'out'});save();renderExtras();render()};
+  show('vMain'); renderExtras(); render();
+}
+function renderExtras(){
+  $('extras').innerHTML=S.extras.length?'<table class="list"><tbody>'+S.extras.map((x,i)=>`<tr><td class="l"><input data-i="${i}" data-k="label" value="${x.label||''}" placeholder="e.g. ATO instalment, Procuret, insurance" style="width:260px"></td><td><input data-i="${i}" data-k="date" type="date" value="${x.date}"></td><td><input data-i="${i}" data-k="amount" class="y" type="number" step="10" value="${x.amount}" style="width:110px" placeholder="$ inc"></td><td><select data-i="${i}" data-k="dir"><option value="out" ${x.dir==='out'?'selected':''}>out</option><option value="in" ${x.dir==='in'?'selected':''}>in</option></select></td><td><button class="btn secondary" data-del="${i}" style="padding:4px 8px">✕</button></td></tr>`).join('')+'</tbody></table>':'';
+  $('extras').querySelectorAll('input,select').forEach(el=>el.onchange=()=>{S.extras[+el.dataset.i][el.dataset.k]=el.value;save();render()});
+  $('extras').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{S.extras.splice(+b.dataset.del,1);save();renderExtras();render()});
+}
+function wagesWeekly(jobFilter){ // avg of last 4 weeks with timesheets, from crew rate × hours (or day rate × days), or override
+  const rate={}; crew.forEach(c=>rate[c.id]=c); const byWk={};
+  ts.filter(t=>!jobFilter||t.job_id===jobFilter).forEach(t=>{ const c=rate[t.crew_id]||{}; const hrs=[t.d0,t.d1,t.d2,t.d3,t.d4,t.d5,t.d6].reduce((a,b)=>a+(+b||0),0);
+    const amt=t.override_amount!=null&&t.override_amount!==''?+t.override_amount:(/day/i.test(c.basis||'')?hrs/8*(+c.rate||0):hrs*(+c.rate||0)); byWk[t.week_start]=(byWk[t.week_start]||0)+amt; });
+  const wks=Object.keys(byWk).sort().slice(-4); return wks.length?wks.reduce((a,w)=>a+byWk[w],0)/wks.length:0;
+}
+function build(){
+  const jf=$('job').value, g=+S.gst||1.1, lag=+S.lag||0, asOf=S.asOf||today(), w0=monday(asOf), N=+S.weeks||13; const rateOf={}; scope.forEach(s=>rateOf[s.id]=+s.rate||0);
+  const items=[]; // {date,label,amount(signed, in view),kind}
+  claims.filter(c=>!jf||c.job_id===jf).forEach(c=>{ const job=(jobs.find(j=>j.id===c.job_id)||{}).name||'';
+    if(c.status==='Paid') return;
+    let val=(+c.certified||0)-(+c.retention||0), tag=c.status;
+    if(!(+c.certified)){ const v=lines.filter(l=>l.claim_id===c.id).reduce((a,l)=>a+(+l.qty||0)*rateOf[l.scope_item_id],0); val=v*(1-((+c.retention_pct||5)/100)); tag=(c.status||'Draft')+' · est.'; }
+    val-= (+c.received||0);
+    if(val<=0) return; const due=c.due_date||addDays(c.period_to||asOf,21); items.push({date:addDays(due,lag),label:`${job.split(' — ')[0]} ${c.no}`,sub:tag,amount:val*g,kind:'in',overdue:due<asOf}); });
+  costs.filter(c=>!jf||c.job_id===jf).filter(c=>c.status!=='Paid').forEach(c=>{ const owe=(+c.amount||0)-(+c.paid||0); if(owe<=0) return; const due=c.due_date||addDays(c.cost_date,+c.terms_days||30);
+    items.push({date:due,label:`${c.supplier} ${c.invoice_ref||''}`,sub:(c.status==='To Confirm'?'to confirm · ':'')+(c.description||'').slice(0,60),amount:-owe*g,kind:'out',overdue:due<asOf}); });
+  const wk=S.wages!==''&&S.wages!=null?+S.wages:wagesWeekly(jf);
+  for(let i=0;i<N;i++){ if(wk>0) items.push({date:addDays(w0,i*7+4),label:'Wages (crew)',sub:S.wages?'your figure':'avg last 4 wks of timesheets',amount:-wk,kind:'wages'}); }
+  S.extras.forEach(x=>{ if(!x.amount) return; items.push({date:x.date,label:x.label||'Other',sub:'your item',amount:(x.dir==='in'?1:-1)*Math.abs(+x.amount),kind:'other',overdue:x.date<asOf}); });
+  // buckets
+  const buckets=[{key:'od',label:'Overdue / before this week',from:'0000-00-00',to:addDays(w0,-1)}]; for(let i=0;i<N;i++) buckets.push({key:'w'+i,label:(i===0?'This week · ':'')+dmy(addDays(w0,i*7))+' – '+dmy(addDays(w0,i*7+6)),from:addDays(w0,i*7),to:addDays(w0,i*7+6)});
+  buckets.push({key:'later',label:'Later',from:addDays(w0,N*7),to:'9999-12-31'});
+  buckets.forEach(b=>{b.items=items.filter(x=>x.date>=b.from&&x.date<=b.to); b.in=b.items.filter(x=>x.kind==='in').reduce((a,x)=>a+x.amount,0); b.sup=b.items.filter(x=>x.kind==='out').reduce((a,x)=>a+x.amount,0); b.wag=b.items.filter(x=>x.kind==='wages').reduce((a,x)=>a+x.amount,0); b.oth=b.items.filter(x=>x.kind==='other').reduce((a,x)=>a+x.amount,0); b.net=b.in+b.sup+b.wag+b.oth;});
+  let bal=+S.bank||0; buckets.forEach(b=>{bal+=b.net;b.bal=bal;});
+  return {items,buckets,wk,g};
+}
+function render(){
+  const {items,buckets,wk,g}=build(); const asOf=S.asOf||today();
+  const recv=items.filter(x=>x.kind==='in').reduce((a,x)=>a+x.amount,0), pay=-items.filter(x=>x.kind==='out').reduce((a,x)=>a+x.amount,0), od=-items.filter(x=>x.kind==='out'&&x.overdue).reduce((a,x)=>a+x.amount,0), odIn=items.filter(x=>x.kind==='in'&&x.overdue).reduce((a,x)=>a+x.amount,0);
+  const low=buckets.slice(1,-1).reduce((m,b)=>b.bal<m.bal?b:m,{bal:Infinity}); const n4=buckets.slice(0,5).reduce((a,b)=>a+b.net,0);
+  $('kpi').innerHTML=[['Bank now',+S.bank||0,'as at '+dmy(asOf)],['Claims to come in',recv,odIn?fmt(odIn)+' overdue':'unpaid claims'],['Suppliers to pay',pay,od?fmt(od)+' overdue':'unpaid invoices'],['Wages / week',wk,'forecast'],['Net next 4 weeks',n4,'in − out'],['Lowest balance',low.bal===Infinity?0:low.bal,low.label?'week of '+low.label.replace('This week · ',''):'']].map(([k,v,s])=>`<div><small>${k}</small><b class="${v<0?'neg':''}">${fmt(v)}</b><small>${s||''}</small></div>`).join('');
+  const neg=buckets.slice(1,-1).filter(b=>b.bal<0); $('warn').innerHTML=!S.bank?'<div class="msg">Type your bank balance to get the projected balance line.</div>':(neg.length?`<div class="msg" style="background:#fee2e2;color:#b91c1c">Balance goes negative in ${neg.length} week(s) — first in ${neg[0].label.replace('This week · ','')} (${fmt(neg[0].bal)}). Chase PC-04 / shift supplier payments or Procuret before then.</div>`:'');
+  // chart
+  const W=1100,H=240,P=40, bs=buckets.slice(0,-1), xw=(W-2*P)/bs.length; const maxAbs=Math.max(1,...bs.map(b=>Math.max(b.in,-(b.sup+b.wag+Math.min(0,b.oth)),Math.abs(b.bal)))); const y=v=>H/2-v/maxAbs*(H/2-P/2);
+  $('chart').innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%"><line x1="${P}" x2="${W-P}" y1="${y(0)}" y2="${y(0)}" stroke="#ccc"/>`+bs.map((b,i)=>{const x=P+i*xw; const out=b.sup+b.wag+Math.min(0,b.oth), inn=b.in+Math.max(0,b.oth); return `<rect x="${x+2}" y="${y(inn)}" width="${xw/2-3}" height="${y(0)-y(inn)}" fill="#2e7d5b"/><rect x="${x+xw/2+1}" y="${y(0)}" width="${xw/2-3}" height="${y(out)-y(0)}" fill="#c0392b" opacity=".8"/><text x="${x+xw/2}" y="${H-4}" text-anchor="middle">${i===0?'od':dmy(b.from).replace(' ','')}</text>`}).join('')+`<polyline fill="none" stroke="#1f4e3d" stroke-width="2.5" points="${bs.map((b,i)=>(P+i*xw+xw/2)+','+y(b.bal)).join(' ')}"/>`+bs.map((b,i)=>`<circle cx="${P+i*xw+xw/2}" cy="${y(b.bal)}" r="3" fill="${b.bal<0?'#b91c1c':'#1f4e3d'}"/>`).join('')+`<text x="${P}" y="14">green = in · red = out · line = balance (${g===1?'ex':'inc'} GST)</text></svg>`;
+  // table
+  const tb=$('wk').querySelector('tbody'); tb.innerHTML=buckets.map((b,i)=>`<tr class="wk ${i===1?'now':''}" data-k="${b.key}"><td class="l">${b.label}<span class="pill">${b.items.length}</span></td><td class="pos">${b.in?fmt(b.in):''}</td><td>${b.sup?fmt(b.sup):''}</td><td>${b.wag?fmt(b.wag):''}</td><td>${b.oth?fmt(b.oth):''}</td><td class="${b.net<0?'neg':'pos'}">${fmt(b.net)}</td><td class="${b.bal<0?'neg':''}"><b>${fmt(b.bal)}</b></td></tr>`+b.items.sort((a,c)=>a.date<c.date?-1:1).map(x=>`<tr class="det hidden" data-p="${b.key}"><td class="l" colspan="5">${dmy(x.date)} · <b>${x.label}</b> <span class="mut">${x.sub||''}</span>${x.overdue?'<span class="pill od">overdue</span>':''}</td><td class="${x.amount<0?'':'pos'}">${fmt(x.amount)}</td><td></td></tr>`).join('')).join('');
+  tb.querySelectorAll('tr.wk').forEach(r=>r.onclick=()=>tb.querySelectorAll(`tr.det[data-p="${r.dataset.k}"]`).forEach(d=>d.classList.toggle('hidden')));
+  $('inList').querySelector('tbody').innerHTML=items.filter(x=>x.kind==='in').sort((a,b)=>a.date<b.date?-1:1).map(x=>`<tr><td class="l">${dmy(x.date)}${x.overdue?'<span class="pill od">overdue</span>':''}</td><td class="l"><b>${x.label}</b> <span class="mut">${x.sub}</span></td><td class="pos">${fmt(x.amount)}</td></tr>`).join('')||'<tr><td class="mut">Nothing outstanding.</td></tr>';
+  $('outList').querySelector('tbody').innerHTML=items.filter(x=>x.kind==='out').sort((a,b)=>a.date<b.date?-1:1).map(x=>`<tr><td class="l">${dmy(x.date)}${x.overdue?'<span class="pill od">overdue</span>':''}</td><td class="l"><b>${x.label}</b> <span class="mut">${x.sub}</span></td><td>${fmt(x.amount)}</td></tr>`).join('')||'<tr><td class="mut">Nothing unpaid.</td></tr>';
+}
+</script>
+<script>if("serviceWorker" in navigator&&location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
+</body>
+</html>
