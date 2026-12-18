@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MJGG Defects &amp; maintenance</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="GreenGuard">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root{--g:#1f4e3d;--g2:#2e7d5b;--bg:#f4f6f3;--ink:#1a1f1c;--mut:#6b746f;--line:#dde3df;--yellow:#fff2cc;--red:#b91c1c;--amber:#b45309;--ok:#15803d}
+  *{box-sizing:border-box} body{margin:0;font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:var(--g);color:#fff;padding:10px 16px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:5} header h1{font-size:16px;margin:0;flex:1;font-weight:600} header button,header a{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:8px;padding:7px 10px;font:inherit;cursor:pointer;text-decoration:none}
+  main{padding:12px;max-width:900px;margin:0 auto}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+  h2{font-size:13px;margin:0 0 10px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+  label{display:block;font-size:12px;color:var(--mut);margin:0 0 3px} input,select,textarea{font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;background:#fff;width:100%} textarea{min-height:60px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end} .row>div{flex:1;min-width:120px} .btn{padding:9px 14px;border:0;border-radius:9px;background:var(--g2);color:#fff;font-weight:600;cursor:pointer;font:inherit} .btn.secondary{background:#fff;color:var(--g);border:1.5px solid var(--g)} .btn.sm{padding:4px 9px;font-size:12px}
+  .mut{color:var(--mut)} .hidden{display:none} .neg{color:var(--red)} .amb{color:var(--amber)} .ok{color:var(--ok)}
+  .kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px} .kpi div{background:#f8faf8;border:1px solid var(--line);border-radius:10px;padding:8px;cursor:pointer;text-align:center} .kpi div.on{outline:2px solid var(--g2)} .kpi b{display:block;font-size:20px} .kpi small{color:var(--mut);font-size:11px}
+  .item{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px;background:#fff} .item.Urgent{border-left:5px solid var(--red)} .item.od{background:#fff7f7} .item.done{opacity:.65}
+  .item .top{display:flex;gap:8px;align-items:center;flex-wrap:wrap} .pill{display:inline-block;padding:1px 8px;border-radius:10px;font-size:11px;background:#eef3ef;color:var(--g)} .pill.Open{background:#fee2e2;color:var(--red)} .pill.Inprogress{background:#fef3c7;color:var(--amber)} .pill.Fixed,.pill.Closed{background:#dcfce7;color:var(--ok)}
+  .item img{max-height:120px;border-radius:8px;margin:6px 6px 0 0;cursor:pointer}
+  .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center} .acts label.pill{cursor:pointer}
+  @media print{header,.noprint{display:none!important} body{background:#fff;font-size:11px} .item{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header><h1>Defects &amp; maintenance</h1><a href="./hub.html">Hub</a><button id="btnOut" class="hidden">Sign out</button></header>
+<main>
+<section id="vLogin" class="card" style="max-width:420px;margin:40px auto"><h2>Sign in</h2><label>Email</label><input id="email" type="email"><label style="margin-top:8px">Password</label><input id="pw" type="password"><button class="btn" id="btnLogin" style="margin-top:12px;width:100%">Sign in</button><div id="loginMsg"></div></section>
+<section id="vD" class="hidden">
+  <div class="card noprint"><div class="row"><div><label>Job</label><select id="job"></select></div><div style="flex:0"><button class="btn secondary" id="btnPrint">Print list</button></div></div>
+    <div class="kpi" id="k" style="margin-top:10px"></div>
+    <p class="mut" style="margin:8px 0 0;font-size:12px">Anything the client or superintendent points at during the defects / establishment period goes here with a photo, so nothing gets lost and the retention comes back. Hoy: tap <b>Start</b> when you begin, <b>Fixed</b> + an after-photo when done. Matt closes it once the client has accepted.</p></div>
+  <details class="card noprint" open><summary style="cursor:pointer;font-weight:600;color:var(--g)">+ Log a defect / replacement / maintenance visit</summary>
+    <div class="row" style="margin-top:10px"><div style="flex:0 0 150px"><label>Kind</label><select id="nKind"><option>Defect</option><option>Replacement</option><option>Maintenance visit</option></select></div><div><label>Area</label><select id="nArea"><option value="">—</option></select></div><div><label>Location / what</label><input id="nLoc" placeholder="e.g. bed P10 near villa 155"></div></div>
+    <div style="margin-top:8px"><label>Description</label><textarea id="nDesc" placeholder="3 × Lomandra dead, mulch washed out at drain, turf edge lifting…"></textarea></div>
+    <div class="row" style="margin-top:8px"><div><label>Raised by</label><input id="nBy" placeholder="client / super / us"></div><div style="flex:0 0 120px"><label>Priority</label><select id="nPri"><option>Normal</option><option>Urgent</option><option>Low</option></select></div><div><label>Due</label><input id="nDue" type="date"></div><div><label>Photo</label><input id="nPhoto" type="file" accept="image/*" capture="environment"></div><div style="flex:0"><button class="btn" id="btnAdd">Save</button></div></div><span id="msg" class="mut"></span>
+  </details>
+  <div id="list"></div>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+const CFG_KEY='mjgg:cfg'; let cfg=null; try{cfg=JSON.parse(localStorage.getItem(CFG_KEY)||'null')}catch(e){}
+if(!cfg||!cfg.url||!cfg.key){ const url=prompt('Supabase Project URL:','https://xlmfkmswvwwddtkiuccz.supabase.co'); const key=url?prompt('anon public key:'):null; if(url&&key){cfg={url:url.trim(),key:key.trim()};localStorage.setItem(CFG_KEY,JSON.stringify(cfg));} else { document.body.innerHTML='<main><div class="card">Open the MJGG platform (index.html) on this device first and connect it.</div></main>'; throw new Error('no cfg'); } }
+const sb=supabase.createClient(cfg.url,cfg.key); const $=id=>document.getElementById(id); const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10); const today=()=>iso(new Date()); const addDays=(s,n)=>{const d=new Date(s);d.setDate(d.getDate()+n);return iso(d)};
+let user=null,booted=false,prof=null,jobs=[],areas=[],rows=[],filter='',urls={};
+function show(v){['vLogin','vD'].forEach(x=>$(x).classList.toggle('hidden',x!==v)); $('btnOut').classList.toggle('hidden',v==='vLogin')}
+$('btnLogin').onclick=async()=>{const {error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('pw').value}); if(error) $('loginMsg').textContent=error.message};
+$('btnOut').onclick=async()=>{await sb.auth.signOut();location.reload()}; $('btnPrint').onclick=()=>window.print();
+sb.auth.onAuthStateChange((_e,s)=>{user=s?.user||null; if(user) start(); else show('vLogin')});
+async function start(){ if(booted) return; booted=true; const {data:p}=await sb.from('profiles').select('org_id,full_name,role').eq('id',user.id).maybeSingle(); if(!p){await sb.auth.signOut();show('vLogin');return} prof=p;
+  const [{data:j},{data:a}]=await Promise.all([sb.from('jobs').select('id,name,status,pc_date,dlp_weeks').order('name'),sb.from('areas').select('id,job_id,code,name').order('sort')]); jobs=(j||[]).filter(x=>!/admin|overhead/i.test(x.name)); areas=a||[];
+  $('job').innerHTML=jobs.map(x=>`<option value="${x.id}">${esc(x.name)}${x.status&&x.status!=='Active'?' ('+esc(x.status)+')':''}</option>`).join(''); const q=new URLSearchParams(location.search).get('job'); if(q&&jobs.find(x=>x.id===q)) $('job').value=q; else { const last=localStorage.getItem('mjgg:defjob'); if(last&&jobs.find(x=>x.id===last)) $('job').value=last; }
+  $('job').onchange=()=>{localStorage.setItem('mjgg:defjob',$('job').value);load()}; $('btnAdd').onclick=add; $('nDue').value=addDays(today(),14); show('vD'); await load(); }
+async function shrink(file,max=1600){ const img=await createImageBitmap(file); const s=Math.min(1,max/Math.max(img.width,img.height)); const c=document.createElement('canvas'); c.width=Math.round(img.width*s); c.height=Math.round(img.height*s); c.getContext('2d').drawImage(img,0,0,c.width,c.height); return new Promise(r=>c.toBlob(b=>r(b),'image/jpeg',0.82)); }
+async function upload(file){ const blob=await shrink(file); const path=`${$('job').value}/defects/${Date.now()}_${Math.random().toString(36).slice(2,7)}.jpg`; const {error}=await sb.storage.from('site-photos').upload(path,blob,{contentType:'image/jpeg'}); if(error) throw error; return path; }
+async function url(path){ if(!path) return null; if(urls[path]) return urls[path]; const {data}=await sb.storage.from('site-photos').createSignedUrl(path,3600); urls[path]=data?.signedUrl||null; return urls[path]; }
+async function load(){ const jid=$('job').value; $('nArea').innerHTML='<option value="">—</option>'+areas.filter(a=>a.job_id===jid).map(a=>`<option value="${a.id}">${esc(a.code)} ${esc(a.name||'')}</option>`).join('');
+  const {data,error}=await sb.from('defects').select('*').eq('job_id',jid).order('status').order('priority').order('due_on'); if(error){ $('msg').textContent=error.message; return; } rows=data||[]; await render(); }
+const od=r=>(r.status==='Open'||r.status==='In progress')&&r.due_on&&r.due_on<today();
+async function render(){ const j=jobs.find(x=>x.id===$('job').value); const open=rows.filter(r=>r.status==='Open'),ip=rows.filter(r=>r.status==='In progress'),fx=rows.filter(r=>r.status==='Fixed'),cl=rows.filter(r=>r.status==='Closed'),late=rows.filter(od);
+  let dlp=''; if(j?.pc_date&&j?.dlp_weeks){ const end=addDays(j.pc_date,j.dlp_weeks*7); const left=Math.round((new Date(end)-new Date(today()))/86400000); dlp=`<div><small>DLP ends</small><b style="font-size:14px">${end}</b><small>${left>=0?left+' days left':'ended'}</small></div>`; }
+  $('k').innerHTML=[['','All',rows.length,''],['Open','Open',open.length,open.length?'neg':''],['In progress','In progress',ip.length,'amb'],['late','Overdue',late.length,late.length?'neg':''],['Fixed','Fixed – awaiting client',fx.length,'ok'],['Closed','Closed',cl.length,'']].map(([f,l,v,c])=>`<div data-f="${f}" class="${filter===f?'on':''}"><small>${l}</small><b class="${c}">${v}</b></div>`).join('')+dlp;
+  $('k').querySelectorAll('div[data-f]').forEach(d=>d.onclick=()=>{filter=d.dataset.f;render()});
+  const list=rows.filter(r=>!filter||(filter==='late'?od(r):r.status===filter)); const an=id=>areas.find(a=>a.id===id)?.code||'';
+  let html=''; for(const r of list){ const before=await url(r.photo_path), after=await url(r.after_path);
+    html+=`<div class="item ${r.priority} ${od(r)?'od':''} ${r.status==='Closed'?'done':''}" data-id="${r.id}"><div class="top"><span class="pill ${r.status.replace(' ','')}">${r.status}</span><span class="pill">${r.kind}</span>${r.priority==='Urgent'?'<span class="pill" style="background:#fee2e2;color:var(--red)">URGENT</span>':''}<b>${esc(an(r.area_id))} ${esc(r.location||'')}</b><span class="mut" style="font-size:12px">raised ${r.raised_on}${r.raised_by?' by '+esc(r.raised_by):''}${r.due_on?' · due '+r.due_on:''}${od(r)?' <span class="neg">overdue</span>':''}${r.fixed_on?' · fixed '+r.fixed_on+(r.fixed_by?' by '+esc(r.fixed_by):''):''}</span></div>
+      <div style="margin-top:4px">${esc(r.description)}</div>${r.note?`<div class="mut" style="font-size:12px">${esc(r.note)}</div>`:''}
+      <div>${before?`<a href="${before}" target="_blank"><img src="${before}" alt="before"></a>`:''}${after?`<a href="${after}" target="_blank"><img src="${after}" alt="after"></a>`:''}</div>
+      <div class="acts noprint">${r.status==='Open'?`<button class="btn sm secondary st" data-s="In progress">Start</button>`:''}${r.status==='Open'||r.status==='In progress'?`<button class="btn sm st" data-s="Fixed">Fixed</button><label class="pill">after photo<input type="file" class="after" accept="image/*" capture="environment" style="display:none"></label>`:''}${r.status==='Fixed'&&['owner','admin'].includes(prof.role)?`<button class="btn sm st" data-s="Closed">Client accepted – close</button><button class="btn sm secondary st" data-s="Open">Re-open</button>`:''}${r.status==='Closed'&&['owner','admin'].includes(prof.role)?`<button class="btn sm secondary st" data-s="Open">Re-open</button>`:''}<input class="nt" placeholder="note…" value="${esc(r.note||'')}" style="flex:1;min-width:140px;padding:4px 8px;font-size:12px">${['owner','admin'].includes(prof.role)?`<button class="btn sm secondary del">✕</button>`:''}</div></div>`; }
+  $('list').innerHTML=html||'<div class="card mut">Nothing logged for this job.</div>';
+  $('list').querySelectorAll('.st').forEach(b=>b.onclick=async()=>{ const id=b.closest('.item').dataset.id; const s=b.dataset.s; const patch={status:s,updated_at:new Date().toISOString()}; if(s==='Fixed'){ patch.fixed_on=today(); patch.fixed_by=prof.full_name||user.email; } if(s==='Open'){ patch.fixed_on=null; patch.fixed_by=null; } const {error}=await sb.from('defects').update(patch).eq('id',id); if(error) return alert(error.message); Object.assign(rows.find(r=>r.id===id),patch); render(); });
+  $('list').querySelectorAll('.after').forEach(i=>i.onchange=async()=>{ const f=i.files[0]; if(!f) return; const id=i.closest('.item').dataset.id; $('msg').textContent='Uploading…'; try{ const p=await upload(f); const {error}=await sb.from('defects').update({after_path:p}).eq('id',id); if(error) throw error; rows.find(r=>r.id===id).after_path=p; $('msg').textContent=''; render(); }catch(e){ $('msg').textContent=''; alert(e.message); } });
+  $('list').querySelectorAll('.nt').forEach(i=>i.onchange=async()=>{ const id=i.closest('.item').dataset.id; const {error}=await sb.from('defects').update({note:i.value||null}).eq('id',id); if(error) return alert(error.message); rows.find(r=>r.id===id).note=i.value||null; });
+  $('list').querySelectorAll('.del').forEach(b=>b.onclick=async()=>{ const id=b.closest('.item').dataset.id; if(!confirm('Delete this item?')) return; const {error}=await sb.from('defects').delete().eq('id',id); if(error) return alert(error.message); rows=rows.filter(r=>r.id!==id); render(); }); }
+async function add(){ const desc=$('nDesc').value.trim(); if(!desc) return alert('Describe it'); $('btnAdd').disabled=true; $('msg').textContent='Saving…';
+  try{ let photo=null; if($('nPhoto').files[0]) photo=await upload($('nPhoto').files[0]);
+    const row={org_id:prof.org_id,job_id:$('job').value,area_id:$('nArea').value||null,kind:$('nKind').value,location:$('nLoc').value.trim()||null,description:desc,raised_by:$('nBy').value.trim()||null,priority:$('nPri').value,due_on:$('nDue').value||null,status:$('nKind').value==='Maintenance visit'?'Closed':'Open',fixed_on:$('nKind').value==='Maintenance visit'?today():null,photo_path:photo,created_by:user.email};
+    const {data,error}=await sb.from('defects').insert(row).select().single(); if(error) throw error; rows.unshift(data); ['nLoc','nDesc','nBy'].forEach(i=>$(i).value=''); $('nPhoto').value=''; $('msg').textContent='Saved'; setTimeout(()=>$('msg').textContent='',2500); filter=''; render(); }
+  catch(e){ alert(e.message); $('msg').textContent=''; } $('btnAdd').disabled=false; }
+</script>
+<script>if("serviceWorker" in navigator&&location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
+</body>
+</html>
