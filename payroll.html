@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MJGG Payroll week</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="GreenGuard">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root{--g:#1f4e3d;--g2:#2e7d5b;--bg:#f4f6f3;--ink:#1a1f1c;--mut:#6b746f;--line:#dde3df;--yellow:#fff2cc;--red:#b91c1c;--amber:#b45309}
+  *{box-sizing:border-box} body{margin:0;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:var(--g);color:#fff;padding:10px 18px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:5} header h1{font-size:16px;margin:0;flex:1;font-weight:600} header button{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:8px;padding:7px 10px;font:inherit;cursor:pointer}
+  main{padding:14px 18px;max-width:1200px;margin:0 auto}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+  h2{font-size:13px;margin:0 0 10px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+  label{display:block;font-size:12px;color:var(--mut);margin:0 0 3px} input,select{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:#fff}
+  .row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end} .btn{padding:8px 13px;border:0;border-radius:9px;background:var(--g2);color:#fff;font-weight:600;cursor:pointer} .btn.secondary{background:#fff;color:var(--g);border:1.5px solid var(--g)}
+  .mut{color:var(--mut)} .hidden{display:none} .neg{color:var(--red)} .amb{color:var(--amber)}
+  .kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px} .kpi div{background:#f8faf8;border:1px solid var(--line);border-radius:10px;padding:10px} .kpi b{display:block;font-size:19px;margin-top:2px} .kpi small{color:var(--mut)}
+  table{width:100%;border-collapse:collapse;font-size:13px} th,td{padding:4px 5px;border-bottom:1px solid var(--line);text-align:right;vertical-align:middle} th{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.03em} td.l,th.l{text-align:left} tr.crew td{background:#eef3ef;font-weight:700;color:var(--g);text-align:left} tr.tot td{font-weight:700;border-top:2px solid var(--line)}
+  td input.h{width:52px;padding:3px 4px;text-align:right;background:var(--yellow)} td input.h.we{background:#fde8e8} td input.ov{width:80px;padding:3px 4px;text-align:right}
+  @media print{header,.noprint{display:none!important} body{background:#fff;font-size:12px} .card{border:0} main{padding:0;max-width:none} td input{border:0;background:transparent!important;padding:0}}
+</style>
+</head>
+<body>
+<header><h1>Payroll week</h1><button id="btnOut" class="hidden">Sign out</button></header>
+<main>
+<section id="vLogin" class="card" style="max-width:420px;margin:40px auto"><h2>Sign in</h2><label>Email</label><input id="email" type="email" style="width:100%"><label style="margin-top:8px">Password</label><input id="pw" type="password" style="width:100%"><button class="btn" id="btnLogin" style="margin-top:12px;width:100%">Sign in</button><div id="loginMsg"></div></section>
+<section id="vP" class="hidden">
+  <div class="card noprint"><div class="row">
+    <div><label>Week starting (Monday)</label><input id="wk" type="date"></div>
+    <button class="btn secondary" id="btnPrev">‹ prev</button><button class="btn secondary" id="btnNext">next ›</button>
+    <div><label>Add row: crew</label><select id="addCrew"></select></div><div><label>job</label><select id="addJob"></select></div><button class="btn secondary" id="btnAdd">+ Add</button>
+    <button class="btn" id="btnCsv">Export CSV</button><button class="btn secondary" id="btnPrint">Print</button><span id="msg" class="mut"></span>
+  </div><p class="mut" style="margin:8px 0 0;font-size:12px">Yellow cells are hours per day and save as you tab out of them (red tint = weekend). Gross = hours × hourly rate, or days worked × daily rate; type an override $ to replace it (e.g. a fixed subbie invoice). Rates come from the crew list in the platform. CSV has one line per crew per job — send it to the bookkeeper or import to Xero payroll.</p></div>
+  <div class="card"><h2 id="title">Week</h2><div class="kpi" id="k"></div></div>
+  <div class="card"><table id="t"></table></div>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+const CFG_KEY='mjgg:cfg'; let cfg=null; try{cfg=JSON.parse(localStorage.getItem(CFG_KEY)||'null')}catch(e){}
+if(!cfg||!cfg.url||!cfg.key){ const url=prompt('Supabase Project URL:','https://xlmfkmswvwwddtkiuccz.supabase.co'); const key=url?prompt('anon public key:'):null; if(url&&key){cfg={url:url.trim(),key:key.trim()};localStorage.setItem(CFG_KEY,JSON.stringify(cfg));} else { document.body.innerHTML='<main><div class="card">Open the MJGG platform (index.html) on this device first and connect it.</div></main>'; throw new Error('no cfg'); } }
+const sb=supabase.createClient(cfg.url,cfg.key); const $=id=>document.getElementById(id); const esc=s=>String(s??'').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const fmt=n=>'$'+(Math.round((+n||0)*100)/100).toLocaleString('en-AU',{minimumFractionDigits:2,maximumFractionDigits:2}); const iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10); const addDays=(s,n)=>{const d=new Date(s);d.setDate(d.getDate()+n);return iso(d)}; const mondayOf=s=>{const d=new Date(s);const k=(d.getDay()+6)%7;d.setDate(d.getDate()-k);return iso(d)};
+const DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+let user=null,booted=false,prof=null,jobs=[],crew=[],ts=[];
+function show(v){['vLogin','vP'].forEach(x=>$(x).classList.toggle('hidden',x!==v)); $('btnOut').classList.toggle('hidden',v==='vLogin')}
+$('btnLogin').onclick=async()=>{const {error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('pw').value}); if(error) $('loginMsg').textContent=error.message};
+$('btnOut').onclick=async()=>{await sb.auth.signOut();location.reload()}; $('btnPrint').onclick=()=>window.print();
+sb.auth.onAuthStateChange((_e,s)=>{user=s?.user||null; if(user) start(); else show('vLogin')});
+async function start(){ if(booted) return; booted=true; const {data:p}=await sb.from('profiles').select('org_id,full_name,role').eq('id',user.id).maybeSingle(); if(!p){await sb.auth.signOut();show('vLogin');return} prof=p;
+  if(!['owner','admin'].includes(p.role)){ $('vP').innerHTML='<div class="card">Owner / admin only.</div>'; show('vP'); return; }
+  const [{data:j},{data:c}]=await Promise.all([sb.from('jobs').select('id,name,status').order('name'), sb.from('crew').select('id,name,basis,rate,category,active').order('name')]); jobs=j||[]; crew=c||[];
+  $('addCrew').innerHTML=crew.filter(x=>x.active!==false).map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join(''); $('addJob').innerHTML=jobs.filter(x=>x.status!=='Closed').map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('');
+  $('wk').value=mondayOf(addDays(iso(new Date()),-7)); $('wk').onchange=()=>{$('wk').value=mondayOf($('wk').value);load()}; $('btnPrev').onclick=()=>{$('wk').value=addDays($('wk').value,-7);load()}; $('btnNext').onclick=()=>{$('wk').value=addDays($('wk').value,7);load()};
+  $('btnAdd').onclick=addRow; $('btnCsv').onclick=csv; show('vP'); load(); }
+const hoursOf=t=>[t.d0,t.d1,t.d2,t.d3,t.d4,t.d5,t.d6].map(x=>+x||0); const daysOf=t=>hoursOf(t).filter(x=>x>0).length;
+function grossOf(t){ if(t.override_amount!=null&&t.override_amount!=='') return +t.override_amount; const c=crew.find(x=>x.id===t.crew_id)||{basis:'Hourly',rate:0}; return c.basis==='Daily'?daysOf(t)*(+c.rate||0):hoursOf(t).reduce((a,b)=>a+b,0)*(+c.rate||0); }
+async function load(){ $('msg').textContent='Loading…'; const wk=$('wk').value; const {data,error}=await sb.from('timesheets').select('*').eq('week_start',wk); if(error){$('msg').textContent=error.message;return} ts=data||[]; render(); $('msg').textContent=''; }
+function render(){ const wk=$('wk').value; $('title').textContent=`Week ${wk} → ${addDays(wk,6)}`; const cn=id=>crew.find(x=>x.id===id)||{name:'?',basis:'Hourly',rate:0,category:''}; const jn=id=>jobs.find(j=>j.id===id)?.name||'(no job)';
+  const byCrew={}; ts.forEach(t=>(byCrew[t.crew_id]||(byCrew[t.crew_id]=[])).push(t)); const order=Object.keys(byCrew).sort((a,b)=>cn(a).name.localeCompare(cn(b).name));
+  let totH=0,totG=0,totGL=0,totGS=0; let html=`<thead><tr><th class="l">Crew / job</th>${DAYS.map(d=>`<th>${d}</th>`).join('')}<th>Hours</th><th>Days</th><th>Rate</th><th>Gross</th><th>Override $</th><th class="noprint"></th></tr></thead><tbody>`;
+  order.forEach(cid=>{ const c=cn(cid); const rowsC=byCrew[cid].sort((a,b)=>jn(a.job_id).localeCompare(jn(b.job_id))); const h=rowsC.reduce((a,t)=>a+hoursOf(t).reduce((x,y)=>x+y,0),0); const g=rowsC.reduce((a,t)=>a+grossOf(t),0); totH+=h; totG+=g; if(c.category==='Subcontractor') totGS+=g; else totGL+=g;
+    html+=`<tr class="crew"><td colspan="8">${esc(c.name)} <span class="mut" style="font-weight:400">· ${esc(c.category||'')} · ${c.basis==='Daily'?fmt(c.rate)+'/day':'$'+(+c.rate||0)+'/hr'}</span></td><td style="text-align:right">${Math.round(h*10)/10}</td><td style="text-align:right">${rowsC.reduce((a,t)=>a+daysOf(t),0)}</td><td></td><td style="text-align:right">${fmt(g)}</td><td></td><td class="noprint"></td></tr>`;
+    rowsC.forEach(t=>{ const hs=hoursOf(t); html+=`<tr data-id="${t.id}"><td class="l mut" style="padding-left:18px">${esc(jn(t.job_id).slice(0,40))}${t.area?' · '+esc(t.area):''}</td>${hs.map((v,i)=>`<td><input class="h ${i>=5?'we':''}" data-d="${i}" type="number" step="0.5" min="0" value="${v||''}"></td>`).join('')}<td>${Math.round(hs.reduce((a,b)=>a+b,0)*10)/10}</td><td>${daysOf(t)}</td><td class="mut">${c.basis==='Daily'?'day':'hr'}</td><td><b>${fmt(grossOf(t))}</b></td><td><input class="ov" type="number" step="0.01" value="${t.override_amount??''}" placeholder="auto"></td><td class="noprint"><button class="btn secondary del" style="padding:2px 7px;font-size:11px">✕</button></td></tr>`; }); });
+  html+=`<tr class="tot"><td class="l">Total · ${order.length} crew</td>${DAYS.map((_,i)=>`<td>${Math.round(ts.reduce((a,t)=>a+hoursOf(t)[i],0)*10)/10}</td>`).join('')}<td>${Math.round(totH*10)/10}</td><td></td><td></td><td>${fmt(totG)}</td><td></td><td class="noprint"></td></tr></tbody>`;
+  $('t').innerHTML=order.length?html:'<tr><td class="l mut">No timesheets this week. Add a row above, or crew enter hours from the Field app.</td></tr>';
+  $('k').innerHTML=[['Crew paid',order.length],['Hours',Math.round(totH*10)/10],['Gross wages (employees)',fmt(totGL)],['Subcontractors',fmt(totGS)],['Total labour',fmt(totG)],['+ 25% on-cost est.',fmt(totGL*1.25+totGS)]].map(([a,b])=>`<div><small>${a}</small><b>${b}</b></div>`).join('');
+  $('t').querySelectorAll('input.h').forEach(i=>i.onchange=async()=>{ const id=i.closest('tr').dataset.id; const t=ts.find(x=>x.id===id); const k='d'+i.dataset.d; const v=i.value===''?0:Math.max(0,+i.value); const {error}=await sb.from('timesheets').update({[k]:v}).eq('id',id); if(error) return alert(error.message); t[k]=v; render(); });
+  $('t').querySelectorAll('input.ov').forEach(i=>i.onchange=async()=>{ const id=i.closest('tr').dataset.id; const t=ts.find(x=>x.id===id); const v=i.value===''?null:+i.value; const {error}=await sb.from('timesheets').update({override_amount:v}).eq('id',id); if(error) return alert(error.message); t.override_amount=v; render(); });
+  $('t').querySelectorAll('.del').forEach(b=>b.onclick=async()=>{ const id=b.closest('tr').dataset.id; const t=ts.find(x=>x.id===id); if(!confirm(`Delete ${cn(t.crew_id).name} · ${jn(t.job_id)} for this week?`)) return; const {error}=await sb.from('timesheets').delete().eq('id',id); if(error) return alert(error.message); ts=ts.filter(x=>x.id!==id); render(); }); }
+async function addRow(){ const crew_id=$('addCrew').value, job_id=$('addJob').value, week_start=$('wk').value; if(ts.find(t=>t.crew_id===crew_id&&t.job_id===job_id)) return alert('That crew already has a row on that job this week'); const row={org_id:prof.org_id,crew_id,job_id,week_start,d0:0,d1:0,d2:0,d3:0,d4:0,d5:0,d6:0}; const {data,error}=await sb.from('timesheets').insert(row).select().single(); if(error) return alert(error.message); ts.push(data); render(); }
+function csv(){ const wk=$('wk').value; const cn=id=>crew.find(x=>x.id===id)||{name:'?',basis:'',rate:0,category:''}; const jn=id=>jobs.find(j=>j.id===id)?.name||''; const q=s=>'"'+String(s??'').replace(/"/g,'""')+'"';
+  const lines=[['Week start','Crew','Category','Basis','Rate','Job',...DAYS,'Hours','Days','Gross ex GST','Override'].map(q).join(',')]; ts.slice().sort((a,b)=>cn(a.crew_id).name.localeCompare(cn(b.crew_id).name)).forEach(t=>{ const c=cn(t.crew_id); const hs=hoursOf(t); lines.push([wk,c.name,c.category,c.basis,c.rate,jn(t.job_id),...hs,hs.reduce((a,b)=>a+b,0),daysOf(t),Math.round(grossOf(t)*100)/100,t.override_amount??''].map(q).join(',')); });
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/csv'})); a.download=`MJGG_payroll_${wk}.csv`; document.body.appendChild(a); a.click(); a.remove(); }
+</script>
+<script>if("serviceWorker" in navigator&&location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
+</body>
+</html>
