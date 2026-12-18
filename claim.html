@@ -87,6 +87,7 @@
       <button class="btn secondary" id="btnZero">Clear this claim</button>
       <button class="btn" id="btnSave">Save draft</button>
       <button class="btn secondary" id="btnPrint">Print claim pack</button>
+      <button class="btn secondary" id="btnCover">Cover note</button>
     </div>
     <div id="claimMsg"></div>
   </div>
@@ -99,6 +100,7 @@
   <div class="card">
     <h2>Summary (ex GST)</h2>
     <div class="sum" id="summary"></div>
+    <pre id="cover" class="noprint" style="display:none;white-space:pre-wrap;font:13px/1.5 inherit;background:#f8faf8;border:1px solid var(--line);border-radius:8px;padding:10px;margin:10px 0 0"></pre>
   </div>
 
   <div class="card">
@@ -222,7 +224,7 @@ function render(){
   tb.innerHTML=html;
   tb.querySelectorAll('input.q').forEach(i=>i.onchange=()=>{lines[i.dataset.id]=+i.value||0; render()});
   tb.querySelectorAll('.sug[data-id]').forEach(e=>e.onclick=()=>{const id=e.dataset.id; lines[id]=Math.max(0,Math.round(((sug[id]||0)-(prevCum[id]||0))*100)/100); render()});
-  const ret=+$('cRet').value||0, retention=tThis*ret/100, gst=tThis*0.1;
+  const ret=+$('cRet').value||0, retention=tThis*ret/100, gst=tThis*0.1; window.__tot={tThis,tCum,tContract,retention,gst,ret};
   $('summary').innerHTML=[['Contract + variations',tContract],['Previously claimed',tCum-tThis],['This claim',tThis],['Cumulative',tCum],[`Retention ${ret}%`,-retention],['GST',gst],['Payable this claim (inc)',tThis-retention+gst],['Previously certified',prevCert]].map(([k,v])=>`<div><span class="mut">${k}</span><b>$${fmt(v)}</b></div>`).join('');
   $('pTitle').textContent=`${job.name} — Progress Claim ${$('cNo').value}`;
   $('pMeta').innerHTML=`<table><tr><td>Contractor</td><td><b>Match International Pty Ltd T/A MJ GreenGuard Landscaping</b> · QBCC 15471933</td></tr><tr><td>Period</td><td>${$('cFrom').value} to ${$('cTo').value}</td></tr><tr><td>Job ref</td><td>${job.ref||''} ${job.site_address||''}</td></tr><tr><td>Prepared</td><td>${today()} by ${prof.full_name||user.email}</td></tr></table>`;
@@ -237,6 +239,9 @@ async function loadPhotos(){
   $('photos').innerHTML=(data||[]).map((d,i)=>d.signedUrl?`<figure style="display:inline-block;margin:0;text-align:center;font-size:10px"><img src="${d.signedUrl}"><br>${ph[i].area} · ${ph[i].date}</figure>`:'').join('');
 }
 
+$('btnCover').onclick=()=>{ const t=window.__tot||{}; const n=scope.filter(s=>(lines[s.id]||0)>0).length; const vo=scope.filter(s=>s.kind==='Variation'&&(lines[s.id]||0)>0).map(s=>s.variation_no||s.code); const uniq=[...new Set(vo)];
+  const txt=`Hi Jay / Craig,\n\nPlease find attached Progress Claim ${$('cNo').value} for ${job.name}${job.ref?' ('+job.ref+')':''}, period ${$('cFrom').value} to ${$('cTo').value}.\n\n  This claim (ex GST):      $${fmt(t.tThis)}\n  Retention ${t.ret}%:            -$${fmt(t.retention)}\n  GST:                      $${fmt(t.gst)}\n  Amount payable (inc GST): $${fmt(t.tThis-t.retention+t.gst)}\n\n  Claimed to date (ex GST): $${fmt(t.tCum)} of $${fmt(t.tContract)} contract incl. approved variations (${t.tContract?Math.round(t.tCum/t.tContract*100):0}%).${uniq.length?'\n  Variations in this claim: '+uniq.join(', ')+'.':''}\n\nThe pack includes the itemised schedule (${n} lines), area progress and dated site photos. Payment terms as per contract.\n\nHappy to walk through anything on site.\n\nRegards,\nMatt\nMJ GreenGuard Landscaping · QBCC 15471933`;
+  const el=$('cover'); el.textContent=txt; el.style.display='block'; navigator.clipboard?.writeText(txt).then(()=>msg('claimMsg','Cover note copied to clipboard — paste into your email. Nothing has been sent.','ok')).catch(()=>msg('claimMsg','Cover note shown below — select and copy. Nothing has been sent.','info')); };
 $('btnSuggest').onclick=async()=>{ await loadProgress(); scope.forEach(s=>{ if(sug[s.id]!=null) lines[s.id]=Math.max(0,Math.round((sug[s.id]-(prevCum[s.id]||0))*100)/100); }); render(); msg('claimMsg','Filled from site entries up to '+$('cAsOf').value+' and platform progress (opening + movements). Lines marked "manual" (prelims, establishment, maintenance, provisional sums) still need your number.','info'); };
 $('btnZero').onclick=()=>{lines={};render()};
 $('cAsOf').onchange=async()=>{await loadProgress();render()}; $('cRet').onchange=render; $('cFrom').onchange=render; $('cTo').onchange=render; $('cNo').onchange=render;
