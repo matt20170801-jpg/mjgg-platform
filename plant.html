@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MJGG Plant &amp; hire</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="GreenGuard">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root{--g:#1f4e3d;--g2:#2e7d5b;--bg:#f4f6f3;--ink:#1a1f1c;--mut:#6b746f;--line:#dde3df;--yellow:#fff2cc;--red:#b91c1c;--amber:#b45309;--ok:#15803d}
+  *{box-sizing:border-box} body{margin:0;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:var(--g);color:#fff;padding:10px 18px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:5} header h1{font-size:16px;margin:0;flex:1;font-weight:600} header button,header a{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:8px;padding:7px 10px;font:inherit;cursor:pointer;text-decoration:none}
+  main{padding:14px 18px;max-width:1250px;margin:0 auto}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+  h2{font-size:13px;margin:0 0 10px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+  label{display:block;font-size:12px;color:var(--mut);margin:0 0 3px} input,select{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:#fff} input.y,select.y{background:var(--yellow)}
+  .row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end} .btn{padding:8px 13px;border:0;border-radius:9px;background:var(--g2);color:#fff;font-weight:600;cursor:pointer} .btn.secondary{background:#fff;color:var(--g);border:1.5px solid var(--g)} .btn.sm{padding:3px 8px;font-size:12px}
+  .mut{color:var(--mut)} .hidden{display:none} .neg{color:var(--red);font-weight:600} .amb{color:var(--amber);font-weight:600} .ok{color:var(--ok)} .r{text-align:right}
+  .kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px} .kpi div{background:#f8faf8;border:1px solid var(--line);border-radius:10px;padding:10px;cursor:pointer} .kpi div.on{outline:2px solid var(--g2)} .kpi b{display:block;font-size:19px;margin-top:2px} .kpi small{color:var(--mut)}
+  table{width:100%;border-collapse:collapse;font-size:13px} th,td{padding:4px 5px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle} th{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.03em} tr.kind td{background:#eef3ef;font-weight:700;color:var(--g)}
+  td input,td select{padding:3px 5px;font-size:12px;width:100%} td input.d{width:125px} td input.n{width:80px;text-align:right} td select{width:auto}
+  tr.long td.days{color:var(--amber);font-weight:700} tr.vlong td.days{color:var(--red);font-weight:700}
+  .pill{display:inline-block;padding:1px 7px;border-radius:10px;font-size:11px;background:#eef3ef;color:var(--g)}
+  @media print{header,.noprint{display:none!important} body{background:#fff;font-size:11px} .card{border:0} main{padding:0;max-width:none} td input,td select{border:0;background:transparent;padding:0}}
+</style>
+</head>
+<body>
+<header><h1>Plant &amp; equipment hire</h1><a href="./hub.html">Hub</a><button id="btnOut" class="hidden">Sign out</button></header>
+<main>
+<section id="vLogin" class="card" style="max-width:420px;margin:40px auto"><h2>Sign in</h2><label>Email</label><input id="email" type="email" style="width:100%"><label style="margin-top:8px">Password</label><input id="pw" type="password" style="width:100%"><button class="btn" id="btnLogin" style="margin-top:12px;width:100%">Sign in</button><div id="loginMsg"></div></section>
+<section id="vP" class="hidden">
+  <div class="card noprint"><div class="kpi" id="k"></div><p class="mut" style="margin:8px 0 0;font-size:12px">Every hired machine, truck, skip, toilet or fence panel: when it went on, what it costs, which job wears it. <b>Accrued</b> = days on hire × rate (ex GST), so you know what the invoice should say before it arrives. Hires over 4 weeks go amber (ask for a long-term rate), over 8 weeks red (is it still needed?). <b>→ cost</b> books the accrued amount to the job as "Awaiting Invoice" so Job P&amp;L and cashflow see it now.</p></div>
+  <div class="card noprint"><div class="row">
+    <div><label>Job</label><select id="nJob"></select></div>
+    <div><label>Supplier</label><input id="nSup" placeholder="Coates / Kennards / local" style="width:160px" list="sups"><datalist id="sups"></datalist></div>
+    <div><label>Item</label><input id="nItem" placeholder="e.g. 5t excavator, 6m³ skip" style="width:220px"></div>
+    <div><label>Ref / contract</label><input id="nRef" style="width:110px"></div>
+    <div><label>On hire</label><input id="nOn" type="date"></div>
+    <div><label>Rate ex GST</label><input id="nRate" type="number" step="0.01" style="width:100px"></div>
+    <div><label>per</label><select id="nBasis"><option>Day</option><option>Week</option><option>Month</option></select></div>
+    <button class="btn" id="btnAdd">+ Add</button><button class="btn secondary" id="btnPrint">Print</button><span id="msg" class="mut"></span>
+  </div></div>
+  <div class="card"><table id="t"></table></div>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+const CFG_KEY='mjgg:cfg'; let cfg=null; try{cfg=JSON.parse(localStorage.getItem(CFG_KEY)||'null')}catch(e){}
+if(!cfg||!cfg.url||!cfg.key){ const url=prompt('Supabase Project URL:','https://xlmfkmswvwwddtkiuccz.supabase.co'); const key=url?prompt('anon public key:'):null; if(url&&key){cfg={url:url.trim(),key:key.trim()};localStorage.setItem(CFG_KEY,JSON.stringify(cfg));} else { document.body.innerHTML='<main><div class="card">Open the MJGG platform (index.html) on this device first and connect it.</div></main>'; throw new Error('no cfg'); } }
+const sb=supabase.createClient(cfg.url,cfg.key); const $=id=>document.getElementById(id); const esc=s=>String(s??'').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10); const today=()=>iso(new Date()); const money=n=>'$'+(+n||0).toLocaleString('en-AU',{minimumFractionDigits:0,maximumFractionDigits:0});
+const monday=s=>{const d=new Date(s);const w=(d.getDay()+6)%7;d.setDate(d.getDate()-w);return iso(d)};
+let user=null,booted=false,prof=null,rows=[],jobs=[],filter='';
+function show(v){['vLogin','vP'].forEach(x=>$(x).classList.toggle('hidden',x!==v)); $('btnOut').classList.toggle('hidden',v==='vLogin')}
+$('btnLogin').onclick=async()=>{const {error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('pw').value}); if(error) $('loginMsg').textContent=error.message};
+$('btnOut').onclick=async()=>{await sb.auth.signOut();location.reload()}; $('btnPrint').onclick=()=>window.print();
+sb.auth.onAuthStateChange((_e,s)=>{user=s?.user||null; if(user) start(); else show('vLogin')});
+async function start(){ if(booted) return; booted=true; const {data:p}=await sb.from('profiles').select('org_id,full_name,role').eq('id',user.id).maybeSingle(); if(!p){await sb.auth.signOut();show('vLogin');return} prof=p;
+  if(!['owner','admin'].includes(p.role)){ document.querySelector('main').innerHTML='<div class="card">Owner / admin only.</div>'; return; }
+  const {data:j}=await sb.from('jobs').select('id,name,status').order('name'); jobs=(j||[]); $('nJob').innerHTML='<option value="">— no job —</option>'+jobs.map(x=>`<option value="${x.id}">${esc(x.name)}${x.status&&x.status!=='Active'?' ('+esc(x.status)+')':''}</option>`).join('');
+  $('nOn').value=today(); $('btnAdd').onclick=add; show('vP'); await load(); }
+// days on hire inclusive of on-hire day; weekends count (hire companies charge calendar days unless a weekly rate)
+const days=r=>{ const end=r.off_hire||today(); return Math.max(1,Math.round((new Date(end)-new Date(r.on_hire))/86400000)+1); };
+const accrued=r=>{ const d=days(r); const rate=+r.rate||0; if(r.status==='Owned') return 0; if(r.rate_basis==='Week') return rate*Math.ceil(d/7); if(r.rate_basis==='Month') return rate*Math.ceil(d/30); return rate*d; };
+const weekly=r=>{ if(r.status!=='On hire') return 0; const rate=+r.rate||0; return r.rate_basis==='Week'?rate:r.rate_basis==='Month'?rate*12/52:rate*7; };
+const cls=r=>{ if(r.status!=='On hire') return ''; const d=days(r); return d>56?'vlong':d>28?'long':''; };
+async function load(){ const {data,error}=await sb.from('plant_hire').select('*').order('status').order('on_hire'); if(error){$('msg').textContent=error.message;return} rows=data||[]; $('sups').innerHTML=[...new Set(rows.map(r=>r.supplier).filter(Boolean))].map(s=>`<option value="${esc(s)}">`).join(''); render(); }
+function render(){ const on=rows.filter(r=>r.status==='On hire'); const burn=on.reduce((a,r)=>a+weekly(r),0); const acc=on.reduce((a,r)=>a+accrued(r),0); const unbooked=rows.filter(r=>r.status==='Off hire'&&!r.cost_id).length; const long=on.filter(r=>days(r)>28).length;
+  $('k').innerHTML=[['','All',rows.length,''],['on','On hire now',on.length,''],['burn','Weekly burn ex GST',money(burn),''],['acc','Accrued, not invoiced',money(acc),''],['long','Over 4 weeks',long,long?'amb':''],['unb','Off hire, not booked to costs',unbooked,unbooked?'amb':'']].map(([f,l,v,c])=>`<div data-f="${f}" class="${filter===f?'on':''}"><small>${l}</small><b class="${c}">${v}</b></div>`).join('');
+  $('k').querySelectorAll('div[data-f]').forEach(d=>d.onclick=()=>{filter=d.dataset.f;render()});
+  const list=rows.filter(r=>{ if(filter==='on'||filter==='burn'||filter==='acc') return r.status==='On hire'; if(filter==='long') return r.status==='On hire'&&days(r)>28; if(filter==='unb') return r.status==='Off hire'&&!r.cost_id; return true; });
+  const jn=id=>jobs.find(j=>j.id===id)?.name||'— no job —';
+  const groups={}; list.forEach(r=>{(groups[jn(r.job_id)]=groups[jn(r.job_id)]||[]).push(r)});
+  let html=`<thead><tr><th>Item</th><th>Supplier</th><th>Ref</th><th>On hire</th><th>Off hire</th><th class="r">Days</th><th class="r">Rate</th><th>per</th><th class="r">Accrued ex GST</th><th>Status</th><th>Note</th><th class="noprint"></th></tr></thead><tbody>`;
+  Object.keys(groups).sort().forEach(g=>{ const rs=groups[g]; html+=`<tr class="kind"><td colspan="8">${esc(g)}</td><td class="r">${money(rs.reduce((a,r)=>a+accrued(r),0))}</td><td colspan="3"></td></tr>`;
+    rs.forEach(r=>{ html+=`<tr class="${cls(r)}" data-id="${r.id}"><td><input class="y" data-k="item" value="${esc(r.item)}" style="min-width:180px"></td><td><input class="y" data-k="supplier" value="${esc(r.supplier)}" style="width:120px" list="sups"></td><td><input class="y" data-k="ref" value="${esc(r.ref)}" style="width:90px"></td><td><input class="d y" type="date" data-k="on_hire" value="${r.on_hire||''}"></td><td><input class="d y" type="date" data-k="off_hire" value="${r.off_hire||''}"></td><td class="r days">${r.status==='Owned'?'':days(r)}</td><td><input class="n y" type="number" step="0.01" data-k="rate" value="${r.rate??''}"></td><td><select data-k="rate_basis">${['Day','Week','Month'].map(o=>`<option ${r.rate_basis===o?'selected':''}>${o}</option>`).join('')}</select></td><td class="r"><b>${r.status==='Owned'?'':money(accrued(r))}</b>${r.cost_id?'<div class="pill">booked</div>':''}</td><td><select data-k="status">${['On hire','Off hire','Owned'].map(o=>`<option ${r.status===o?'selected':''}>${o}</option>`).join('')}</select></td><td><input class="y" data-k="note" value="${esc(r.note)}" style="min-width:160px"></td><td class="noprint" style="white-space:nowrap">${r.status==='On hire'?`<button class="btn sm secondary off">off today</button> `:''}${r.status!=='Owned'&&!r.cost_id&&r.job_id?`<button class="btn sm cost">→ cost</button> `:''}<button class="btn sm secondary del">✕</button></td></tr>`; }); });
+  html+='</tbody>'; $('t').innerHTML=list.length?html:'<tr><td class="mut">Nothing here.</td></tr>';
+  $('t').querySelectorAll('[data-k]').forEach(el=>el.onchange=async()=>{ const id=el.closest('tr').dataset.id; const k=el.dataset.k; let v=el.value; if(k==='rate') v=+v||0; if(v==='') v=null; const patch={[k]:v,updated_at:new Date().toISOString()}; if(k==='off_hire'&&v) patch.status='Off hire'; if(k==='off_hire'&&!v) patch.status='On hire'; const {error}=await sb.from('plant_hire').update(patch).eq('id',id); if(error) return alert(error.message); Object.assign(rows.find(x=>x.id===id),patch); render(); });
+  $('t').querySelectorAll('.off').forEach(b=>b.onclick=async()=>{ const id=b.closest('tr').dataset.id; const patch={off_hire:today(),status:'Off hire',updated_at:new Date().toISOString()}; const {error}=await sb.from('plant_hire').update(patch).eq('id',id); if(error) return alert(error.message); Object.assign(rows.find(x=>x.id===id),patch); render(); });
+  $('t').querySelectorAll('.cost').forEach(b=>b.onclick=async()=>{ const id=b.closest('tr').dataset.id; const r=rows.find(x=>x.id===id); const amt=Math.round(accrued(r)*100)/100; if(!confirm(`Book ${money(amt)} ex GST to ${jn(r.job_id)} as "Awaiting Invoice" (${r.supplier||'supplier'} – ${r.item})?`)) return; const d=r.off_hire||today();
+    const cost={job_id:r.job_id,cost_date:d,week_start:monday(d),category:'Plant hire',supplier:r.supplier||null,description:`${r.item} hire ${r.on_hire} → ${r.off_hire||'ongoing'} (${days(r)} days)`,invoice_ref:r.ref||null,amount:amt,status:'Awaiting Invoice',note:'from plant register'};
+    let {data,error}=await sb.from('costs').insert({org_id:prof.org_id,...cost}).select('id').single(); if(error&&/org_id/.test(error.message)) ({data,error}=await sb.from('costs').insert(cost).select('id').single()); if(error) return alert(error.message); const {error:e2}=await sb.from('plant_hire').update({cost_id:data.id}).eq('id',id); if(e2) return alert(e2.message); r.cost_id=data.id; $('msg').textContent='Booked to costs'; setTimeout(()=>$('msg').textContent='',3000); render(); });
+  $('t').querySelectorAll('.del').forEach(b=>b.onclick=async()=>{ const id=b.closest('tr').dataset.id; const r=rows.find(x=>x.id===id); if(!confirm('Delete "'+r.item+'"?')) return; const {error}=await sb.from('plant_hire').delete().eq('id',id); if(error) return alert(error.message); rows=rows.filter(x=>x.id!==id); render(); }); }
+async function add(){ const item=$('nItem').value.trim(); if(!item) return alert('Item?'); const row={org_id:prof.org_id,job_id:$('nJob').value||null,supplier:$('nSup').value.trim()||null,item,ref:$('nRef').value.trim()||null,on_hire:$('nOn').value||today(),rate:+$('nRate').value||0,rate_basis:$('nBasis').value,status:'On hire',created_by:user.email}; const {data,error}=await sb.from('plant_hire').insert(row).select().single(); if(error) return alert(error.message); rows.push(data); ['nItem','nRef','nRate'].forEach(i=>$(i).value=''); filter=''; render(); }
+</script>
+<script>if("serviceWorker" in navigator&&location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
+</body>
+</html>
