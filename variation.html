@@ -47,7 +47,7 @@
         <label style="margin-top:8px">Note (internal)</label><input class="y" data-k="note" id="fNote" style="width:100%"></div>
     </div>
     <h2 style="margin-top:14px">Lines (ex GST)</h2><table id="lines"></table>
-    <div class="row" style="margin-top:8px"><div><label>Description</label><input id="lLabel" style="width:280px" placeholder="Supply & lay couch turf to verge"></div><div><label>Detail</label><input id="lDesc" style="width:200px" placeholder="m², incl. 100 mm topsoil"></div><div><label>Qty</label><input id="lQty" type="number" step="0.01" style="width:80px"></div><div><label>Unit</label><input id="lUnit" style="width:60px" placeholder="m²"></div><div><label>Rate ex GST</label><input id="lRate" type="number" step="0.01" style="width:100px"></div><button class="btn sm" id="bLine">+ Line</button></div>
+    <div class="row" style="margin-top:8px"><div><label>From rate library</label><input id="lPick" list="rateList" placeholder="type to search…" style="width:220px"><datalist id="rateList"></datalist></div><div><label>Description</label><input id="lLabel" style="width:280px" placeholder="Supply & lay couch turf to verge"></div><div><label>Detail</label><input id="lDesc" style="width:200px" placeholder="m², incl. 100 mm topsoil"></div><div><label>Qty</label><input id="lQty" type="number" step="0.01" style="width:80px"></div><div><label>Unit</label><input id="lUnit" style="width:60px" placeholder="m²"></div><div><label>Rate ex GST</label><input id="lRate" type="number" step="0.01" style="width:100px"></div><button class="btn sm" id="bLine">+ Line</button></div>
   </div>
   <div id="notice"></div>
 </section>
@@ -59,14 +59,15 @@ if(!cfg||!cfg.url||!cfg.key){ const url=prompt('Supabase Project URL:','https://
 const sb=supabase.createClient(cfg.url,cfg.key); const $=id=>document.getElementById(id); const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
 const iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10); const today=()=>iso(new Date()); const money=n=>'$'+(+n||0).toLocaleString('en-AU',{minimumFractionDigits:2,maximumFractionDigits:2}); const fmtD=s=>s?new Date(s).toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'}):'';
 const CO={name:'MJ GreenGuard Landscaping',entity:'Match International Pty Ltd',qbcc:'QBCC 15471933',addr:'Brookwater QLD'};
-let user=null,booted=false,prof=null,jobs=[],clients=[],vars=[],lines=[],cur=null;
+let user=null,booted=false,prof=null,jobs=[],clients=[],vars=[],lines=[],cur=null,R=[];
 function show(v){['vLogin','vV'].forEach(x=>$(x).classList.toggle('hidden',x!==v)); $('btnOut').classList.toggle('hidden',v==='vLogin')}
 $('btnLogin').onclick=async()=>{const {error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('pw').value}); if(error) $('loginMsg').textContent=error.message};
 $('btnOut').onclick=async()=>{await sb.auth.signOut();location.reload()};
 sb.auth.onAuthStateChange((_e,s)=>{user=s?.user||null; if(user) start(); else show('vLogin')});
 async function start(){ if(booted) return; booted=true; const {data:p}=await sb.from('profiles').select('org_id,full_name,role').eq('id',user.id).maybeSingle(); if(!p){await sb.auth.signOut();show('vLogin');return} prof=p;
   if(!['owner','admin'].includes(p.role)){ document.querySelector('main').innerHTML='<div class="card">Owner / admin only.</div>'; return; }
-  const {data:j}=await sb.from('jobs').select('id,name,ref,client_id,status,site_address').order('name'); jobs=j||[]; const {data:c}=await sb.from('clients').select('*'); clients=c||[];
+  const {data:j}=await sb.from('jobs').select('id,name,ref,client_id,status,site_address').order('name'); jobs=j||[]; const {data:c}=await sb.from('clients').select('*'); clients=c||[]; const {data:rt}=await sb.from('rates').select('*').order('item'); R=rt||[]; $('rateList').innerHTML=R.map(r=>`<option value="${esc(r.item)}">${esc(r.unit||'')} · sell $${r.sell??''}</option>`).join('');
+  $('lPick').onchange=()=>{ const r=R.find(x=>x.item===$('lPick').value); if(!r) return; $('lLabel').value=r.item; $('lUnit').value=r.unit||''; const vm=1.25; $('lRate').value=r.cost?Math.round(r.cost*vm*100)/100:(r.sell||''); $('lPick').value=''; $('lQty').focus(); };
   $('job').innerHTML=jobs.map(x=>`<option value="${x.id}">${esc(x.name)}${x.status&&x.status!=='Active'?' ('+esc(x.status)+')':''}</option>`).join(''); const q=new URLSearchParams(location.search).get('job'); if(q&&jobs.find(x=>x.id===q)) $('job').value=q;
   $('job').onchange=loadJob; $('btnNew').onclick=raise; $('bLine').onclick=addLine; $('bPrint').onclick=()=>{buildNotice();window.print()}; $('bCopy').onclick=copyNote;
   $('bSubmit').onclick=()=>setStatus('Submitted'); $('bApprove').onclick=()=>setStatus('Approved'); $('bReject').onclick=()=>setStatus('Rejected');
