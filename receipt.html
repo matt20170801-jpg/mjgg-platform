@@ -69,7 +69,7 @@ async function shrink(f,max=1600){ const img=await createImageBitmap(f); const s
 async function save(){ const amt=+$('amt').value||0; const sup=$('sup').value.trim(); if(!amt||!sup) return alert('Supplier and amount?'); $('btnSave').disabled=true; $('msg').textContent='Saving…';
   try{ let path=null; if(file){ const blob=await shrink(file); path=`${$('job').value}/receipts/${Date.now()}_${Math.random().toString(36).slice(2,7)}.jpg`; const {error}=await sb.storage.from('site-photos').upload(path,blob,{contentType:'image/jpeg'}); if(error) throw error; }
     const d=$('date').value||today(); const pb=$('paidBy').value; const onAccount=/account/i.test(pb); const ex=exOf();
-    const status=onAccount?'Payable':(owner?'Paid':'To Confirm'); const paid=status==='Paid'?ex:0;
+    const own=/own money/i.test(pb); const status=(onAccount||own)?'Payable':(owner?'Paid':'To Confirm'); const paid=status==='Paid'?ex:0;
     const row={org_id:prof.org_id,job_id:$('job').value,cost_date:d,week_start:monday(d),category:$('cat').value,supplier:sup,description:$('desc').value.trim()||('Receipt '+sup),invoice_ref:null,amount:ex,status,paid,paid_by:pb,receipt_path:path,note:`Receipt by ${prof.full_name||user.email} · ${pb}${$('gst').value==='0'?' · GST-free':''}${/own money/i.test(pb)?' · REIMBURSE':''}`};
     const {error}=await sb.from('costs').insert(row); if(error) throw error; localStorage.setItem('mjgg:rcjob',$('job').value);
     ['sup','amt','desc'].forEach(i=>$(i).value=''); $('photo').value=''; file=null; $('prev').classList.add('hidden'); exline(); $('msg').innerHTML=`<span class="ok">Saved ${fmt(ex)} ex GST as ${status}${/own money/i.test(pb)?' — flagged for reimbursement':''}</span>`; await recent(); }
