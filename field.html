@@ -89,8 +89,36 @@
     <div class="areas" id="areaList"></div>
   </div>
   <div class="card">
-    <h2>Delivery arrived?</h2>
+    <h2>Also today</h2>
+    <button class="btn secondary" id="btnHours">Crew hours today</button>
+    <button class="btn secondary" id="btnPrestart">Pre-start / toolbox talk</button>
     <button class="btn secondary" id="btnDelivery">Log a delivery docket</button>
+  </div>
+</section>
+
+<!-- HOURS -->
+<section id="vHours" class="hidden">
+  <div class="card">
+    <h2>Crew hours</h2>
+    <div class="row"><div><label>Date</label><input id="hDate" type="date"></div><div><label>Area / note</label><input id="hArea" type="text" placeholder="Stage 1"></div></div>
+    <div id="hList"></div>
+    <small class="help">Tap a name's box and type hours (8 = full day). Saved to the weekly timesheet for the job above.</small>
+    <button class="btn" id="btnSaveHours">Save hours</button>
+    <div id="hMsg"></div>
+  </div>
+</section>
+
+<!-- PRESTART -->
+<section id="vPre" class="hidden">
+  <div class="card">
+    <h2>Pre-start / toolbox talk</h2>
+    <div class="row"><div><label>Date</label><input id="pDate" type="date"></div><div><label>Type</label><select id="pKind"><option>Pre-start</option><option>Toolbox talk</option><option>Incident / near miss</option><option>Hazard</option><option>Inspection</option></select></div></div>
+    <label>Topic / title</label><input id="pTitle" type="text" placeholder="e.g. Working near excavator, heat, manual handling">
+    <label>Hazards discussed / controls / what happened</label><textarea id="pNote"></textarea>
+    <label>Who attended (names)</label><input id="pSigned" type="text" placeholder="Hoy, Lionel, Jeff">
+    <button class="btn" id="btnSavePre">Save record</button>
+    <div id="pMsg"></div>
+    <div class="card" style="margin-top:12px"><h2>Recent records</h2><div id="pHist"></div></div>
   </div>
 </section>
 
@@ -189,7 +217,7 @@ const sizes = ['140','200','300','100l','200l','400l','2000l'];
 let user=null, jobs=[], areas=[], progress={}, cur=null;
 const today = () => new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
 
-function show(v){ ['vLogin','vAreas','vEntry','vDelivery'].forEach(x=>$(x).classList.toggle('hidden',x!==v));
+function show(v){ ['vLogin','vAreas','vEntry','vDelivery','vHours','vPre'].forEach(x=>$(x).classList.toggle('hidden',x!==v));
   $('btnBack').classList.toggle('hidden', v==='vLogin'||v==='vAreas'); $('btnOut').classList.toggle('hidden', v==='vLogin'); }
 function msg(el,t,k){ $(el).innerHTML = t?`<div class="msg ${k||'info'}">${t}</div>`:''; }
 
@@ -298,6 +326,31 @@ $('btnSaveDel').onclick=async ()=>{
   }catch(e){ msg('delMsg','Not saved: '+e.message,'err'); }
   b.disabled=false;
 };
+
+// ---------- crew hours → timesheets (one row per person per week, d0=Mon … d6=Sun)
+let crewList=[];
+const mondayOf=s=>{const d=new Date(s);const k=(d.getDay()+6)%7;d.setDate(d.getDate()-k);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)};
+$('btnHours').onclick=async()=>{ $('hDate').value=today(); msg('hMsg',''); if(!crewList.length){ const {data}=await sb.from('crew_public').select('id,name,active').eq('active',true).order('name'); crewList=data||[]; } await loadHours(); show('vHours'); };
+$('hDate').onchange=loadHours;
+async function loadHours(){ const ws=mondayOf($('hDate').value), di=(new Date($('hDate').value).getDay()+6)%7;
+  const {data:ts}=await sb.from('timesheets').select('id,crew_id,d0,d1,d2,d3,d4,d5,d6,area').eq('job_id',$('job').value).eq('week_start',ws);
+  const by={}; (ts||[]).forEach(t=>by[t.crew_id]=t); if(ts&&ts[0]&&ts[0].area&&!$('hArea').value) $('hArea').value=ts[0].area;
+  $('hList').innerHTML=crewList.map(c=>`<div class="row" style="align-items:center;margin-top:6px"><div style="flex:2">${c.name}</div><div><input class="hrs" data-id="${c.id}" type="number" inputmode="decimal" min="0" max="16" step="0.5" value="${by[c.id]?.['d'+di]??''}" placeholder="0"></div></div>`).join('')||'<p class="help">No crew on the list yet — add people in the platform.</p>';
+  $('hList').dataset.ws=ws; $('hList').dataset.di=di; }
+$('btnSaveHours').onclick=async()=>{ const b=$('btnSaveHours'); b.disabled=true; msg('hMsg','Saving…');
+  try{ const ws=$('hList').dataset.ws, di=$('hList').dataset.di; const {data:ts}=await sb.from('timesheets').select('id,crew_id').eq('job_id',$('job').value).eq('week_start',ws); const by={}; (ts||[]).forEach(t=>by[t.crew_id]=t.id); let n=0;
+    for(const inp of document.querySelectorAll('#hList input.hrs')){ const v=inp.value===''?null:+inp.value; if(v===null&&!by[inp.dataset.id]) continue; const row={['d'+di]:v, area:$('hArea').value||null};
+      if(by[inp.dataset.id]){ const {error}=await sb.from('timesheets').update(row).eq('id',by[inp.dataset.id]); if(error) throw error; }
+      else { const {error}=await sb.from('timesheets').insert({org_id:ORG_ID,job_id:$('job').value,crew_id:inp.dataset.id,week_start:ws,...row}); if(error) throw error; } n++; }
+    msg('hMsg',`Saved hours for ${n} people (week of ${ws}).`,'ok'); }catch(e){ msg('hMsg','Not saved: '+e.message,'err'); } b.disabled=false; };
+
+// ---------- pre-start / toolbox → safety_records
+$('btnPrestart').onclick=async()=>{ $('pDate').value=today(); msg('pMsg',''); await loadPre(); show('vPre'); };
+async function loadPre(){ const {data}=await sb.from('safety_records').select('rec_date,kind,title,signed').eq('job_id',$('job').value).order('rec_date',{ascending:false}).limit(6);
+  $('pHist').innerHTML=(data||[]).map(r=>`<div class="hist"><b>${r.rec_date}</b> ${r.kind} · ${r.title||''}<br><span style="color:var(--mut)">${r.signed||''}</span></div>`).join('')||'<p class="help">Nothing recorded yet.</p>'; }
+$('btnSavePre').onclick=async()=>{ const b=$('btnSavePre'); b.disabled=true; msg('pMsg','Saving…');
+  try{ if(!$('pTitle').value) throw new Error('Give it a topic / title'); const {error}=await sb.from('safety_records').insert({org_id:ORG_ID,job_id:$('job').value,kind:$('pKind').value,rec_date:$('pDate').value,title:$('pTitle').value,note:$('pNote').value||null,signed:$('pSigned').value||null,created_by:user.id}); if(error) throw error;
+    msg('pMsg','Saved.','ok'); $('pTitle').value=''; $('pNote').value=''; await loadPre(); }catch(e){ msg('pMsg','Not saved: '+e.message,'err'); } b.disabled=false; };
 
 // boot
 (async()=>{ const {data:{session}}=await sb.auth.getSession(); user=session?.user||null; if(user) start(); else show('vLogin'); })();
