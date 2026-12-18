@@ -63,8 +63,14 @@ async function start(){ if(booted) return; booted=true; const {data:p}=await sb.
   const q=[sb.from('area_entries').select('entry_date,hours,p_140,p_200,p_300,p_100l,p_200l,p_400l,p_2000l,note,areas(code)').gte('entry_date',addDays(t,-7)).order('entry_date',{ascending:false}),
            sb.from('safety_records').select('rec_date,kind,title').gte('rec_date',addDays(t,-7)),
            sb.from('pipeline').select('name,stage,follow_up,quote_ex').in('stage',['Lead','Quoting','Quoted'])];
-  if(money) q.push(sb.from('claims').select('no,status,certified,received,retention,due_date,jobs(name)').neq('status','Paid'), sb.from('costs').select('supplier,invoice_ref,amount,paid,status,due_date').neq('status','Paid'));
-  const r=await Promise.all(q); const E=r[0].data||[],S=r[1].data||[],P=r[2].data||[],C=money?(r[3].data||[]):[],K=money?(r[4].data||[]):[];
+  if(money) q.push(sb.from('claims').select('no,status,certified,received,retention,due_date,jobs(name)').neq('status','Paid'), sb.from('costs').select('supplier,invoice_ref,amount,paid,status,due_date').neq('status','Paid'),
+    sb.from('deliveries').select('supplier,docket_no,product,qty,unit,delivery_date').is('cost_id',null).gte('delivery_date',addDays(t,-60)),
+    sb.from('jobs').select('id,name,status').eq('status','Active'), sb.from('scope_items').select('id,job_id,kind,variation_status,qty,rate,opening_qty'), sb.from('claims').select('id,job_id,status'), sb.from('claim_lines').select('claim_id,scope_item_id,qty'), sb.from('movements').select('job_id,scope_item_id,qty'), sb.from('costs').select('job_id,amount'), sb.from('timesheets').select('job_id,crew_id,d0,d1,d2,d3,d4,d5,d6,override_amount'), sb.from('crew').select('id,basis,rate'));
+  const r=await Promise.all(q); const E=r[0].data||[],S=r[1].data||[],P=r[2].data||[],C=money?(r[3].data||[]):[],K=money?(r[4].data||[]):[],D=money?(r[5].data||[]):[];
+  const health=[]; if(money){ const [J,SI,CLm,CLn,MV,CO,TS,CR]=r.slice(6).map(x=>x.data||[]); const liveC=new Set(CLm.filter(c=>c.status!=='Draft').map(c=>c.id)); const rate={}; SI.forEach(x=>rate[x.id]=+x.rate||0); const clQ={}; CLn.filter(l=>liveC.has(l.claim_id)).forEach(l=>clQ[l.scope_item_id]=(clQ[l.scope_item_id]||0)+(+l.qty||0)); const mvQ={}; MV.forEach(m=>mvQ[m.scope_item_id]=(mvQ[m.scope_item_id]||0)+(+m.qty||0));
+    J.filter(j=>!/admin|overhead/i.test(j.name)).forEach(j=>{ let done=0,contract=0; SI.filter(x=>x.job_id===j.id).forEach(x=>{ if(x.kind==='Variation'&&!/approved/i.test(x.variation_status||'')) return; contract+=(+x.qty||0)*(+x.rate||0); const d=Math.min(+x.qty||0,(+x.opening_qty||0)+(mvQ[x.id]||0)); done+=Math.max(d,clQ[x.id]||0)*(+x.rate||0); });
+      const costs=CO.filter(c=>c.job_id===j.id).reduce((a,c)=>a+(+c.amount||0),0); const wages=TS.filter(x=>x.job_id===j.id).reduce((a,x)=>{ const cr=CR.find(c=>c.id===x.crew_id)||{basis:'Hourly',rate:0}; const hs=[x.d0,x.d1,x.d2,x.d3,x.d4,x.d5,x.d6].map(v=>+v||0); return a+(x.override_amount!=null?+x.override_amount:(cr.basis==='Daily'?hs.filter(v=>v>0).length*(+cr.rate||0):hs.reduce((p,q)=>p+q,0)*(+cr.rate||0))); },0)*1.25; const spent=costs+wages;
+      if(contract>0&&spent>20000&&spent>done*0.9) health.push({name:j.name,done,spent,contract}); }); }
   const plants=e=>['140','200','300','100l','200l','400l','2000l'].reduce((a,k)=>a+(+e['p_'+k]||0),0); const wk=E.reduce((a,e)=>a+(+e.hours||0),0), pl=E.reduce((a,e)=>a+plants(e),0);
   const recv=C.reduce((a,c)=>a+Math.max(0,(+c.certified||0)-(+c.retention||0)-(+c.received||0)),0), od=K.filter(k=>k.due_date&&k.due_date<t).reduce((a,k)=>a+(+k.amount||0)-(+k.paid||0),0), wkDue=K.filter(k=>k.due_date&&k.due_date>=t&&k.due_date<=addDays(t,7)).reduce((a,k)=>a+(+k.amount||0)-(+k.paid||0),0);
   const fu=P.filter(x=>x.follow_up&&x.follow_up<=t);
@@ -74,6 +80,8 @@ async function start(){ if(booted) return; booted=true; const {data:p}=await sb.
   fu.forEach(x=>todo.push(`<b>Follow up</b> ${x.name} (due ${x.follow_up})`)); const noPrice=P.filter(x=>!x.quote_ex).length; if(noPrice) todo.push(`<span class="mut">${noPrice} open pipeline items have no quote value yet</span>`);
   const workday=[1,2,3,4,5].includes(new Date().getDay()); if(workday&&!E.find(e=>e.entry_date===addDays(t,-1)||e.entry_date===t)) todo.push('<span class="mut">No site entry logged yesterday or today</span>');
   if(!S.length) todo.push('<span class="mut">No pre-start / toolbox record this week</span>');
+  health.forEach(h=>todo.push(`<b>Margin check</b> <a href="./jobpl.html">${h.name.slice(0,40)}</a> — spent ${fmt(h.spent)} vs work done ${fmt(h.done)} (${Math.round(h.done/h.contract*100)}% of ${fmt(h.contract)})`));
+  if(D.length) todo.push(`<b>${D.length} delivery docket${D.length===1?'':'s'}</b> with no supplier invoice yet (<a href="./photos.html">view</a>): `+D.slice(0,3).map(d=>`${d.supplier} ${d.docket_no?'#'+d.docket_no:''} ${d.qty} ${d.unit}`).join(', '));
   E.filter(e=>e.note).slice(0,3).forEach(e=>todo.push(`<b>Site note</b> ${e.areas?.code||''} ${e.entry_date}: ${e.note}`));
   $('todo').innerHTML=todo.map(x=>`<li>${x}</li>`).join('')||'<li class="ok">Nothing outstanding.</li>';
 }
