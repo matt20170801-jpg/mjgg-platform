@@ -62,7 +62,7 @@ async function start(){ if(booted) return; booted=true; const {data:p}=await sb.
   const r=await Promise.all([sb.from('pipeline').select('id,name,client,site,quote_no,stage,quote_ex,cost_est,margin_pct').neq('stage','Lost').order('name'), sb.from('rates').select('*').order('category').order('sort')]); P=r[0].data||[]; R=r[1].data||[];
   $('pl').innerHTML='<option value="">— pick a pipeline job to quote —</option>'+P.map(x=>`<option value="${x.id}">${esc(x.name)} · ${x.stage}</option>`).join('');
   $('rates').innerHTML=R.map(x=>`<option value="${esc(x.item)}">${esc(x.category)} · ${x.unit||''} · cost ${x.cost??'–'} / sell ${x.sell??'–'}</option>`).join('');
-  $('pl').onchange=()=>load($('pl').value); const last=localStorage.getItem('mjgg:quote:last'); if(last&&P.find(x=>x.id===last)){$('pl').value=last;await load(last);} else render();
+  $('pl').onchange=()=>load($('pl').value); const last=new URLSearchParams(location.search).get('id')||localStorage.getItem('mjgg:quote:last'); if(last&&P.find(x=>x.id===last)){$('pl').value=last;await load(last);} else render();
   $('pick').onchange=()=>{ const r=R.find(x=>x.item===$('pick').value); if(!r) return; L.push({kind:'line',desc:r.item,unit:r.unit||'',qty:1,cost:r.cost??(r.sell?Math.round(r.sell/(1+(+$('margin').value||20)/100)*100)/100:0),margin:r.cost&&r.sell?Math.round((r.sell-r.cost)/r.cost*100):'',sell:null}); $('pick').value=''; render(); };
   $('btnAddBlank').onclick=()=>{L.push({kind:'line',desc:'',unit:'',qty:1,cost:0,margin:'',sell:null});render()}; $('btnAddSec').onclick=()=>{const n=prompt('Section heading (e.g. Softscape, Hardscape, Prelims)'); if(n){L.push({kind:'sec',desc:n});render()}};
   $('margin').onchange=render; $('btnSave').onclick=save; show('vQ'); }
