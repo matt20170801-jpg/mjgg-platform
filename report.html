@@ -93,7 +93,7 @@ async function render(){ job=jobs.find(x=>x.id===$('job').value); const from=$('
     sb.from('area_entries').select('area_id,p_140,p_200,p_300,p_100l,p_200l,p_400l,p_2000l,soil_m3,mulch_m3,pct_complete,entry_date').eq('job_id',job.id).lte('entry_date',to).order('entry_date'),
     sb.from('deliveries').select('*').eq('job_id',job.id).gte('delivery_date',from).lte('delivery_date',to).order('delivery_date'),
     sb.from('claims').select('no,status,certified,received,due_date,period_from,period_to').eq('job_id',job.id).order('no'),
-    sb.from('scope_items').select('code,kind,variation_no,variation_status,description,qty,rate').eq('job_id',job.id).neq('kind','Original Contract')]);
+    sb.from('scope_items').select('code,kind,variation_no,variation_status,description,qty,rate').eq('job_id',job.id).eq('kind','Variation')]);
   const A=areas||[], E=ents||[], ALL=allEnts||[], D=dels||[];
   $('rTitle').textContent=`Weekly Site Report — ${job.name}`; $('rSub').textContent=`Week ${dmy(from)} – ${dmy(to)} · Prepared for ${$('toWhom').value} · by ${prof.full_name||user.email} · ${dmy(iso(new Date()))}`;
   const sum=(arr,f)=>arr.reduce((a,x)=>a+(+f(x)||0),0); const plants=e=>sizes.reduce((a,k)=>a+(+e['p_'+k]||0),0);
