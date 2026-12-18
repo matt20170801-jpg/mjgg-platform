@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MJGG Site photos</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="GreenGuard">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root{--g:#1f4e3d;--g2:#2e7d5b;--bg:#f4f6f3;--ink:#1a1f1c;--mut:#6b746f;--line:#dde3df;--yellow:#fff2cc;--red:#b91c1c}
+  *{box-sizing:border-box} body{margin:0;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:var(--g);color:#fff;padding:10px 18px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:5} header h1{font-size:16px;margin:0;flex:1;font-weight:600} header button,header select{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:8px;padding:7px 10px;font:inherit;cursor:pointer} header select option{color:#000}
+  main{padding:14px 18px;max-width:1200px;margin:0 auto}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+  h2{font-size:13px;margin:0 0 10px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+  label{display:block;font-size:12px;color:var(--mut);margin:0 0 3px} input,select{font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:#fff}
+  .row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end} .btn{padding:8px 13px;border:0;border-radius:9px;background:var(--g2);color:#fff;font-weight:600;cursor:pointer} .btn.secondary{background:#fff;color:var(--g);border:1.5px solid var(--g)} .btn:disabled{opacity:.5}
+  .mut{color:var(--mut)} .hidden{display:none}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+  .ph{position:relative;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;cursor:pointer} .ph img{width:100%;height:150px;object-fit:cover;display:block;background:#e6ebe8}
+  .ph .cap{padding:6px 8px;font-size:11px;color:var(--mut);line-height:1.3} .ph .cap b{color:var(--ink);display:block;font-size:12px}
+  .ph input[type=checkbox]{position:absolute;top:6px;left:6px;width:20px;height:20px;accent-color:var(--g2)} .ph.sel{outline:3px solid var(--g2)}
+  .ph .tag{position:absolute;top:6px;right:6px;background:rgba(31,78,61,.85);color:#fff;font-size:10px;padding:2px 6px;border-radius:6px}
+  .day{margin:14px 0 6px;font-weight:700;color:var(--g);font-size:13px} .day small{color:var(--mut);font-weight:400}
+  #lb{position:fixed;inset:0;background:rgba(0,0,0,.92);display:none;z-index:50;flex-direction:column;align-items:center;justify-content:center;color:#fff}
+  #lb img{max-width:96vw;max-height:84vh;object-fit:contain;border-radius:6px} #lb .lbcap{margin-top:10px;font-size:13px;text-align:center;max-width:90vw} #lb .lbnav{position:absolute;top:50%;font-size:40px;padding:10px 18px;cursor:pointer;user-select:none;opacity:.7} #lb .prev{left:4px} #lb .next{right:4px} #lb .x{position:absolute;top:8px;right:14px;font-size:28px;cursor:pointer}
+  table{width:100%;border-collapse:collapse;font-size:13px} th,td{padding:5px 7px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top} th{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.03em} td.r,th.r{text-align:right}
+  .kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px} .kpi div{background:#f8faf8;border:1px solid var(--line);border-radius:10px;padding:10px} .kpi b{display:block;font-size:20px} .kpi small{color:var(--mut)}
+  @media print{header,.noprint,#lb{display:none!important} body{background:#fff} .grid{grid-template-columns:repeat(4,1fr)} .ph{break-inside:avoid} .ph input{display:none}}
+</style>
+</head>
+<body>
+<header><h1>Site photos</h1><select id="job" class="hidden"></select><button id="btnOut" class="hidden">Sign out</button></header>
+<main>
+<section id="vLogin" class="card" style="max-width:420px;margin:40px auto"><h2>Sign in</h2><label>Email</label><input id="email" type="email" style="width:100%"><label style="margin-top:8px">Password</label><input id="pw" type="password" style="width:100%"><button class="btn" id="btnLogin" style="margin-top:12px;width:100%">Sign in</button><div id="loginMsg"></div></section>
+<section id="vG" class="hidden">
+  <div class="card noprint">
+    <div class="row">
+      <div><label>Area</label><select id="area"><option value="">All areas</option></select></div>
+      <div><label>From</label><input id="from" type="date"></div>
+      <div><label>To</label><input id="to" type="date"></div>
+      <div><label>Show</label><select id="kind"><option value="all">Site + dockets</option><option value="site">Site photos only</option><option value="docket">Delivery dockets only</option></select></div>
+      <button class="btn" id="btnGo">Show</button>
+      <button class="btn secondary" id="btnAll">Select all</button>
+      <button class="btn secondary" id="btnDl" disabled>Download selected (0)</button>
+      <button class="btn secondary" id="btnPrint">Print sheet</button>
+      <span id="msg" class="mut"></span>
+    </div>
+    <p class="mut" style="margin:8px 0 0;font-size:12px">Photos come from the crew's Field app entries and delivery dockets. Tap a photo to view full size; tick to select for download (one file at a time, named job-area-date). Print sheet = 4-up contact sheet for a claim pack or client report.</p>
+  </div>
+  <div class="card"><div class="kpi" id="k"></div></div>
+  <div class="card"><h2 id="gTitle">Photos</h2><div id="g"></div></div>
+  <div class="card"><h2>Delivery dockets not yet matched to a supplier invoice</h2><div id="unmatched"></div><p class="mut" style="font-size:12px;margin:8px 0 0">Match them in the platform (costs → docket link) once the invoice arrives, so the weekly inbox scan can tick them off.</p></div>
+</section>
+</main>
+<div id="lb"><span class="x" id="lbX">✕</span><span class="lbnav prev" id="lbP">‹</span><img id="lbImg" alt=""><div class="lbcap" id="lbCap"></div><span class="lbnav next" id="lbN">›</span></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+const CFG_KEY='mjgg:cfg'; let cfg=null; try{cfg=JSON.parse(localStorage.getItem(CFG_KEY)||'null')}catch(e){}
+if(!cfg||!cfg.url||!cfg.key){ const url=prompt('Supabase Project URL:','https://xlmfkmswvwwddtkiuccz.supabase.co'); const key=url?prompt('anon public key:'):null; if(url&&key){cfg={url:url.trim(),key:key.trim()};localStorage.setItem(CFG_KEY,JSON.stringify(cfg));} else { document.body.innerHTML='<main><div class="card">Open the MJGG platform (index.html) on this device first and connect it.</div></main>'; throw new Error('no cfg'); } }
+const sb=supabase.createClient(cfg.url,cfg.key); const $=id=>document.getElementById(id); const esc=s=>String(s??'').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10); const addDays=(s,n)=>{const d=new Date(s);d.setDate(d.getDate()+n);return iso(d)};
+const fmtD=s=>{const d=new Date(s);return d.toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short',year:'numeric'})};
+let user=null,booted=false,prof=null,jobs=[],areas=[],items=[],sel=new Set();
+function show(v){['vLogin','vG'].forEach(x=>$(x).classList.toggle('hidden',x!==v)); $('job').classList.toggle('hidden',v==='vLogin'); $('btnOut').classList.toggle('hidden',v==='vLogin')}
+$('btnLogin').onclick=async()=>{const {error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('pw').value}); if(error) $('loginMsg').textContent=error.message};
+$('btnOut').onclick=async()=>{await sb.auth.signOut();location.reload()}; $('btnPrint').onclick=()=>window.print();
+sb.auth.onAuthStateChange((_e,s)=>{user=s?.user||null; if(user) start(); else show('vLogin')});
+async function start(){ if(booted) return; booted=true; const {data:p}=await sb.from('profiles').select('org_id,full_name,role').eq('id',user.id).maybeSingle(); if(!p){await sb.auth.signOut();show('vLogin');return} prof=p;
+  const {data:j}=await sb.from('jobs').select('id,name,ref,status').order('name'); jobs=(j||[]).filter(x=>!/admin|overhead/i.test(x.name));
+  $('job').innerHTML=jobs.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('');
+  const last=localStorage.getItem('mjgg:photos:job'); if(last&&jobs.find(x=>x.id===last)) $('job').value=last;
+  $('to').value=iso(new Date()); $('from').value=addDays($('to').value,-27);
+  $('job').onchange=()=>{localStorage.setItem('mjgg:photos:job',$('job').value); loadAreas().then(load)};
+  $('btnGo').onclick=load; $('btnAll').onclick=()=>{ const all=items.every(i=>sel.has(i.key)); sel=new Set(all?[]:items.map(i=>i.key)); paintSel(); };
+  $('btnDl').onclick=downloadSel; $('kind').onchange=load; $('area').onchange=load;
+  $('lbX').onclick=()=>$('lb').style.display='none'; $('lbP').onclick=()=>lbGo(-1); $('lbN').onclick=()=>lbGo(1); document.addEventListener('keydown',e=>{ if($('lb').style.display!=='flex') return; if(e.key==='Escape') $('lb').style.display='none'; if(e.key==='ArrowLeft') lbGo(-1); if(e.key==='ArrowRight') lbGo(1); });
+  show('vG'); await loadAreas(); await load(); }
+async function loadAreas(){ const {data}=await sb.from('areas').select('id,code,name,sort').eq('job_id',$('job').value).order('sort'); areas=data||[]; $('area').innerHTML='<option value="">All areas</option>'+areas.map(a=>`<option value="${a.id}">${esc(a.code)} · ${esc(a.name)}</option>`).join(''); }
+async function load(){ $('msg').textContent='Loading…'; sel=new Set(); const job=$('job').value, from=$('from').value, to=$('to').value, kind=$('kind').value, area=$('area').value;
+  let qe=sb.from('area_entries').select('id,area_id,entry_date,entered_by,activity,photos,note,pct_complete').eq('job_id',job).gte('entry_date',from).lte('entry_date',to).order('entry_date',{ascending:false}); if(area) qe=qe.eq('area_id',area);
+  let qd=sb.from('deliveries').select('id,area_id,delivery_date,supplier,docket_no,product,qty,unit,photo_path,cost_id,entered_by').eq('job_id',job).gte('delivery_date',from).lte('delivery_date',to).order('delivery_date',{ascending:false}); if(area) qd=qd.eq('area_id',area);
+  const [e,d]=await Promise.all([qe,qd]); const aName=id=>{const a=areas.find(x=>x.id===id);return a?a.code+' '+a.name:''};
+  items=[];
+  if(kind!=='docket') (e.data||[]).forEach(en=>(en.photos||[]).forEach((p,i)=>{ if(!p?.path) return; items.push({key:p.path,path:p.path,date:en.entry_date,area:aName(en.area_id),areaId:en.area_id,kind:'site',cap:[en.activity,en.pct_complete!=null?en.pct_complete+'%':'',p.caption||'',en.note||''].filter(Boolean).join(' · '),by:en.entered_by||''}); }));
+  if(kind!=='site') (d.data||[]).forEach(dl=>{ if(!dl.photo_path) return; items.push({key:dl.photo_path,path:dl.photo_path,date:dl.delivery_date,area:aName(dl.area_id),areaId:dl.area_id,kind:'docket',cap:`${dl.supplier} ${dl.docket_no?'#'+dl.docket_no:''} · ${dl.product} ${dl.qty} ${dl.unit}${dl.cost_id?'':' · no invoice yet'}`,by:dl.entered_by||''}); });
+  items.sort((a,b)=>b.date.localeCompare(a.date)||a.area.localeCompare(b.area));
+  const paths=items.map(i=>i.path); let urls={}; for(let i=0;i<paths.length;i+=100){ const {data}=await sb.storage.from('site-photos').createSignedUrls(paths.slice(i,i+100),3600); (data||[]).forEach((u,j)=>{ if(u.signedUrl) urls[paths[i+j]]=u.signedUrl; }); } items.forEach(i=>i.url=urls[i.path]||'');
+  const days=[...new Set(items.map(i=>i.date))]; const areasWith=new Set(items.map(i=>i.areaId)); const dockets=items.filter(i=>i.kind==='docket').length;
+  $('k').innerHTML=[['Photos',items.length],['Days with photos',days.length],['Areas covered',areasWith.size],['Delivery dockets',dockets],['Site entries',(e.data||[]).length]].map(([a,b])=>`<div><small>${a}</small><b>${b}</b></div>`).join('');
+  const jn=jobs.find(j=>j.id===job)?.name||''; $('gTitle').textContent=`${jn} · ${fmtD(from)} → ${fmtD(to)}`;
+  $('g').innerHTML=days.map(dy=>{ const its=items.filter(i=>i.date===dy); return `<div class="day">${fmtD(dy)} <small>· ${its.length} photo${its.length===1?'':'s'}</small></div><div class="grid">${its.map(i=>`<div class="ph" data-k="${esc(i.key)}"><input type="checkbox" class="noprint"><span class="tag">${i.kind==='docket'?'DOCKET':esc(i.area.split(' ')[0]||'SITE')}</span><img loading="lazy" src="${i.url}" alt=""><div class="cap"><b>${esc(i.area)||'(no area)'}</b>${esc(i.cap)}<br><span>${esc(i.by.split('@')[0])}</span></div></div>`).join('')}</div>`; }).join('')||'<p class="mut">No photos in this range. Hoy adds them from the Field app (today\'s entry → photos) and from delivery dockets.</p>';
+  $('g').querySelectorAll('.ph').forEach(el=>{ const k=el.dataset.k; el.querySelector('input').onchange=ev=>{ ev.stopPropagation(); if(ev.target.checked) sel.add(k); else sel.delete(k); paintSel(); }; el.querySelector('input').onclick=ev=>ev.stopPropagation(); el.onclick=()=>openLb(items.findIndex(i=>i.key===k)); });
+  paintSel();
+  const un=(d.data||[]).filter(x=>!x.cost_id); $('unmatched').innerHTML=un.length?`<table><thead><tr><th>Date</th><th>Supplier</th><th>Docket</th><th>Product</th><th class="r">Qty</th><th>Area</th><th>By</th></tr></thead><tbody>${un.map(x=>`<tr><td>${x.delivery_date}</td><td>${esc(x.supplier)}</td><td>${esc(x.docket_no||'')}</td><td>${esc(x.product)}</td><td class="r">${x.qty} ${esc(x.unit)}</td><td>${esc(aName(x.area_id))}</td><td>${esc((x.entered_by||'').split('@')[0])}</td></tr>`).join('')}</tbody></table>`:'<p class="mut">All dockets in this range are matched to an invoice.</p>';
+  $('msg').textContent=''; }
+function paintSel(){ $('g').querySelectorAll('.ph').forEach(el=>{ const on=sel.has(el.dataset.k); el.classList.toggle('sel',on); el.querySelector('input').checked=on; }); $('btnDl').textContent=`Download selected (${sel.size})`; $('btnDl').disabled=!sel.size; $('btnAll').textContent=items.length&&items.every(i=>sel.has(i.key))?'Clear selection':'Select all'; }
+let lbI=0; function openLb(i){ lbI=i; const it=items[i]; if(!it) return; $('lbImg').src=it.url; $('lbCap').textContent=`${fmtD(it.date)} · ${it.area||''} · ${it.cap} · ${it.by}`; $('lb').style.display='flex'; } function lbGo(n){ lbI=(lbI+n+items.length)%items.length; openLb(lbI); }
+async function downloadSel(){ const jn=(jobs.find(j=>j.id===$('job').value)?.name||'job').replace(/[^a-z0-9]+/gi,'-'); const list=items.filter(i=>sel.has(i.key)); $('btnDl').disabled=true; let n=0;
+  for(const it of list){ try{ const {data,error}=await sb.storage.from('site-photos').download(it.path); if(error) throw error; const a=document.createElement('a'); a.href=URL.createObjectURL(data); a.download=`${jn}_${(it.area||'site').replace(/[^a-z0-9]+/gi,'-')}_${it.date}_${++n}.jpg`; document.body.appendChild(a); a.click(); a.remove(); await new Promise(r=>setTimeout(r,400)); }catch(e){ $('msg').textContent='Download failed: '+e.message; } }
+  $('btnDl').disabled=false; $('msg').textContent=`${n} photo${n===1?'':'s'} downloaded`; setTimeout(()=>$('msg').textContent='',4000); }
+</script>
+<script>if("serviceWorker" in navigator&&location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
+</body>
+</html>
