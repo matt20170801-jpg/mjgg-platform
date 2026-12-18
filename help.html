@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MJGG — How to use the app</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="GreenGuard">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root{--g:#1f4e3d;--g2:#2e7d5b;--bg:#f4f6f3;--ink:#1a1f1c;--mut:#6b746f;--line:#dde3df;--yellow:#fff2cc}
+  *{box-sizing:border-box} body{margin:0;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:var(--g);color:#fff;padding:12px 18px;display:flex;align-items:center;gap:12px} header h1{font-size:17px;margin:0;flex:1;font-weight:600} header a{background:rgba(255,255,255,.15);color:#fff;border-radius:8px;padding:7px 10px;text-decoration:none}
+  main{padding:14px;max-width:760px;margin:0 auto} .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+  h2{font-size:18px;margin:0 0 8px;color:var(--g)} h3{font-size:15px;margin:14px 0 4px} ol,ul{padding-left:22px;margin:6px 0} li{margin:4px 0} .mut{color:var(--mut)} .tip{background:var(--yellow);border-radius:8px;padding:8px 10px;margin:8px 0;font-size:14px}
+  .tabs{display:flex;gap:8px;margin-bottom:12px} .tabs button{flex:1;padding:10px;border:1.5px solid var(--g);background:#fff;color:var(--g);border-radius:10px;font:inherit;font-weight:600} .tabs button.on{background:var(--g);color:#fff} .hidden{display:none}
+  kbd{background:#eef3ef;border-radius:5px;padding:1px 6px;font:inherit;font-weight:600;color:var(--g)}
+  @media print{header,.tabs{display:none} .hidden{display:block!important} body{background:#fff;font-size:12px} .card{border:0;break-inside:avoid}}
+</style>
+</head>
+<body>
+<header><h1>How to use the GreenGuard app</h1><a href="./hub.html">Hub</a></header>
+<main>
+<div class="tabs"><button id="tCrew" class="on">For the crew (Hoy)</button><button id="tOwner">For Matt</button></div>
+
+<section id="crew">
+  <div class="card"><h2>1. Put the app on your phone (once)</h2>
+    <ol><li>Open this link in Safari (iPhone) or Chrome (Android): <b>matt20170801-jpg.github.io/mjgg-platform/hub.html</b></li>
+    <li>iPhone: tap the <kbd>Share</kbd> button → <kbd>Add to Home Screen</kbd>. Android: tap the <kbd>⋮</kbd> menu → <kbd>Install app</kbd>.</li>
+    <li>Open the <b>GreenGuard</b> icon on your home screen. Sign in with your email and password (you only need to do this once).</li>
+    <li>No account yet? On the Platform page tap <kbd>Create account</kbd> and use the join code Matt gives you.</li></ol>
+    <div class="tip">If the app ever says "connect it first", open <b>Platform</b> from the Hub once, then go back to Field.</div></div>
+
+  <div class="card"><h2>2. End of every day — log what you did (2 minutes)</h2>
+    <ol><li>Open <b>Field</b>. Check the right <b>job</b> is selected at the top.</li>
+    <li>Tap the <b>area</b> you worked in today (P10, ENTRY, Villa 155 …). One entry per area per day.</li>
+    <li>Fill in: how many <b>plants</b> went in (by pot size: 140 mm, 200 mm, 300 mm, 100 L trees…), <b>soil</b> and <b>mulch</b> in m³ (one tipper load ≈ 10 m³, a bulka bag ≈ 1 m³), how many <b>crew</b>, total <b>hours</b>, what you did (tap the chips), and roughly <b>% complete</b> for that area.</li>
+    <li><b>Take 2–3 photos</b> — one wide shot of the area, one close-up. Photos are what the client pays on.</li>
+    <li>Tap <kbd>Save</kbd>. Do the next area if you worked in more than one.</li></ol>
+    <div class="tip">Numbers don't have to be perfect. Close enough on the day beats perfect next week — Matt checks it against the dockets.</div></div>
+
+  <div class="card"><h2>3. When a truck arrives — log the docket (30 seconds)</h2>
+    <ol><li>Field → <kbd>Log a delivery docket</kbd>.</li>
+    <li>Supplier, what it is (soil / mulch / plants / gravel), how much (m³, tonnes, or number of plants), docket number.</li>
+    <li><b>Photo of the docket.</b> Save.</li></ol>
+    <div class="tip">Every docket you log is one less invoice argument later (Plantmark credits, Orgro duplicates…).</div></div>
+
+  <div class="card"><h2>4. Hours and safety</h2>
+    <ul><li><b>Crew hours today</b>: type each person's hours for today. Matt's payroll runs off this.</li>
+    <li><b>Pre-start / toolbox talk</b>: before work each morning, tick who was there and what was covered (services, heat, plant, traffic). It takes 1 minute and it's required.</li>
+    <li>Anything unsafe, a near-miss, or an injury: tell Matt straight away, then record it in <b>Platform → Safety</b>.</li></ul></div>
+
+  <div class="card"><h2>5. Weather</h2>
+    <p>Field shows the forecast for the site. Red flags: <b>🔥 heat</b> — water new plants the same day; <b>🌧 heavy rain</b> — don't cultivate wet beds or bring trucks onto soft ground; <b>💨 wind</b> — stake trees, no spraying.</p></div>
+
+  <div class="card"><h2>If something doesn't work</h2>
+    <ul><li>No signal: the app still opens; save again when you have signal.</li>
+    <li>Wrong number saved: just make a new entry for the same area with the correct numbers and write "replaces earlier entry" in the note.</li>
+    <li>Can't see a job or area: ask Matt to add it.</li></ul></div>
+</section>
+
+<section id="owner" class="hidden">
+  <div class="card"><h2>Daily (5 minutes)</h2>
+    <ul><li>Open the <b>Hub</b>. "Needs attention" is the to-do list: overdue claims, overdue supplier invoices, draft claims not sent, compliance expiries, follow-ups, margin checks.</li>
+    <li>The <b>morning brief</b> scheduled task sends the same at 6:10am on weekdays; the <b>inbox scan</b> at 5:10pm adds new supplier invoices to costs automatically.</li></ul></div>
+  <div class="card"><h2>Weekly</h2>
+    <ul><li><b>Payables</b>: tick what you're paying, set the pay date, <kbd>Mark paid</kbd>. Copy the remittance text into your email to the supplier.</li>
+    <li><b>Payroll week</b>: check hours, fix any cell, <kbd>Export CSV</kbd> for the bookkeeper.</li>
+    <li><b>Weekly report</b>: pick last week, type issues / next week, print to PDF for the client.</li>
+    <li><b>Job P&amp;L</b>: earned vs spent. If "Margin check" appears on the Hub, open it before it gets worse.</li></ul></div>
+  <div class="card"><h2>Monthly — the claim</h2>
+    <ol><li><b>Claims</b> → the next PC number is ready → <kbd>Fill from site progress</kbd> (site entries + platform movements) → check the yellow quantities → <kbd>Save draft</kbd>.</li>
+    <li><kbd>Print claim pack</kbd> (schedule, area progress, photos) and <kbd>Cover note</kbd> (copies the email text).</li>
+    <li>Once sent, change the claim status to Submitted in Platform; when certified, enter the certified amount; when paid, enter received. Cashflow and P&amp;L follow automatically.</li></ol></div>
+  <div class="card"><h2>Quoting</h2>
+    <ul><li><b>Pipeline</b>: every lead/tender with stage, follow-up date and start month. Tap <kbd>Quote</kbd> on a row.</li>
+    <li><b>Quote builder</b>: add lines from the <b>Rate library</b> (cost and sell per unit), set qty, margin, save — the pipeline value updates. Print hides your costs.</li>
+    <li>Keep the rate library honest: when a supplier price changes, change it there once.</li></ul></div>
+  <div class="card"><h2>Compliance</h2>
+    <p>Licences, insurances, rego, tickets, plant services, contract dates — each with an expiry and a warn-before. Attach the certificate so you can send it from your phone. The Hub nags you in time. Fill in the dates marked "No date set".</p></div>
+  <div class="card"><h2>Rules the platform follows</h2>
+    <ul><li>All money is <b>ex GST</b> inside the platform; pages show inc GST where you actually pay or receive it.</li>
+    <li>Claimed-to-date = previous claim lines (matches certified). Work done = site progress (opening + movements).</li>
+    <li>Nothing is emailed from the platform. Cover notes and remittances are text you paste.</li>
+    <li>Crew logins only see Field, Photos and the Hub; money pages are owner/admin only.</li></ul></div>
+</section>
+</main>
+<script>
+const show=w=>{ document.getElementById('crew').classList.toggle('hidden',w!=='crew'); document.getElementById('owner').classList.toggle('hidden',w!=='owner'); document.getElementById('tCrew').classList.toggle('on',w==='crew'); document.getElementById('tOwner').classList.toggle('on',w==='owner'); };
+document.getElementById('tCrew').onclick=()=>show('crew'); document.getElementById('tOwner').onclick=()=>show('owner'); if(location.hash==='#owner') show('owner');
+</script>
+<script>if("serviceWorker" in navigator&&location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
+</body>
+</html>
