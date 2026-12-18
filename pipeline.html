@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MJGG Pipeline & Rates</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="GreenGuard">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root{--g:#1f4e3d;--g2:#2e7d5b;--bg:#f4f6f3;--ink:#1a1f1c;--mut:#6b746f;--line:#dde3df;--yellow:#fff2cc;--red:#b91c1c;--ok:#15803d}
+  *{box-sizing:border-box} body{margin:0;font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:var(--g);color:#fff;padding:10px 18px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:5}
+  header h1{font-size:16px;margin:0;flex:1;font-weight:600} header button{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:8px;padding:7px 10px;font:inherit;cursor:pointer} header button.on{background:#fff;color:var(--g)}
+  main{padding:14px 18px;max-width:1400px;margin:0 auto}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+  h2{font-size:13px;margin:0 0 10px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+  input,select,textarea{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:#fff} input.y{background:var(--yellow)}
+  .btn{padding:8px 13px;border:0;border-radius:9px;background:var(--g2);color:#fff;font-weight:600;cursor:pointer} .btn.secondary{background:#fff;color:var(--g);border:1.5px solid var(--g)} .btn.sm{padding:4px 8px;font-size:12px}
+  .kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px} .kpi div{background:#f8faf8;border:1px solid var(--line);border-radius:10px;padding:10px} .kpi b{display:block;font-size:20px;margin-top:2px} .kpi small{color:var(--mut)}
+  table{width:100%;border-collapse:collapse;font-size:13px} th,td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle} th{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.03em;position:sticky;top:46px;background:#fff} td.r,th.r{text-align:right}
+  td input,td select{width:100%;padding:4px 6px;border-color:transparent;background:transparent} td input:focus,td select:focus{border-color:var(--line);background:#fff} td input.num{text-align:right} td input.y{background:var(--yellow)}
+  tr.group td{background:#eef3ef;font-weight:700;color:var(--g)}
+  .chip{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600} .Lead{background:#e5e7eb} .Quoting{background:#fef3c7;color:#92400e} .Quoted{background:#dbeafe;color:#1e40af} .Won{background:#dcfce7;color:#166534} .Lost{background:#fee2e2;color:#991b1b} .On{background:#e5e7eb}
+  .mut{color:var(--mut)} .hidden{display:none} .neg{color:var(--red);font-weight:600} .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+  .msg{padding:8px 12px;border-radius:9px;font-size:13px;background:#dcfce7;color:var(--ok);margin-left:auto}
+  .due{background:#fee2e2}
+</style>
+</head>
+<body>
+<header><h1>MJGG Pipeline &amp; Rates</h1><button id="tabP" class="on">Pipeline</button><button id="tabR">Rate library</button><button id="btnOut" class="hidden">Sign out</button></header>
+<main>
+<section id="vLogin" class="card" style="max-width:420px;margin:40px auto"><h2>Sign in</h2><label>Email</label><input id="email" type="email" style="width:100%"><label style="margin-top:8px;display:block">Password</label><input id="pw" type="password" style="width:100%"><button class="btn" id="btnLogin" style="margin-top:12px;width:100%">Sign in</button><div id="loginMsg"></div></section>
+
+<section id="vP" class="hidden">
+  <div class="kpi" id="pk"></div>
+  <div class="card">
+    <div class="row"><select id="pStage"><option value="">All stages</option><option>Lead</option><option>Quoting</option><option>Quoted</option><option>Won</option><option>Lost</option><option>On hold</option></select><input id="pQ" placeholder="search…" style="width:220px"><button class="btn" id="pAdd">+ New lead / quote</button><span id="pMsg"></span></div>
+    <table id="pt"><thead><tr><th>Job / lead</th><th>Client</th><th>Quote no</th><th>Stage</th><th class="r">Quote ex GST</th><th class="r">Cost est</th><th class="r">Margin %</th><th class="r">Win %</th><th>Start</th><th>Follow up</th><th>Note</th><th></th></tr></thead><tbody></tbody></table>
+    <p class="mut" style="font-size:12px">Yellow = type and it saves. Margin % = (quote − cost est) ÷ quote. Target 20% tender · 25% variation · 15% procurement stage. Weighted value = quote × win %.</p>
+  </div>
+</section>
+
+<section id="vR" class="hidden">
+  <div class="card">
+    <div class="row"><select id="rCat"><option value="">All categories</option></select><input id="rQ" placeholder="search…" style="width:220px"><button class="btn" id="rAdd">+ Add rate</button><span id="rMsg"></span></div>
+    <table id="rt"><thead><tr><th>Category</th><th>Item</th><th>Unit</th><th class="r">Our cost ex</th><th class="r">Sell ex</th><th class="r">Margin %</th><th>Source</th><th>From</th><th>Note</th><th></th></tr></thead><tbody></tbody></table>
+    <p class="mut" style="font-size:12px">Cost = what we pay (ex GST). Sell = what we charge (ex GST). Keep sources dated so you know when to refresh (Centenary and Plantmark before every price).</p>
+  </div>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+const CFG_KEY='mjgg:cfg'; let cfg=null; try{cfg=JSON.parse(localStorage.getItem(CFG_KEY)||'null')}catch(e){}
+if(!cfg||!cfg.url||!cfg.key){ const url=prompt('Supabase Project URL:','https://xlmfkmswvwwddtkiuccz.supabase.co'); const key=url?prompt('anon public key:'):null; if(url&&key){cfg={url:url.trim(),key:key.trim()};localStorage.setItem(CFG_KEY,JSON.stringify(cfg));} else { document.body.innerHTML='<main><div class="card">Open the MJGG platform (index.html) on this device first and connect it.</div></main>'; throw new Error('no cfg'); } }
+const sb=supabase.createClient(cfg.url,cfg.key); const $=id=>document.getElementById(id);
+const fmt=n=>n==null||n===''?'':'$'+Math.round(+n).toLocaleString('en-AU'); const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+let user=null, booted=false, prof=null, P=[], R=[], jobs=[];
+function show(v){['vLogin','vP','vR'].forEach(x=>$(x).classList.toggle('hidden',x!==v)); $('btnOut').classList.toggle('hidden',v==='vLogin'); $('tabP').classList.toggle('on',v==='vP'); $('tabR').classList.toggle('on',v==='vR')}
+$('tabP').onclick=()=>{if(prof)show('vP')}; $('tabR').onclick=()=>{if(prof)show('vR')};
+$('btnLogin').onclick=async()=>{const {error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('pw').value}); if(error) $('loginMsg').textContent=error.message};
+$('btnOut').onclick=async()=>{await sb.auth.signOut();location.reload()};
+sb.auth.onAuthStateChange((_e,s)=>{user=s?.user||null; if(user) start(); else show('vLogin')});
+async function start(){ if(booted) return; booted=true;
+  const {data:p}=await sb.from('profiles').select('org_id,role').eq('id',user.id).maybeSingle(); if(!p){await sb.auth.signOut();show('vLogin');return} prof=p;
+  await load(); show(location.hash==='#rates'?'vR':'vP');
+}
+async function load(){ const r=await Promise.all([sb.from('pipeline').select('*').order('stage').order('start_month',{nullsFirst:false}).order('name'), sb.from('rates').select('*').order('sort').order('item'), sb.from('jobs').select('id,name')]); [P,R,jobs]=r.map(x=>x.data||[]); renderP(); renderR(); }
+const flash=(id,t)=>{$(id).innerHTML=`<span class="msg">${t}</span>`; setTimeout(()=>$(id).innerHTML='',1500)};
+async function upd(table,id,k,v){ const row={[k]:v===''?null:v}; if(table==='pipeline') row.updated_at=new Date().toISOString(); const {error}=await sb.from(table).update(row).eq('id',id); flash(table==='pipeline'?'pMsg':'rMsg', error?'Not saved: '+error.message:'Saved'); if(!error){ const arr=table==='pipeline'?P:R; const o=arr.find(x=>x.id===id); if(o) o[k]=row[k]; if(table==='pipeline') kpis(); } }
+
+// ---------- pipeline
+const stageOrder={Quoting:1,Quoted:2,Lead:3,Won:4,'On hold':5,Lost:6};
+function kpis(){ const open=P.filter(x=>['Lead','Quoting','Quoted'].includes(x.stage)); const q=open.reduce((a,x)=>a+(+x.quote_ex||0),0), w=open.reduce((a,x)=>a+(+x.quote_ex||0)*(+x.probability||0)/100,0);
+  const won=P.filter(x=>x.stage==='Won'), lost=P.filter(x=>x.stage==='Lost'); const decided=won.length+lost.length; const wonVal=won.reduce((a,x)=>a+(+x.quote_ex||0),0);
+  const today=new Date().toISOString().slice(0,10); const due=open.filter(x=>x.follow_up&&x.follow_up<=today).length; const noPrice=open.filter(x=>!x.quote_ex).length;
+  $('pk').innerHTML=[['Open leads / quotes',open.length,noPrice?noPrice+' without a $ yet':''],['Open quote value',fmt(q),'ex GST'],['Weighted pipeline',fmt(w),'quote × win %'],['Won (listed)',won.length+' · '+fmt(wonVal),'2027 schedule'],['Hit rate',decided?Math.round(won.length/decided*100)+'%':'–',decided+' decided'],['Follow-ups due',due,'today or overdue']].map(([k,v,s])=>`<div><small>${k}</small><b>${v}</b><small>${s}</small></div>`).join(''); }
+function renderP(){ kpis(); const st=$('pStage').value, q=$('pQ').value.toLowerCase(); const today=new Date().toISOString().slice(0,10);
+  const rows=P.filter(x=>(!st||x.stage===st)&&(!q||JSON.stringify(x).toLowerCase().includes(q))).sort((a,b)=>(stageOrder[a.stage]||9)-(stageOrder[b.stage]||9)||String(a.start_month||'9').localeCompare(String(b.start_month||'9'))||a.name.localeCompare(b.name));
+  let last=null, html='';
+  rows.forEach(x=>{ if(x.stage!==last){html+=`<tr class="group"><td colspan="12">${x.stage} <span class="mut" style="font-weight:400">· ${rows.filter(y=>y.stage===x.stage).length}</span></td></tr>`; last=x.stage;}
+    const m=x.quote_ex&&x.cost_est?Math.round((x.quote_ex-x.cost_est)/x.quote_ex*100):(x.margin_pct??''); const dueCls=x.follow_up&&x.follow_up<=today&&!['Won','Lost'].includes(x.stage)?'due':'';
+    html+=`<tr data-id="${x.id}"><td><input class="y" data-k="name" value="${esc(x.name)}" style="min-width:220px"><div class="mut" style="font-size:11px;padding-left:6px">${esc(x.site||'')}</div></td><td><input class="y" data-k="client" value="${esc(x.client)}" style="width:130px"></td><td><input class="y" data-k="quote_no" value="${esc(x.quote_no)}" style="width:70px"></td>
+      <td><select data-k="stage">${['Lead','Quoting','Quoted','Won','Lost','On hold'].map(s=>`<option ${s===x.stage?'selected':''}>${s}</option>`).join('')}</select></td>
+      <td class="r"><input class="y num" type="number" step="100" data-k="quote_ex" value="${x.quote_ex??''}" style="width:100px"></td><td class="r"><input class="y num" type="number" step="100" data-k="cost_est" value="${x.cost_est??''}" style="width:100px"></td>
+      <td class="r ${m!==''&&m<15?'neg':''}">${m!==''?m+'%':''}</td><td class="r"><input class="y num" type="number" min="0" max="100" step="10" data-k="probability" value="${x.probability??''}" style="width:60px"></td>
+      <td><input type="month" data-k="start_month" value="${(x.start_month||'').slice(0,7)}" style="width:120px"></td><td class="${dueCls}"><input type="date" data-k="follow_up" value="${x.follow_up||''}" style="width:130px"></td>
+      <td><input class="y" data-k="note" value="${esc(x.note)}" style="min-width:220px"></td><td><button class="btn secondary sm" data-del="${x.id}">✕</button></td></tr>`; });
+  $('pt').querySelector('tbody').innerHTML=html||'<tr><td colspan="12" class="mut">Nothing here.</td></tr>';
+  $('pt').querySelectorAll('[data-k]').forEach(el=>el.onchange=()=>{ let v=el.value; if(el.dataset.k==='start_month'&&v) v=v+'-01'; upd('pipeline',el.closest('tr').dataset.id,el.dataset.k,v).then(()=>{ if(['stage','quote_ex','cost_est','probability'].includes(el.dataset.k)) renderP(); }); });
+  $('pt').querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{ const x=P.find(y=>y.id===b.dataset.del); if(!confirm('Delete "'+x.name+'" from the pipeline?')) return; await sb.from('pipeline').delete().eq('id',x.id); P=P.filter(y=>y.id!==x.id); renderP(); });
+}
+$('pStage').onchange=renderP; $('pQ').oninput=renderP;
+$('pAdd').onclick=async()=>{ const name=prompt('Job / lead name (e.g. "Smith residence – retaining wall, Springfield")'); if(!name) return; const {data,error}=await sb.from('pipeline').insert({org_id:prof.org_id,name,stage:'Lead',probability:30}).select().single(); if(error) return alert(error.message); P.push(data); $('pStage').value=''; renderP(); };
+
+// ---------- rates
+function renderR(){ const cats=[...new Set(R.map(r=>r.category))]; const sel=$('rCat'); const cur=sel.value; sel.innerHTML='<option value="">All categories</option>'+cats.map(c=>`<option ${c===cur?'selected':''}>${c}</option>`).join('');
+  const q=$('rQ').value.toLowerCase(); const rows=R.filter(r=>(!sel.value||r.category===sel.value)&&(!q||JSON.stringify(r).toLowerCase().includes(q))); let last=null, html='';
+  rows.forEach(r=>{ if(r.category!==last){html+=`<tr class="group"><td colspan="10">${r.category}</td></tr>`; last=r.category;}
+    const m=r.cost&&r.sell?Math.round((r.sell-r.cost)/r.sell*100):(r.margin_pct??'');
+    html+=`<tr data-id="${r.id}"><td><input class="y" data-k="category" value="${esc(r.category)}" style="width:120px"></td><td><input class="y" data-k="item" value="${esc(r.item)}" style="min-width:260px"></td><td><input class="y" data-k="unit" value="${esc(r.unit)}" style="width:55px"></td>
+      <td class="r"><input class="y num" type="number" step="0.01" data-k="cost" value="${r.cost??''}" style="width:90px"></td><td class="r"><input class="y num" type="number" step="0.01" data-k="sell" value="${r.sell??''}" style="width:90px"></td><td class="r">${m!==''?m+'%':''}</td>
+      <td><input class="y" data-k="source" value="${esc(r.source)}" style="width:190px"></td><td><input type="date" data-k="valid_from" value="${r.valid_from||''}" style="width:130px"></td><td><input class="y" data-k="note" value="${esc(r.note)}" style="min-width:220px"></td><td><button class="btn secondary sm" data-del="${r.id}">✕</button></td></tr>`; });
+  $('rt').querySelector('tbody').innerHTML=html||'<tr><td colspan="10" class="mut">No rates.</td></tr>';
+  $('rt').querySelectorAll('[data-k]').forEach(el=>el.onchange=()=>upd('rates',el.closest('tr').dataset.id,el.dataset.k,el.value).then(()=>{ if(['cost','sell','category'].includes(el.dataset.k)) renderR(); }));
+  $('rt').querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{ const r=R.find(y=>y.id===b.dataset.del); if(!confirm('Delete rate "'+r.item+'"?')) return; await sb.from('rates').delete().eq('id',r.id); R=R.filter(y=>y.id!==r.id); renderR(); });
+}
+$('rCat').onchange=renderR; $('rQ').oninput=renderR;
+$('rAdd').onclick=async()=>{ const item=prompt('Rate item (e.g. "Sandstone block 1m A grade, delivered")'); if(!item) return; const {data,error}=await sb.from('rates').insert({org_id:prof.org_id,category:$('rCat').value||'Materials',item,sort:999}).select().single(); if(error) return alert(error.message); R.push(data); renderR(); };
+</script>
+<script>if("serviceWorker" in navigator&&location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
+</body>
+</html>
