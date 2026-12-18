@@ -182,9 +182,11 @@ const today=()=>iso(new Date()); const iso=d=>new Date(d.getTime()-d.getTimezone
 // ---------- site progress → suggested cumulative qty per scope line
 async function loadProgress(){
   const asOf=$('cAsOf').value||today();
-  const [{data:areas},{data:ents}]=await Promise.all([
+  const [{data:areas},{data:ents},{data:mvs}]=await Promise.all([
     sb.from('areas').select('*').eq('job_id',job.id).order('sort'),
-    sb.from('area_entries').select('*').eq('job_id',job.id).lte('entry_date',asOf).order('entry_date')]);
+    sb.from('area_entries').select('*').eq('job_id',job.id).lte('entry_date',asOf).order('entry_date'),
+    sb.from('movements').select('scope_item_id,qty').eq('job_id',job.id)]);
+  const mvQ={}; (mvs||[]).forEach(m=>mvQ[m.scope_item_id]=(mvQ[m.scope_item_id]||0)+(+m.qty||0));
   entries=ents||[]; prog=(areas||[]).map(a=>{const e=entries.filter(x=>x.area_id===a.id); const o={...a,hours:0,last:null,pct:null};
     sizes.forEach(k=>o['done_'+k]=e.reduce((s,x)=>s+(+x['p_'+k]||0),0)); o.done_soil=e.reduce((s,x)=>s+(+x.soil_m3||0),0); o.done_mulch=e.reduce((s,x)=>s+(+x.mulch_m3||0),0);
     o.hours=e.reduce((s,x)=>s+(+x.hours||0),0); e.forEach(x=>{if(x.pct_complete!=null)o.pct=+x.pct_complete; o.last=x.entry_date}); return o;});
@@ -203,6 +205,8 @@ async function loadProgress(){
     else if(/mulch/.test(d)) v=sum(pick,a=>a.area_m2*ratioMulch(a)); else if(/soil|underlay/.test(d)) v=sum(pick,a=>a.area_m2*ratioSoil(a));
     else if(/shaping|cultivation|gyms|gyps|excavation|turf/.test(d)) v=sum(pick,a=>a.area_m2*ratioPct(a));
     if(v!=null) sug[s.id]=Math.round(v*100)/100; });
+  // platform progress (opening qty + movements) is the floor: use it wherever it is higher than the site-entry figure, or where there is no site figure
+  scope.forEach(s=>{ const plat=Math.min(+s.qty||0,(+s.opening_qty||0)+(mvQ[s.id]||0)); if(plat>0&&(sug[s.id]==null||plat>sug[s.id])) sug[s.id]=Math.round(plat*100)/100; });
 }
 const sum=(arr,f)=>arr.reduce((s,a)=>s+(f(a)||0),0);
 
@@ -233,7 +237,7 @@ async function loadPhotos(){
   $('photos').innerHTML=(data||[]).map((d,i)=>d.signedUrl?`<figure style="display:inline-block;margin:0;text-align:center;font-size:10px"><img src="${d.signedUrl}"><br>${ph[i].area} · ${ph[i].date}</figure>`:'').join('');
 }
 
-$('btnSuggest').onclick=async()=>{ await loadProgress(); scope.forEach(s=>{ if(sug[s.id]!=null) lines[s.id]=Math.max(0,Math.round((sug[s.id]-(prevCum[s.id]||0))*100)/100); }); render(); msg('claimMsg','Filled from site entries up to '+$('cAsOf').value+'. Lines marked "manual" (prelims, establishment, maintenance, provisional sums) still need your number.','info'); };
+$('btnSuggest').onclick=async()=>{ await loadProgress(); scope.forEach(s=>{ if(sug[s.id]!=null) lines[s.id]=Math.max(0,Math.round((sug[s.id]-(prevCum[s.id]||0))*100)/100); }); render(); msg('claimMsg','Filled from site entries up to '+$('cAsOf').value+' and platform progress (opening + movements). Lines marked "manual" (prelims, establishment, maintenance, provisional sums) still need your number.','info'); };
 $('btnZero').onclick=()=>{lines={};render()};
 $('cAsOf').onchange=async()=>{await loadProgress();render()}; $('cRet').onchange=render; $('cFrom').onchange=render; $('cTo').onchange=render; $('cNo').onchange=render;
 $('btnPrint').onclick=()=>window.print();
