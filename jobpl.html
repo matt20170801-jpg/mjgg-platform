@@ -38,7 +38,7 @@
     <div><label>Allocate company overheads to this job %</label><input id="ohpct" class="y" type="number" step="1" value="0" style="width:90px"></div>
     <div><label>Costs as at</label><input id="asof" type="date"></div>
     <button class="btn" id="btnGo">Recalculate</button><button class="btn secondary" id="btnPrint">Print</button><span id="msg" class="mut"></span>
-  </div><p class="mut" style="margin:8px 0 0;font-size:12px">Everything ex GST. Earned = claim lines × contract rate for claims that are not Draft. Costs = platform costs (Paid + Payable + To Confirm) dated up to "as at". Wages = timesheet hours × crew rate (+ on-cost). Overheads = costs on the Admin &amp; Overheads job since this job started, × the % you choose. Projection assumes the rest of the job costs the same per $ earned as so far.</p></div>
+  </div><p class="mut" style="margin:8px 0 0;font-size:12px">Everything ex GST. Earned = claim lines × contract rate for claims that are not Draft. Costs = platform costs (Paid + Payable + To Confirm) dated up to "as at". Wages = timesheet hours × crew rate (+ on-cost). Overheads = costs on the Admin &amp; Overheads job since this job started, × the % you choose. Done but not yet claimed = platform progress (opening qty + site movements) × rate, less what has been claimed. Projection assumes the rest of the job costs the same per $ of work done as so far.</p></div>
   <div class="card"><h2 id="title">Job</h2><div class="kpi" id="k"></div>
     <div style="margin-top:12px"><div class="bar" id="bar"></div><div class="leg"><span><i style="background:var(--g2)"></i>Earned % of contract</span><span><i style="background:rgba(185,28,28,.55)"></i>Spent % of contract</span></div></div>
   </div>
@@ -74,15 +74,16 @@ async function start(){ if(booted) return; booted=true; const {data:p}=await sb.
   $('job').onchange=()=>{localStorage.setItem('mjgg:jobpl:job',$('job').value); load()}; $('btnGo').onclick=load; show('vP'); load(); }
 async function load(){ $('msg').textContent='Loading…'; const jid=$('job').value; const job=jobs.find(x=>x.id===jid); const asof=$('asof').value; const onc=+$('oncost').value||0, ohp=+$('ohpct').value||0; localStorage.setItem('mjgg:jobpl:set',JSON.stringify({oncost:onc,ohpct:ohp}));
   const oh=jobs.find(x=>/admin|overhead/i.test(x.name)); const since=(job.created_at||'2026-01-01').slice(0,10);
-  const [si,cl,cli,co,ts,ohc]=await Promise.all([
-    sb.from('scope_items').select('id,code,label,kind,variation_no,variation_status,qty,rate,unit').eq('job_id',jid).order('sort'),
+  const [si,cl,cli,co,ts,mv,ohc]=await Promise.all([
+    sb.from('scope_items').select('id,code,label,kind,variation_no,variation_status,qty,rate,unit,opening_qty').eq('job_id',jid).order('sort'),
     sb.from('claims').select('id,no,status,period_from,period_to,certified,received,retention,due_date').eq('job_id',jid).order('no'),
     sb.from('claim_lines').select('claim_id,scope_item_id,qty'),
     sb.from('costs').select('cost_date,category,supplier,amount,status,invoice_ref').eq('job_id',jid).lte('cost_date',asof).order('cost_date'),
     sb.from('timesheets').select('crew_id,week_start,d0,d1,d2,d3,d4,d5,d6,override_amount').eq('job_id',jid).lte('week_start',asof),
+    sb.from('movements').select('scope_item_id,qty').eq('job_id',jid),
     oh&&ohp? sb.from('costs').select('cost_date,amount').eq('job_id',oh.id).gte('cost_date',since).lte('cost_date',asof) : Promise.resolve({data:[]})
   ]);
-  const S=si.data||[], C=cl.data||[], CL=(cli.data||[]).filter(l=>C.find(c=>c.id===l.claim_id)), CO=co.data||[], TS=ts.data||[], OH=ohc.data||[];
+  const S=si.data||[], C=cl.data||[], CL=(cli.data||[]).filter(l=>C.find(c=>c.id===l.claim_id)), CO=co.data||[], TS=ts.data||[], MV=mv.data||[], OH=ohc.data||[];
   const rateOf={}; S.forEach(s=>rateOf[s.id]=+s.rate||0);
   const isVar=s=>s.kind==='Variation'; const contractBase=S.filter(s=>!isVar(s)).reduce((a,s)=>a+(+s.qty||0)*(+s.rate||0),0);
   const varApproved=S.filter(s=>isVar(s)&&/approved/i.test(s.variation_status||'')).reduce((a,s)=>a+(+s.qty||0)*(+s.rate||0),0);
@@ -91,18 +92,21 @@ async function load(){ $('msg').textContent='Loading…'; const jid=$('job').val
   const claimVal={}; CL.forEach(l=>{ claimVal[l.claim_id]=(claimVal[l.claim_id]||0)+(+l.qty||0)*(rateOf[l.scope_item_id]||0); });
   const live=C.filter(c=>c.status!=='Draft'); const earned=live.reduce((a,c)=>a+(claimVal[c.id]||0),0); const certified=live.reduce((a,c)=>a+(+c.certified||0),0); const received=live.reduce((a,c)=>a+(+c.received||0),0); const retHeld=live.reduce((a,c)=>a+(+c.retention||0),0);
   const owed=live.filter(c=>c.status!=='Paid').reduce((a,c)=>a+Math.max(0,(+c.certified||0)-(+c.retention||0)-(+c.received||0)),0);
+  const mvQ={}; MV.forEach(m=>mvQ[m.scope_item_id]=(mvQ[m.scope_item_id]||0)+(+m.qty||0)); const clQ={}; CL.filter(l=>live.find(c=>c.id===l.claim_id)).forEach(l=>clQ[l.scope_item_id]=(clQ[l.scope_item_id]||0)+(+l.qty||0));
+  let doneVal=0; S.forEach(s=>{ if(isVar(s)&&!/approved/i.test(s.variation_status||'')) return; const d=Math.min(+s.qty||0,(+s.opening_qty||0)+(mvQ[s.id]||0)); doneVal+=Math.max(d,clQ[s.id]||0)*(+s.rate||0); }); const unclaimed=Math.max(0,doneVal-earned);
   const cats={}; const sups={}; let costPaid=0,costUnpaid=0; CO.forEach(c=>{ const a=+c.amount||0; cats[c.category||'Other']=(cats[c.category||'Other']||0)+a; sups[c.supplier||'?']=(sups[c.supplier||'?']||0)+a; if(c.status==='Paid') costPaid+=a; else costUnpaid+=a; }); const costs=costPaid+costUnpaid;
   const wageBy={}; let wages=0; TS.forEach(t=>{ const cr=crew.find(x=>x.id===t.crew_id)||{name:'?',basis:'Hourly',rate:0}; const hrs=[t.d0,t.d1,t.d2,t.d3,t.d4,t.d5,t.d6].reduce((a,b)=>a+(+b||0),0); const days=[t.d0,t.d1,t.d2,t.d3,t.d4,t.d5,t.d6].filter(x=>+x>0).length; const amt=t.override_amount!=null?+t.override_amount:(cr.basis==='Daily'?days*(+cr.rate||0):hrs*(+cr.rate||0)); wages+=amt; const w=wageBy[cr.name]||(wageBy[cr.name]={hrs:0,days:0,amt:0,rate:cr.rate,basis:cr.basis}); w.hrs+=hrs; w.days+=days; w.amt+=amt; });
   const wagesOn=wages*(1+onc/100); const ohAlloc=OH.reduce((a,c)=>a+(+c.amount||0),0)*ohp/100; const spent=costs+wagesOn+ohAlloc;
   const gp=earned-spent, gm=pct(gp,earned), done=pct(earned,contract), spentPct=pct(spent,contract);
-  const proj=done>=10?spent/(done/100):null; const projMargin=proj!=null?contract-proj:null; const toComplete=proj!=null?proj-spent:null;
+  const doneW=pct(doneVal,contract); const proj=doneW>=10?spent/(doneW/100):null; const projMargin=proj!=null?contract-proj:null; const toComplete=proj!=null?proj-spent:null;
   $('title').textContent=`${job.name} · ${job.ref||''} · as at ${asof}`;
   $('k').innerHTML=[
     ['Contract (incl. approved VOs)',fmt(contract),`base ${fmt(contractBase)} + VO ${fmt(varApproved)}${varPending?` · pending VO ${fmt(varPending)}`:''}`],
     ['Earned to date',fmt(earned),`${done}% of contract · certified ${fmt(certified)}`],
     ['Spent to date',fmt(spent),`costs ${fmt(costs)} · wages ${fmt(wagesOn)}${ohAlloc?` · OH ${fmt(ohAlloc)}`:''}`],
     ['Gross profit to date',fmt(gp),`${gm}% margin`,gm<15?'neg':'ok'],
-    ['Projected final cost',proj!=null?fmt(proj):'—',proj!=null?`to complete ≈ ${fmt(toComplete)}`:'need ≥10% earned'],
+    ['Done but not yet claimed',fmt(unclaimed),`work done ${fmt(doneVal)} (${pct(doneVal,contract)}%) · GP on work done ${fmt(doneVal-spent)} (${pct(doneVal-spent,doneVal)}%)`,doneVal-spent<0?'neg':''],
+    ['Projected final cost',proj!=null?fmt(proj):'—',proj!=null?`to complete ≈ ${fmt(toComplete)} · based on ${doneW}% work done`:'need ≥10% done'],
     ['Projected margin',projMargin!=null?fmt(projMargin):'—',projMargin!=null?`${pct(projMargin,contract)}% of contract`:'' ,projMargin!=null&&pct(projMargin,contract)<15?'neg':''],
     ['Cash position',fmt(received-costPaid-wagesOn),`received ${fmt(received)} − paid ${fmt(costPaid+wagesOn)}`],
     ['Owed to us',fmt(owed),`retention held ${fmt(retHeld)} · unpaid suppliers ${fmt(costUnpaid)}`]
