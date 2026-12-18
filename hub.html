@@ -30,9 +30,11 @@
   <div class="card"><h2 id="today"></h2><div class="kpi" id="k"></div><div id="wx" class="mut" style="font-size:12px;margin-top:8px"></div></div>
   <div class="card"><h2>Needs attention</h2><ul id="todo"></ul></div>
   <h2 style="margin:16px 4px 8px">Tools</h2>
+  <form class="card" style="display:flex;gap:8px;padding:10px" onsubmit="location.href='./find.html?q='+encodeURIComponent(this.q.value);return false"><input name="q" placeholder="Find anything — supplier, invoice no, docket, item, defect…" style="flex:1;font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:8px"><button class="btn" type="submit" style="padding:8px 14px">Find</button></form>
   <div class="tiles">
     <a class="tile" href="./field.html"><b>Field</b><small>Hoy: today's entry, hours, pre-start, dockets</small></a>
     <a class="tile" href="./receipt.html"><b>Receipt</b><small>snap a receipt → cost in 20 seconds</small></a>
+    <a class="tile" href="./find.html"><b>Find</b><small>search invoices, dockets, claims, scope, defects…</small></a>
     <a class="tile" href="./index.html"><b>Platform</b><small>jobs, scope, costs, timesheets, claims</small></a>
     <a class="tile money" href="./claim.html"><b>Claims</b><small>build PC claim from site progress</small></a>
     <a class="tile money" href="./statement.html"><b>Statement of account</b><small>what the client owes, print + reminder text</small></a>
