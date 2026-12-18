@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MJGG Claims</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="GreenGuard">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root{--g:#1f4e3d;--g2:#2e7d5b;--bg:#f4f6f3;--ink:#1a1f1c;--mut:#6b746f;--line:#dde3df;--yellow:#fff2cc;--warn:#b45309;--ok:#15803d}
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:var(--g);color:#fff;padding:10px 18px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:5}
+  header h1{font-size:16px;margin:0;flex:1;font-weight:600}
+  header button,header select{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:8px;padding:7px 10px;font:inherit}
+  header select option{color:#000}
+  main{padding:14px 18px;max-width:1500px;margin:0 auto}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+  h2{font-size:13px;margin:0 0 10px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+  label{display:block;font-size:12px;color:var(--mut);margin:0 0 3px}
+  input,select{font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:#fff}
+  .row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+  .btn{padding:9px 14px;border:0;border-radius:9px;background:var(--g2);color:#fff;font-weight:600;cursor:pointer}
+  .btn.secondary{background:#fff;color:var(--g);border:1.5px solid var(--g)}
+  .btn:disabled{opacity:.5}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:6px 7px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top;white-space:nowrap}
+  th{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.03em;position:sticky;top:46px;background:#fff}
+  td.l,th.l{text-align:left;white-space:normal}
+  td.desc{max-width:420px;color:#333;font-size:12px}
+  tr.group td{background:#eef3ef;font-weight:700;text-align:left;color:var(--g)}
+  td input.q{width:84px;text-align:right;background:var(--yellow);font-weight:600}
+  td input.q.over{border-color:#b91c1c;background:#fee2e2}
+  .sug{color:var(--g2);font-weight:600;cursor:pointer}
+  .sug:hover{text-decoration:underline}
+  .mut{color:var(--mut)}
+  .sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+  .sum div{background:#f8faf8;border:1px solid var(--line);border-radius:10px;padding:10px}
+  .sum b{display:block;font-size:18px;margin-top:2px}
+  .msg{padding:9px 12px;border-radius:9px;margin-top:10px;font-size:13px}
+  .msg.ok{background:#dcfce7;color:var(--ok)}.msg.err{background:#fee2e2;color:#b91c1c}.msg.info{background:#e0f2fe;color:#0369a1}
+  .hidden{display:none}
+  .photos img{width:150px;height:110px;object-fit:cover;border-radius:6px;border:1px solid var(--line);margin:3px}
+  /* print pack */
+  @media print{
+    header,.noprint{display:none!important} body{background:#fff;font-size:11px} main{padding:0;max-width:none}
+    .card{border:0;padding:0;margin:0 0 10px;break-inside:avoid} th{position:static} td input.q{border:0;background:transparent;width:auto;font:inherit;padding:0}
+    .printonly{display:block!important} .pagebreak{break-before:page}
+    td.desc{max-width:none;white-space:normal}
+  }
+  .printonly{display:none}
+  .cover h1{font-size:22px;margin:0 0 4px;color:var(--g)} .cover table{width:auto} .cover td{border:0;padding:3px 14px 3px 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>MJGG Claims</h1>
+  <select id="job" class="hidden"></select>
+  <button id="btnOut" class="hidden">Sign out</button>
+</header>
+<main>
+
+<section id="vLogin" class="card" style="max-width:420px;margin:40px auto">
+  <h2>Sign in</h2>
+  <label>Email</label><input id="email" type="email" style="width:100%">
+  <label style="margin-top:8px">Password</label><input id="pw" type="password" style="width:100%">
+  <button class="btn" id="btnLogin" style="margin-top:12px;width:100%">Sign in</button>
+  <div id="loginMsg"></div>
+</section>
+
+<section id="vClaim" class="hidden">
+  <div class="card noprint">
+    <h2>Claim</h2>
+    <div class="row">
+      <div><label>Claim</label><select id="claimSel"></select></div>
+      <div><label>Claim no</label><input id="cNo" style="width:90px"></div>
+      <div><label>Period from</label><input id="cFrom" type="date"></div>
+      <div><label>Period to</label><input id="cTo" type="date"></div>
+      <div><label>Retention %</label><input id="cRet" type="number" step="0.5" style="width:70px"></div>
+      <div><label>Site data up to</label><input id="cAsOf" type="date"></div>
+      <button class="btn secondary" id="btnSuggest">Fill from site progress</button>
+      <button class="btn secondary" id="btnZero">Clear this claim</button>
+      <button class="btn" id="btnSave">Save draft</button>
+      <button class="btn secondary" id="btnPrint">Print claim pack</button>
+    </div>
+    <div id="claimMsg"></div>
+  </div>
+
+  <div class="card cover printonly">
+    <h1 id="pTitle">Progress Claim</h1>
+    <div id="pMeta"></div>
+  </div>
+
+  <div class="card">
+    <h2>Summary (ex GST)</h2>
+    <div class="sum" id="summary"></div>
+  </div>
+
+  <div class="card">
+    <h2>Schedule of works</h2>
+    <table id="tbl">
+      <thead><tr>
+        <th class="l">Code</th><th class="l">Description</th><th>Unit</th><th>Contract qty</th><th>Rate</th>
+        <th>Claimed to date</th><th class="noprint">Site says (cum.)</th><th>This claim</th><th>Cum. after</th><th>% done</th><th>This claim $</th><th>Cum. $</th>
+      </tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <div class="card pagebreak" id="progCard">
+    <h2>Site progress by area (from crew entries)</h2>
+    <table id="progTbl"><thead><tr><th class="l">Area</th><th>m²</th><th>%</th><th>140</th><th>200</th><th>300</th><th>100L</th><th>200L</th><th>400L</th><th>2000L</th><th>Soil m³</th><th>Mulch m³</th><th>Hours</th><th class="l">Last entry</th></tr></thead><tbody></tbody></table>
+  </div>
+
+  <div class="card pagebreak" id="photoCard"><h2>Site photos this period</h2><div class="photos" id="photos"></div></div>
+</section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+const CFG_KEY='mjgg:cfg'; let cfg=null; try{cfg=JSON.parse(localStorage.getItem(CFG_KEY)||'null')}catch(e){}
+if(!cfg||!cfg.url||!cfg.key){ const url=prompt('Supabase Project URL:','https://xlmfkmswvwwddtkiuccz.supabase.co'); const key=url?prompt('anon public key:'):null;
+  if(url&&key){cfg={url:url.trim(),key:key.trim()};localStorage.setItem(CFG_KEY,JSON.stringify(cfg));} else { document.body.innerHTML='<main><div class="card">Open the MJGG platform (index.html) on this device first and connect it.</div></main>'; throw new Error('no cfg'); } }
+const sb=supabase.createClient(cfg.url,cfg.key); const $=id=>document.getElementById(id);
+const fmt=n=>(+n||0).toLocaleString('en-AU',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fq=n=>{n=+n||0; return Number.isInteger(n)?n.toLocaleString('en-AU'):n.toLocaleString('en-AU',{maximumFractionDigits:2})};
+let user=null, prof=null, jobs=[], job=null, scope=[], claims=[], prevCum={}, prevCert=0, cur=null, lines={}, sug={}, prog=[], entries=[];
+const sizes=['140','200','300','100l','200l','400l','2000l'];
+function msg(el,t,k){$(el).innerHTML=t?`<div class="msg ${k||'info'}">${t}</div>`:''}
+function show(v){['vLogin','vClaim'].forEach(x=>$(x).classList.toggle('hidden',x!==v)); $('job').classList.toggle('hidden',v==='vLogin'); $('btnOut').classList.toggle('hidden',v==='vLogin')}
+
+$('btnLogin').onclick=async()=>{ msg('loginMsg','Signing in…'); const {error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('pw').value}); if(error) msg('loginMsg',error.message,'err'); };
+$('btnOut').onclick=async()=>{await sb.auth.signOut();location.reload()};
+sb.auth.onAuthStateChange((_e,s)=>{user=s?.user||null; if(user) start(); else show('vLogin')});
+(async()=>{const {data:{session}}=await sb.auth.getSession(); user=session?.user||null; if(user) start(); else show('vLogin')})();
+
+async function start(){
+  const {data:p}=await sb.from('profiles').select('full_name,org_id,role').eq('id',user.id).maybeSingle(); if(!p){await sb.auth.signOut();msg('loginMsg','Not on the crew list.','err');show('vLogin');return} prof=p;
+  const {data:j}=await sb.from('jobs').select('*').order('name'); jobs=j||[];
+  $('job').innerHTML=jobs.map(x=>`<option value="${x.id}">${x.name}</option>`).join('');
+  const last=localStorage.getItem('mjgg_job'); if(last&&jobs.find(x=>x.id===last)) $('job').value=last;
+  $('job').onchange=()=>{localStorage.setItem('mjgg_job',$('job').value); loadJob()};
+  show('vClaim'); await loadJob();
+}
+
+async function loadJob(){
+  job=jobs.find(x=>x.id===$('job').value); cur=null; lines={}; sug={};
+  const [{data:s},{data:c}]=await Promise.all([
+    sb.from('scope_items').select('*').eq('job_id',job.id).order('sort'),
+    sb.from('claims').select('*').eq('job_id',job.id).order('no')]);
+  scope=s||[]; claims=c||[];
+  $('claimSel').innerHTML='<option value="new">+ New claim</option>'+claims.map(x=>`<option value="${x.id}">${x.no} · ${x.status}</option>`).join('');
+  $('claimSel').onchange=()=>openClaim($('claimSel').value);
+  const draft=claims.find(x=>x.status==='Draft'); $('claimSel').value=draft?draft.id:'new'; await openClaim($('claimSel').value);
+}
+
+async function openClaim(id){
+  // cumulative claimed in all OTHER claims (prior, non-draft or earlier)
+  cur=id==='new'?null:claims.find(x=>x.id===id); lines={};
+  const others=claims.filter(x=>!cur||x.id!==cur.id).filter(x=>x.status!=='Draft'||!cur);
+  prevCum={}; prevCert=0; scope.forEach(s=>prevCum[s.id]=+s.opening_qty||0);
+  const otherIds=others.filter(x=>x.status!=='Draft').map(x=>x.id);
+  if(otherIds.length){ const {data:l}=await sb.from('claim_lines').select('scope_item_id,qty,claim_id').in('claim_id',otherIds); (l||[]).forEach(r=>prevCum[r.scope_item_id]=(prevCum[r.scope_item_id]||0)+(+r.qty||0)); }
+  prevCert=others.filter(x=>x.status!=='Draft').reduce((a,x)=>a+(+x.certified||0),0);
+  if(cur){ const {data:l}=await sb.from('claim_lines').select('scope_item_id,qty').eq('claim_id',cur.id); (l||[]).forEach(r=>lines[r.scope_item_id]=+r.qty||0);
+    $('cNo').value=cur.no; $('cFrom').value=cur.period_from||''; $('cTo').value=cur.period_to||''; $('cRet').value=cur.retention_pct??job.retention_pct??5; }
+  else { const n=claims.length+1; $('cNo').value='PC-'+String(n).padStart(2,'0');
+    const lastTo=claims.length?claims[claims.length-1].period_to:null; const from=lastTo?addDays(lastTo,1):today(); $('cFrom').value=from;
+    const d=new Date(from); const to=new Date(d.getFullYear(),d.getMonth()+ (d.getDate()>(job.claim_day||25)?1:0),job.claim_day||25); $('cTo').value=iso(to); $('cRet').value=job.retention_pct??5; }
+  $('cAsOf').value=$('cTo').value||today();
+  await loadProgress(); render();
+}
+const today=()=>iso(new Date()); const iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10); const addDays=(s,n)=>{const d=new Date(s);d.setDate(d.getDate()+n);return iso(d)};
+
+// ---------- site progress → suggested cumulative qty per scope line
+async function loadProgress(){
+  const asOf=$('cAsOf').value||today();
+  const [{data:areas},{data:ents}]=await Promise.all([
+    sb.from('areas').select('*').eq('job_id',job.id).order('sort'),
+    sb.from('area_entries').select('*').eq('job_id',job.id).lte('entry_date',asOf).order('entry_date')]);
+  entries=ents||[]; prog=(areas||[]).map(a=>{const e=entries.filter(x=>x.area_id===a.id); const o={...a,hours:0,last:null,pct:null};
+    sizes.forEach(k=>o['done_'+k]=e.reduce((s,x)=>s+(+x['p_'+k]||0),0)); o.done_soil=e.reduce((s,x)=>s+(+x.soil_m3||0),0); o.done_mulch=e.reduce((s,x)=>s+(+x.mulch_m3||0),0);
+    o.hours=e.reduce((s,x)=>s+(+x.hours||0),0); e.forEach(x=>{if(x.pct_complete!=null)o.pct=+x.pct_complete; o.last=x.entry_date}); return o;});
+  sug={};
+  scope.forEach(s=>{ const d=(s.description||'').toLowerCase(); const pref=(s.code||'').split('-')[0];
+    const as=prog.filter(a=>(a.claim_line||'')===pref); if(!as.length) return;
+    const isTurf=/turf/.test(d); const pick=as.filter(a=>isTurf?/turf/i.test(a.name||''):!/turf/i.test(a.name||''));
+    const ratioSoil=a=>a.to_soil_m3>0?Math.min(1,a.done_soil/a.to_soil_m3):(a.pct!=null?a.pct/100:0);
+    const ratioMulch=a=>a.to_mulch_m3>0?Math.min(1,a.done_mulch/a.to_mulch_m3):(a.pct!=null?a.pct/100:0);
+    const ratioPct=a=>a.pct!=null?a.pct/100:Math.max(ratioSoil(a),ratioMulch(a));
+    const trees=a=>a.done_100l+a.done_200l+a.done_400l+a.done_2000l;
+    let v=null;
+    if(/2000\s*l/.test(d)) v=sum(pick,a=>a.done_2000l); else if(/400\s*l/.test(d)) v=sum(pick,a=>a.done_400l); else if(/200\s*l/.test(d)) v=sum(pick,a=>a.done_200l); else if(/100\s*l/.test(d)) v=sum(pick,a=>a.done_100l);
+    else if(/140\s*mm/.test(d)) v=sum(pick,a=>a.done_140); else if(/200\s*mm/.test(d)) v=sum(pick,a=>a.done_200); else if(/300\s*mm/.test(d)) v=sum(pick,a=>a.done_300);
+    else if(/stake/.test(d)) v=sum(pick,a=>trees(a)*2); else if(/tree pit|arborist|certification/.test(d)) v=sum(pick,a=>trees(a));
+    else if(/mulch/.test(d)) v=sum(pick,a=>a.area_m2*ratioMulch(a)); else if(/soil|underlay/.test(d)) v=sum(pick,a=>a.area_m2*ratioSoil(a));
+    else if(/shaping|cultivation|gyms|gyps|excavation|turf/.test(d)) v=sum(pick,a=>a.area_m2*ratioPct(a));
+    if(v!=null) sug[s.id]=Math.round(v*100)/100; });
+}
+const sum=(arr,f)=>arr.reduce((s,a)=>s+(f(a)||0),0);
+
+// ---------- render
+function render(){
+  const tb=$('tbl').querySelector('tbody'); let html='', lastGroup=null, tThis=0,tCum=0,tContract=0;
+  scope.forEach(s=>{ const g=(s.code||'').split('-')[0]; if(g!==lastGroup){html+=`<tr class="group"><td colspan="12">${g} ${s.kind&&s.kind!=='contract'?'· '+s.kind:''}</td></tr>`;lastGroup=g;}
+    const prev=prevCum[s.id]||0, q=lines[s.id]||0, cum=prev+q, amt=q*(+s.rate||0), camt=cum*(+s.rate||0), pct=s.qty?Math.round(cum/s.qty*100):0, over=cum>(+s.qty||0)+1e-9;
+    tThis+=amt; tCum+=camt; tContract+=(+s.qty||0)*(+s.rate||0);
+    const sg=sug[s.id]; const sgHtml=sg!=null?`<span class="sug" title="Use site figure" data-id="${s.id}">${fq(sg)}</span>`:'<span class="mut">manual</span>';
+    html+=`<tr><td class="l"><b>${s.code||''}</b></td><td class="l desc">${s.description||''}</td><td>${s.unit||''}</td><td>${fq(s.qty)}</td><td>${fmt(s.rate)}</td><td>${fq(prev)}</td><td class="noprint">${sgHtml}</td><td><input class="q ${over?'over':''}" data-id="${s.id}" value="${q||''}" placeholder="0"></td><td>${fq(cum)}</td><td class="${over?'sug':''}" style="${over?'color:#b91c1c':''}">${pct}%</td><td>${fmt(amt)}</td><td>${fmt(camt)}</td></tr>`;
+  });
+  tb.innerHTML=html;
+  tb.querySelectorAll('input.q').forEach(i=>i.onchange=()=>{lines[i.dataset.id]=+i.value||0; render()});
+  tb.querySelectorAll('.sug[data-id]').forEach(e=>e.onclick=()=>{const id=e.dataset.id; lines[id]=Math.max(0,Math.round(((sug[id]||0)-(prevCum[id]||0))*100)/100); render()});
+  const ret=+$('cRet').value||0, retention=tThis*ret/100, gst=tThis*0.1;
+  $('summary').innerHTML=[['Contract + variations',tContract],['Previously claimed',tCum-tThis],['This claim',tThis],['Cumulative',tCum],[`Retention ${ret}%`,-retention],['GST',gst],['Payable this claim (inc)',tThis-retention+gst],['Previously certified',prevCert]].map(([k,v])=>`<div><span class="mut">${k}</span><b>$${fmt(v)}</b></div>`).join('');
+  $('pTitle').textContent=`${job.name} — Progress Claim ${$('cNo').value}`;
+  $('pMeta').innerHTML=`<table><tr><td>Contractor</td><td><b>Match International Pty Ltd T/A MJ GreenGuard Landscaping</b> · QBCC 15471933</td></tr><tr><td>Period</td><td>${$('cFrom').value} to ${$('cTo').value}</td></tr><tr><td>Job ref</td><td>${job.ref||''} ${job.site_address||''}</td></tr><tr><td>Prepared</td><td>${today()} by ${prof.full_name||user.email}</td></tr></table>`;
+  // progress table
+  $('progTbl').querySelector('tbody').innerHTML=prog.map(a=>`<tr><td class="l"><b>${a.code}</b> ${a.name||''}</td><td>${fq(a.area_m2)}</td><td>${a.pct!=null?a.pct+'%':''}</td>${sizes.map(k=>`<td>${a['done_'+k]||''}<span class="mut">/${a['to_'+k]||0}</span></td>`).join('')}<td>${fq(a.done_soil)}<span class="mut">/${a.to_soil_m3||0}</span></td><td>${fq(a.done_mulch)}<span class="mut">/${a.to_mulch_m3||0}</span></td><td>${fq(a.hours)}</td><td class="l">${a.last||''}</td></tr>`).join('')||'<tr><td colspan="14" class="l mut">No areas / entries yet.</td></tr>';
+  loadPhotos();
+}
+async function loadPhotos(){
+  const from=$('cFrom').value, to=$('cAsOf').value; const ph=[]; entries.filter(e=>e.entry_date>=from&&e.entry_date<=to).forEach(e=>(e.photos||[]).forEach(p=>ph.push({path:p.path,date:e.entry_date,area:(prog.find(a=>a.id===e.area_id)||{}).code})));
+  if(!ph.length){$('photos').innerHTML='<span class="mut">No photos in this period.</span>';return}
+  const {data}=await sb.storage.from('site-photos').createSignedUrls(ph.map(p=>p.path),3600);
+  $('photos').innerHTML=(data||[]).map((d,i)=>d.signedUrl?`<figure style="display:inline-block;margin:0;text-align:center;font-size:10px"><img src="${d.signedUrl}"><br>${ph[i].area} · ${ph[i].date}</figure>`:'').join('');
+}
+
+$('btnSuggest').onclick=async()=>{ await loadProgress(); scope.forEach(s=>{ if(sug[s.id]!=null) lines[s.id]=Math.max(0,Math.round((sug[s.id]-(prevCum[s.id]||0))*100)/100); }); render(); msg('claimMsg','Filled from site entries up to '+$('cAsOf').value+'. Lines marked "manual" (prelims, establishment, maintenance, provisional sums) still need your number.','info'); };
+$('btnZero').onclick=()=>{lines={};render()};
+$('cAsOf').onchange=async()=>{await loadProgress();render()}; $('cRet').onchange=render; $('cFrom').onchange=render; $('cTo').onchange=render; $('cNo').onchange=render;
+$('btnPrint').onclick=()=>window.print();
+
+$('btnSave').onclick=async()=>{
+  const b=$('btnSave'); b.disabled=true; msg('claimMsg','Saving…');
+  try{
+    const tThis=scope.reduce((a,s)=>a+(lines[s.id]||0)*(+s.rate||0),0); const ret=+$('cRet').value||0;
+    const row={org_id:prof.org_id,job_id:job.id,no:$('cNo').value,period_from:$('cFrom').value,period_to:$('cTo').value,status:'Draft',retention:Math.round(tThis*ret)/100,note:`Draft ${today()} · claim ex GST $${fmt(tThis)} · built from site entries to ${$('cAsOf').value}`};
+    let cid;
+    if(cur){ const {error}=await sb.from('claims').update(row).eq('id',cur.id); if(error) throw error; cid=cur.id; const {error:e2}=await sb.from('claim_lines').delete().eq('claim_id',cid); if(e2) throw e2; }
+    else { const {data,error}=await sb.from('claims').insert(row).select('id').single(); if(error) throw error; cid=data.id; }
+    const ins=scope.filter(s=>(lines[s.id]||0)!==0).map(s=>({claim_id:cid,scope_item_id:s.id,qty:lines[s.id]}));
+    if(ins.length){ const {error}=await sb.from('claim_lines').insert(ins); if(error) throw error; }
+    msg('claimMsg',`Saved ${$('cNo').value} as Draft — $${fmt(tThis)} ex GST, ${ins.length} lines. Change status to Submitted / Certified in the platform once sent.`,'ok');
+    const {data:c}=await sb.from('claims').select('*').eq('job_id',job.id).order('no'); claims=c||[]; $('claimSel').innerHTML='<option value="new">+ New claim</option>'+claims.map(x=>`<option value="${x.id}">${x.no} · ${x.status}</option>`).join(''); $('claimSel').value=cid; cur=claims.find(x=>x.id===cid);
+  }catch(e){ msg('claimMsg','Not saved: '+(e.message||JSON.stringify(e)),'err'); }
+  b.disabled=false;
+};
+</script>
+<script>if("serviceWorker" in navigator&&location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
+</body>
+</html>
