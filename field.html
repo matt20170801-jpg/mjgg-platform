@@ -5,7 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <meta name="theme-color" content="#1f4e3d">
 <title>MJGG Field</title>
-<link rel="manifest" href='data:application/json,{"name":"MJGG Field","short_name":"MJGG","display":"standalone","background_color":"%231f4e3d","theme_color":"%231f4e3d","start_url":"./field.html"}'>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="GreenGuard">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
 <style>
   :root{--g:#1f4e3d;--g2:#2e7d5b;--bg:#f4f6f3;--card:#fff;--ink:#1a1f1c;--mut:#6b746f;--line:#dde3df;--warn:#b45309;--ok:#15803d;--yellow:#fff2cc}
   *{box-sizing:border-box}
@@ -68,6 +74,7 @@
   <button class="btn" id="btnLogin">Sign in</button>
   <button class="btn secondary" id="btnMagic">Email me a sign-in link instead</button>
   <div id="loginMsg"></div>
+  <p class="help" id="installHint" style="font-size:13px;color:var(--mut);margin:12px 0 0">Use it as an app: iPhone — Share <b>⇧</b> → <b>Add to Home Screen</b>. Android — menu ⋮ → <b>Install app</b>. Then open it from the home screen (no Safari).</p>
   <p class="help" style="font-size:13px;color:var(--mut);margin:12px 0 0">No account yet? Open <a href="./index.html">the platform</a>, tap "Create account" and use the join code Matt gives you. Then come back here.</p>
 </section>
 
@@ -295,5 +302,6 @@ $('btnSaveDel').onclick=async ()=>{
 // boot
 (async()=>{ const {data:{session}}=await sb.auth.getSession(); user=session?.user||null; if(user) start(); else show('vLogin'); })();
 </script>
+<script>if("serviceWorker" in navigator&&location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
 </body>
 </html>
