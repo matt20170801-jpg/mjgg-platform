@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MJGG Job P&L</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="GreenGuard">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root{--g:#1f4e3d;--g2:#2e7d5b;--bg:#f4f6f3;--ink:#1a1f1c;--mut:#6b746f;--line:#dde3df;--yellow:#fff2cc;--red:#b91c1c;--amber:#b45309;--ok:#15803d}
+  *{box-sizing:border-box} body{margin:0;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:var(--g);color:#fff;padding:10px 18px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:5} header h1{font-size:16px;margin:0;flex:1;font-weight:600} header button,header select{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:8px;padding:7px 10px;font:inherit;cursor:pointer;max-width:420px} header select option{color:#000}
+  main{padding:14px 18px;max-width:1150px;margin:0 auto}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+  h2{font-size:13px;margin:0 0 10px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+  label{display:block;font-size:12px;color:var(--mut);margin:0 0 3px} input,select{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:#fff} input.y{background:var(--yellow)}
+  .row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end} .btn{padding:8px 13px;border:0;border-radius:9px;background:var(--g2);color:#fff;font-weight:600;cursor:pointer} .btn.secondary{background:#fff;color:var(--g);border:1.5px solid var(--g)}
+  .mut{color:var(--mut)} .hidden{display:none} .neg{color:var(--red)} .ok{color:var(--ok)} .amb{color:var(--amber)}
+  .kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px} .kpi div{background:#f8faf8;border:1px solid var(--line);border-radius:10px;padding:10px} .kpi b{display:block;font-size:19px;margin-top:2px} .kpi small{color:var(--mut)} .kpi .sub{font-size:11px;color:var(--mut);display:block;margin-top:2px}
+  table{width:100%;border-collapse:collapse;font-size:13px} th,td{padding:5px 7px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top} th{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.03em} td.l,th.l{text-align:left} tr.tot td{font-weight:700;border-top:2px solid var(--line)}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:12px} @media(max-width:800px){.two{grid-template-columns:1fr}}
+  .bar{height:10px;background:#e6ebe8;border-radius:5px;overflow:hidden;position:relative} .bar i{position:absolute;left:0;top:0;height:100%;display:block} .bar .earn{background:var(--g2)} .bar .spent{background:rgba(185,28,28,.55)}
+  .leg{font-size:11px;color:var(--mut);display:flex;gap:14px;margin-top:4px} .leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:middle}
+  .chart{width:100%;height:170px} @media print{header,.noprint{display:none!important} body{background:#fff;font-size:12px} .card{border:0;break-inside:avoid} main{padding:0;max-width:none}}
+</style>
+</head>
+<body>
+<header><h1>Job P&amp;L</h1><select id="job" class="hidden"></select><button id="btnOut" class="hidden">Sign out</button></header>
+<main>
+<section id="vLogin" class="card" style="max-width:420px;margin:40px auto"><h2>Sign in</h2><label>Email</label><input id="email" type="email" style="width:100%"><label style="margin-top:8px">Password</label><input id="pw" type="password" style="width:100%"><button class="btn" id="btnLogin" style="margin-top:12px;width:100%">Sign in</button><div id="loginMsg"></div></section>
+<section id="vP" class="hidden">
+  <div class="card noprint"><div class="row">
+    <div><label>Wages on-cost % (super, WorkCover, leave)</label><input id="oncost" class="y" type="number" step="1" value="25" style="width:90px"></div>
+    <div><label>Allocate company overheads to this job %</label><input id="ohpct" class="y" type="number" step="1" value="0" style="width:90px"></div>
+    <div><label>Costs as at</label><input id="asof" type="date"></div>
+    <button class="btn" id="btnGo">Recalculate</button><button class="btn secondary" id="btnPrint">Print</button><span id="msg" class="mut"></span>
+  </div><p class="mut" style="margin:8px 0 0;font-size:12px">Everything ex GST. Earned = claim lines × contract rate for claims that are not Draft. Costs = platform costs (Paid + Payable + To Confirm) dated up to "as at". Wages = timesheet hours × crew rate (+ on-cost). Overheads = costs on the Admin &amp; Overheads job since this job started, × the % you choose. Projection assumes the rest of the job costs the same per $ earned as so far.</p></div>
+  <div class="card"><h2 id="title">Job</h2><div class="kpi" id="k"></div>
+    <div style="margin-top:12px"><div class="bar" id="bar"></div><div class="leg"><span><i style="background:var(--g2)"></i>Earned % of contract</span><span><i style="background:rgba(185,28,28,.55)"></i>Spent % of contract</span></div></div>
+  </div>
+  <div class="two">
+    <div class="card"><h2>Revenue</h2><table id="rev"></table></div>
+    <div class="card"><h2>Costs by category</h2><table id="cat"></table></div>
+  </div>
+  <div class="card"><h2>Month by month</h2><svg class="chart" id="svg" viewBox="0 0 1000 170" preserveAspectRatio="none"></svg><table id="mon"></table></div>
+  <div class="two">
+    <div class="card"><h2>Top suppliers on this job</h2><table id="sup"></table></div>
+    <div class="card"><h2>Wages by crew</h2><table id="crew"></table></div>
+  </div>
+  <div class="card"><h2>Variations</h2><table id="var"></table></div>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+const CFG_KEY='mjgg:cfg'; let cfg=null; try{cfg=JSON.parse(localStorage.getItem(CFG_KEY)||'null')}catch(e){}
+if(!cfg||!cfg.url||!cfg.key){ const url=prompt('Supabase Project URL:','https://xlmfkmswvwwddtkiuccz.supabase.co'); const key=url?prompt('anon public key:'):null; if(url&&key){cfg={url:url.trim(),key:key.trim()};localStorage.setItem(CFG_KEY,JSON.stringify(cfg));} else { document.body.innerHTML='<main><div class="card">Open the MJGG platform (index.html) on this device first and connect it.</div></main>'; throw new Error('no cfg'); } }
+const sb=supabase.createClient(cfg.url,cfg.key); const $=id=>document.getElementById(id); const esc=s=>String(s??'').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const fmt=n=>'$'+Math.round(+n||0).toLocaleString('en-AU'); const pct=(a,b)=>b?Math.round(a/b*1000)/10:0; const iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);
+let user=null,booted=false,prof=null,jobs=[],crew=[];
+function show(v){['vLogin','vP'].forEach(x=>$(x).classList.toggle('hidden',x!==v)); $('job').classList.toggle('hidden',v==='vLogin'); $('btnOut').classList.toggle('hidden',v==='vLogin')}
+$('btnLogin').onclick=async()=>{const {error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('pw').value}); if(error) $('loginMsg').textContent=error.message};
+$('btnOut').onclick=async()=>{await sb.auth.signOut();location.reload()}; $('btnPrint').onclick=()=>window.print();
+sb.auth.onAuthStateChange((_e,s)=>{user=s?.user||null; if(user) start(); else show('vLogin')});
+async function start(){ if(booted) return; booted=true; const {data:p}=await sb.from('profiles').select('org_id,full_name,role').eq('id',user.id).maybeSingle(); if(!p){await sb.auth.signOut();show('vLogin');return} prof=p;
+  if(!['owner','admin'].includes(p.role)){ $('vP').innerHTML='<div class="card">Owner / admin only.</div>'; show('vP'); return; }
+  const [{data:j},{data:c}]=await Promise.all([sb.from('jobs').select('id,name,ref,status,created_at,retention_pct').order('name'), sb.from('crew').select('id,name,basis,rate,category')]); jobs=j||[]; crew=c||[];
+  $('job').innerHTML=jobs.filter(x=>!/admin|overhead/i.test(x.name)).map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('');
+  const last=localStorage.getItem('mjgg:jobpl:job'); if(last&&jobs.find(x=>x.id===last)) $('job').value=last; $('asof').value=iso(new Date());
+  const s=JSON.parse(localStorage.getItem('mjgg:jobpl:set')||'{}'); if(s.oncost!=null) $('oncost').value=s.oncost; if(s.ohpct!=null) $('ohpct').value=s.ohpct;
+  $('job').onchange=()=>{localStorage.setItem('mjgg:jobpl:job',$('job').value); load()}; $('btnGo').onclick=load; show('vP'); load(); }
+async function load(){ $('msg').textContent='Loading…'; const jid=$('job').value; const job=jobs.find(x=>x.id===jid); const asof=$('asof').value; const onc=+$('oncost').value||0, ohp=+$('ohpct').value||0; localStorage.setItem('mjgg:jobpl:set',JSON.stringify({oncost:onc,ohpct:ohp}));
+  const oh=jobs.find(x=>/admin|overhead/i.test(x.name)); const since=(job.created_at||'2026-01-01').slice(0,10);
+  const [si,cl,cli,co,ts,ohc]=await Promise.all([
+    sb.from('scope_items').select('id,code,label,kind,variation_no,variation_status,qty,rate,unit').eq('job_id',jid).order('sort'),
+    sb.from('claims').select('id,no,status,period_from,period_to,certified,received,retention,due_date').eq('job_id',jid).order('no'),
+    sb.from('claim_lines').select('claim_id,scope_item_id,qty'),
+    sb.from('costs').select('cost_date,category,supplier,amount,status,invoice_ref').eq('job_id',jid).lte('cost_date',asof).order('cost_date'),
+    sb.from('timesheets').select('crew_id,week_start,d0,d1,d2,d3,d4,d5,d6,override_amount').eq('job_id',jid).lte('week_start',asof),
+    oh&&ohp? sb.from('costs').select('cost_date,amount').eq('job_id',oh.id).gte('cost_date',since).lte('cost_date',asof) : Promise.resolve({data:[]})
+  ]);
+  const S=si.data||[], C=cl.data||[], CL=(cli.data||[]).filter(l=>C.find(c=>c.id===l.claim_id)), CO=co.data||[], TS=ts.data||[], OH=ohc.data||[];
+  const rateOf={}; S.forEach(s=>rateOf[s.id]=+s.rate||0);
+  const isVar=s=>s.kind==='Variation'; const contractBase=S.filter(s=>!isVar(s)).reduce((a,s)=>a+(+s.qty||0)*(+s.rate||0),0);
+  const varApproved=S.filter(s=>isVar(s)&&/approved/i.test(s.variation_status||'')).reduce((a,s)=>a+(+s.qty||0)*(+s.rate||0),0);
+  const varPending=S.filter(s=>isVar(s)&&!/approved/i.test(s.variation_status||'')).reduce((a,s)=>a+(+s.qty||0)*(+s.rate||0),0);
+  const contract=contractBase+varApproved;
+  const claimVal={}; CL.forEach(l=>{ claimVal[l.claim_id]=(claimVal[l.claim_id]||0)+(+l.qty||0)*(rateOf[l.scope_item_id]||0); });
+  const live=C.filter(c=>c.status!=='Draft'); const earned=live.reduce((a,c)=>a+(claimVal[c.id]||0),0); const certified=live.reduce((a,c)=>a+(+c.certified||0),0); const received=live.reduce((a,c)=>a+(+c.received||0),0); const retHeld=live.reduce((a,c)=>a+(+c.retention||0),0);
+  const owed=live.filter(c=>c.status!=='Paid').reduce((a,c)=>a+Math.max(0,(+c.certified||0)-(+c.retention||0)-(+c.received||0)),0);
+  const cats={}; const sups={}; let costPaid=0,costUnpaid=0; CO.forEach(c=>{ const a=+c.amount||0; cats[c.category||'Other']=(cats[c.category||'Other']||0)+a; sups[c.supplier||'?']=(sups[c.supplier||'?']||0)+a; if(c.status==='Paid') costPaid+=a; else costUnpaid+=a; }); const costs=costPaid+costUnpaid;
+  const wageBy={}; let wages=0; TS.forEach(t=>{ const cr=crew.find(x=>x.id===t.crew_id)||{name:'?',basis:'Hourly',rate:0}; const hrs=[t.d0,t.d1,t.d2,t.d3,t.d4,t.d5,t.d6].reduce((a,b)=>a+(+b||0),0); const days=[t.d0,t.d1,t.d2,t.d3,t.d4,t.d5,t.d6].filter(x=>+x>0).length; const amt=t.override_amount!=null?+t.override_amount:(cr.basis==='Daily'?days*(+cr.rate||0):hrs*(+cr.rate||0)); wages+=amt; const w=wageBy[cr.name]||(wageBy[cr.name]={hrs:0,days:0,amt:0,rate:cr.rate,basis:cr.basis}); w.hrs+=hrs; w.days+=days; w.amt+=amt; });
+  const wagesOn=wages*(1+onc/100); const ohAlloc=OH.reduce((a,c)=>a+(+c.amount||0),0)*ohp/100; const spent=costs+wagesOn+ohAlloc;
+  const gp=earned-spent, gm=pct(gp,earned), done=pct(earned,contract), spentPct=pct(spent,contract);
+  const proj=done>=10?spent/(done/100):null; const projMargin=proj!=null?contract-proj:null; const toComplete=proj!=null?proj-spent:null;
+  $('title').textContent=`${job.name} · ${job.ref||''} · as at ${asof}`;
+  $('k').innerHTML=[
+    ['Contract (incl. approved VOs)',fmt(contract),`base ${fmt(contractBase)} + VO ${fmt(varApproved)}${varPending?` · pending VO ${fmt(varPending)}`:''}`],
+    ['Earned to date',fmt(earned),`${done}% of contract · certified ${fmt(certified)}`],
+    ['Spent to date',fmt(spent),`costs ${fmt(costs)} · wages ${fmt(wagesOn)}${ohAlloc?` · OH ${fmt(ohAlloc)}`:''}`],
+    ['Gross profit to date',fmt(gp),`${gm}% margin`,gm<15?'neg':'ok'],
+    ['Projected final cost',proj!=null?fmt(proj):'—',proj!=null?`to complete ≈ ${fmt(toComplete)}`:'need ≥10% earned'],
+    ['Projected margin',projMargin!=null?fmt(projMargin):'—',projMargin!=null?`${pct(projMargin,contract)}% of contract`:'' ,projMargin!=null&&pct(projMargin,contract)<15?'neg':''],
+    ['Cash position',fmt(received-costPaid-wagesOn),`received ${fmt(received)} − paid ${fmt(costPaid+wagesOn)}`],
+    ['Owed to us',fmt(owed),`retention held ${fmt(retHeld)} · unpaid suppliers ${fmt(costUnpaid)}`]
+  ].map(([a,b,c,cls])=>`<div><small>${a}</small><b class="${cls||''}">${b}</b><span class="sub">${c}</span></div>`).join('');
+  $('bar').innerHTML=`<i class="spent" style="width:${Math.min(100,spentPct)}%"></i><i class="earn" style="width:${Math.min(100,done)}%;height:50%"></i>`;
+  $('rev').innerHTML=`<thead><tr><th class="l">Claim</th><th>Period</th><th>Status</th><th>Lines value</th><th>Certified</th><th>Retention</th><th>Received</th><th>Owing</th></tr></thead><tbody>${C.map(c=>{const ow=c.status==='Paid'?0:Math.max(0,(+c.certified||0)-(+c.retention||0)-(+c.received||0)); const late=ow>0&&c.due_date&&c.due_date<asof; return `<tr><td class="l">${esc(c.no)}</td><td>${c.period_from||''} → ${c.period_to||''}</td><td class="${c.status==='Draft'?'mut':''}">${esc(c.status)}</td><td>${fmt(claimVal[c.id]||0)}</td><td>${fmt(c.certified)}</td><td>${fmt(c.retention)}</td><td>${fmt(c.received)}</td><td class="${late?'neg':''}">${ow?fmt(ow):''}${late?' overdue':''}</td></tr>`}).join('')}<tr class="tot"><td class="l">Total (excl. Draft)</td><td></td><td></td><td>${fmt(earned)}</td><td>${fmt(certified)}</td><td>${fmt(retHeld)}</td><td>${fmt(received)}</td><td>${fmt(owed)}</td></tr></tbody>`;
+  const catRows=Object.entries(cats).sort((a,b)=>b[1]-a[1]); $('cat').innerHTML=`<thead><tr><th class="l">Category</th><th>Amount</th><th>% of spend</th><th>% of contract</th></tr></thead><tbody>${catRows.map(([k,v])=>`<tr><td class="l">${esc(k)}</td><td>${fmt(v)}</td><td>${pct(v,spent)}%</td><td>${pct(v,contract)}%</td></tr>`).join('')}<tr><td class="l">Wages (timesheets)</td><td>${fmt(wages)}</td><td>${pct(wages,spent)}%</td><td>${pct(wages,contract)}%</td></tr><tr><td class="l">Wages on-cost ${onc}%</td><td>${fmt(wagesOn-wages)}</td><td>${pct(wagesOn-wages,spent)}%</td><td>${pct(wagesOn-wages,contract)}%</td></tr>${ohAlloc?`<tr><td class="l">Overheads allocated ${ohp}%</td><td>${fmt(ohAlloc)}</td><td>${pct(ohAlloc,spent)}%</td><td>${pct(ohAlloc,contract)}%</td></tr>`:''}<tr class="tot"><td class="l">Total spent</td><td>${fmt(spent)}</td><td>100%</td><td>${spentPct}%</td></tr></tbody>`;
+  // months
+  const M={}; const mk=s=>(s||'').slice(0,7); const add=(m,k,v)=>{ if(!m) return; (M[m]||(M[m]={earned:0,costs:0,wages:0}))[k]+=v; };
+  live.forEach(c=>add(mk(c.period_to),'earned',claimVal[c.id]||0)); CO.forEach(c=>add(mk(c.cost_date),'costs',+c.amount||0)); TS.forEach(t=>{ const cr=crew.find(x=>x.id===t.crew_id)||{basis:'Hourly',rate:0}; const hrs=[t.d0,t.d1,t.d2,t.d3,t.d4,t.d5,t.d6].reduce((a,b)=>a+(+b||0),0); const days=[t.d0,t.d1,t.d2,t.d3,t.d4,t.d5,t.d6].filter(x=>+x>0).length; const amt=(t.override_amount!=null?+t.override_amount:(cr.basis==='Daily'?days*(+cr.rate||0):hrs*(+cr.rate||0)))*(1+onc/100); add(mk(t.week_start),'wages',amt); });
+  const months=Object.keys(M).sort(); let cum=0; const rows=months.map(m=>{ const x=M[m]; const sp=x.costs+x.wages; const gpm=x.earned-sp; cum+=gpm; return {m,...x,sp,gpm,cum}; });
+  $('mon').innerHTML=`<thead><tr><th class="l">Month</th><th>Earned</th><th>Costs</th><th>Wages</th><th>Spent</th><th>GP month</th><th>GP cumulative</th></tr></thead><tbody>${rows.map(r=>`<tr><td class="l">${r.m}</td><td>${fmt(r.earned)}</td><td>${fmt(r.costs)}</td><td>${fmt(r.wages)}</td><td>${fmt(r.sp)}</td><td class="${r.gpm<0?'neg':''}">${fmt(r.gpm)}</td><td class="${r.cum<0?'neg':''}">${fmt(r.cum)}</td></tr>`).join('')}</tbody>`;
+  const mx=Math.max(1,...rows.map(r=>Math.max(r.earned,r.sp))); const n=rows.length||1; const bw=1000/n; $('svg').innerHTML=rows.map((r,i)=>{ const x=i*bw; const he=r.earned/mx*140, hs=r.sp/mx*140; return `<rect x="${x+bw*0.1}" y="${150-he}" width="${bw*0.35}" height="${he}" fill="#2e7d5b"/><rect x="${x+bw*0.5}" y="${150-hs}" width="${bw*0.35}" height="${hs}" fill="rgba(185,28,28,.55)"/><text x="${x+bw/2}" y="165" font-size="11" text-anchor="middle" fill="#6b746f">${r.m.slice(2)}</text>`; }).join('');
+  const supRows=Object.entries(sups).sort((a,b)=>b[1]-a[1]).slice(0,12); $('sup').innerHTML=`<thead><tr><th class="l">Supplier</th><th>Spend</th><th>% of costs</th></tr></thead><tbody>${supRows.map(([k,v])=>`<tr><td class="l">${esc(k)}</td><td>${fmt(v)}</td><td>${pct(v,costs)}%</td></tr>`).join('')}</tbody>`;
+  const crRows=Object.entries(wageBy).sort((a,b)=>b[1].amt-a[1].amt); $('crew').innerHTML=`<thead><tr><th class="l">Crew</th><th>Hours</th><th>Days</th><th>Rate</th><th>Wages</th><th>+ on-cost</th></tr></thead><tbody>${crRows.map(([k,w])=>`<tr><td class="l">${esc(k)}</td><td>${Math.round(w.hrs*10)/10}</td><td>${w.days}</td><td>${w.basis==='Daily'?fmt(w.rate)+'/day':'$'+w.rate+'/hr'}</td><td>${fmt(w.amt)}</td><td>${fmt(w.amt*(1+onc/100))}</td></tr>`).join('')}<tr class="tot"><td class="l">Total</td><td>${Math.round(crRows.reduce((a,[,w])=>a+w.hrs,0))}</td><td>${crRows.reduce((a,[,w])=>a+w.days,0)}</td><td></td><td>${fmt(wages)}</td><td>${fmt(wagesOn)}</td></tr></tbody>`;
+  const claimedQty={}; CL.forEach(l=>claimedQty[l.scope_item_id]=(claimedQty[l.scope_item_id]||0)+(+l.qty||0));
+  const V=S.filter(isVar); const byNo={}; V.forEach(s=>{ const k=s.variation_no||s.code||'?'; const v=byNo[k]||(byNo[k]={no:k,status:s.variation_status||'',label:s.label,value:0,claimed:0}); v.value+=(+s.qty||0)*(+s.rate||0); v.claimed+=(claimedQty[s.id]||0)*(+s.rate||0); });
+  const vr=Object.values(byNo).sort((a,b)=>String(a.no).localeCompare(String(b.no),undefined,{numeric:true}));
+  $('var').innerHTML=vr.length?`<thead><tr><th class="l">VO</th><th class="l">Description</th><th>Status</th><th>Value</th><th>Claimed</th><th>Left</th></tr></thead><tbody>${vr.map(v=>`<tr><td class="l">${esc(v.no)}</td><td class="l">${esc(v.label)}</td><td class="${/approved/i.test(v.status)?'ok':'amb'}">${esc(v.status||'—')}</td><td>${fmt(v.value)}</td><td>${fmt(v.claimed)}</td><td>${fmt(v.value-v.claimed)}</td></tr>`).join('')}<tr class="tot"><td class="l">${vr.length} VOs</td><td></td><td></td><td>${fmt(vr.reduce((a,v)=>a+v.value,0))}</td><td>${fmt(vr.reduce((a,v)=>a+v.claimed,0))}</td><td>${fmt(vr.reduce((a,v)=>a+v.value-v.claimed,0))}</td></tr></tbody>`:'<tr><td class="l mut">No variations on this job.</td></tr>';
+  $('msg').textContent=''; }
+</script>
+<script>if("serviceWorker" in navigator&&location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
+</body>
+</html>
