@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MJGG Supplier</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="GreenGuard">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root{--g:#1f4e3d;--g2:#2e7d5b;--bg:#f4f6f3;--ink:#1a1f1c;--mut:#6b746f;--line:#dde3df;--yellow:#fff2cc;--red:#b91c1c;--ok:#15803d;--amber:#b45309}
+  *{box-sizing:border-box} body{margin:0;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:var(--g);color:#fff;padding:10px 18px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:5} header h1{font-size:16px;margin:0;flex:1;font-weight:600} header button,header a,header select{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:8px;padding:7px 10px;font:inherit;cursor:pointer;text-decoration:none;max-width:45vw} header select option{color:#000}
+  main{padding:14px 18px;max-width:1100px;margin:0 auto}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;overflow-x:auto}
+  h2{font-size:13px;margin:0 0 10px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+  .btn{padding:8px 14px;border:0;border-radius:8px;background:var(--g2);color:#fff;font-weight:600;cursor:pointer;font:inherit} .btn.secondary{background:#fff;color:var(--g);border:1.5px solid var(--g)}
+  .mut{color:var(--mut)} .hidden{display:none} .neg{color:var(--red)} .ok{color:var(--ok)} .amb{color:var(--amber)}
+  .kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px} .kpi div{background:#f8faf8;border:1px solid var(--line);border-radius:10px;padding:10px} .kpi b{display:block;font-size:19px;margin-top:2px} .kpi small{color:var(--mut);display:block}
+  table{width:100%;border-collapse:collapse;font-size:13px} th,td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top} th{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.03em} td.r,th.r{text-align:right} tr.tot td{font-weight:700;border-top:2px solid var(--line)}
+  input{font:inherit;padding:7px 8px;border:1px solid var(--line);border-radius:8px}
+  .bar{height:8px;background:#eef3ef;border-radius:4px;overflow:hidden} .bar i{display:block;height:100%;background:var(--g2)}
+</style>
+</head>
+<body>
+<header><h1>Supplier</h1><select id="sup"></select><a href="./payables.html">Payables</a><a href="./hub.html">Hub</a><button id="btnOut" class="hidden">Sign out</button></header>
+<main>
+<section id="vLogin" class="card" style="max-width:420px;margin:40px auto"><h2>Sign in</h2><label>Email</label><input id="email" type="email" style="width:100%"><label style="margin-top:8px">Password</label><input id="pw" type="password" style="width:100%"><button class="btn" id="btnLogin" style="margin-top:12px;width:100%">Sign in</button><div id="loginMsg"></div></section>
+<section id="vS" class="hidden">
+  <div class="card"><div class="kpi" id="k"></div>
+    <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn secondary" id="btnRecon">Copy statement reconciliation</button><button class="btn secondary" id="btnPrint">Print</button><span class="mut" style="font-size:12px">Everything you have with one supplier on one page — handy when their statement arrives or you are on the phone to them. Amounts ex GST unless marked.</span></div></div>
+  <div class="card"><h2>Spend by month (last 12)</h2><div id="months"></div></div>
+  <div class="card"><h2>Invoices</h2><table id="t"></table></div>
+  <div class="card" id="poCard"><h2>Purchase orders</h2><table id="tPo"></table></div>
+  <div class="card" id="delCard"><h2>Delivery dockets</h2><table id="tDel"></table></div>
+  <div class="card" id="hireCard"><h2>Plant hire</h2><table id="tHire"></table></div>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+const CFG_KEY='mjgg:cfg'; let cfg=null; try{cfg=JSON.parse(localStorage.getItem(CFG_KEY)||'null')}catch(e){}
+if(!cfg||!cfg.url||!cfg.key){ const url=prompt('Supabase Project URL:','https://xlmfkmswvwwddtkiuccz.supabase.co'); const key=url?prompt('anon public key:'):null; if(url&&key){cfg={url:url.trim(),key:key.trim()};localStorage.setItem(CFG_KEY,JSON.stringify(cfg));} else { document.body.innerHTML='<main><div class="card">Open the MJGG platform (index.html) on this device first and connect it.</div></main>'; throw new Error('no cfg'); } }
+const sb=supabase.createClient(cfg.url,cfg.key); const $=id=>document.getElementById(id); const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10); const today=()=>iso(new Date()); const addDays=(s,n)=>{const d=new Date(s);d.setDate(d.getDate()+n);return iso(d)};
+const fmt=n=>'$'+(Math.round((+n||0)*100)/100).toLocaleString('en-AU',{minimumFractionDigits:2,maximumFractionDigits:2}); const fmtD=s=>s?new Date(String(s).slice(0,10)+'T00:00').toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'2-digit'}):'';
+let user=null,booted=false,prof=null,jobs=[],K=[],PO=[],DL=[],PH=[],cur='';
+function show(v){['vLogin','vS'].forEach(x=>$(x).classList.toggle('hidden',x!==v)); $('btnOut').classList.toggle('hidden',v==='vLogin'); $('sup').classList.toggle('hidden',v==='vLogin')}
+$('btnLogin').onclick=async()=>{const {error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('pw').value}); if(error) $('loginMsg').textContent=error.message};
+$('btnOut').onclick=async()=>{await sb.auth.signOut();location.reload()};
+sb.auth.onAuthStateChange((_e,s)=>{user=s?.user||null; if(user) start(); else show('vLogin')});
+async function start(){ if(booted) return; booted=true; const {data:p}=await sb.from('profiles').select('org_id,full_name,role').eq('id',user.id).maybeSingle(); if(!p){await sb.auth.signOut();show('vLogin');return} prof=p;
+  if(!['owner','admin'].includes(p.role)){ document.querySelector('main').innerHTML='<div class="card">Owner / admin only.</div>'; return; }
+  const r=await Promise.all([sb.from('jobs').select('id,name'),sb.from('costs').select('id,job_id,cost_date,supplier,invoice_ref,description,amount,status,paid,note,due_date,terms_days,category,receipt_path'),sb.from('purchase_orders').select('id,job_id,po_no,supplier,order_date,delivery_date,status,total,delivered_on'),sb.from('deliveries').select('id,job_id,supplier,delivery_date,docket_no,product,qty,unit,cost_id'),sb.from('plant_hire').select('id,job_id,supplier,item,on_hire,off_hire,rate,rate_basis,status')]);
+  [jobs,K,PO,DL,PH]=r.map(x=>x.data||[]);
+  const names=[...new Set([...K,...PO,...DL,...PH].map(x=>(x.supplier||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+  const spend={}; K.forEach(c=>spend[(c.supplier||'').trim()]=(spend[(c.supplier||'').trim()]||0)+(+c.amount||0));
+  $('sup').innerHTML=names.sort((a,b)=>(spend[b]||0)-(spend[a]||0)).map(n=>`<option value="${esc(n)}">${esc(n)} · ${fmt(spend[n]||0)}</option>`).join('');
+  const u=new URLSearchParams(location.search).get('s'); if(u&&names.includes(u)) $('sup').value=u; $('sup').onchange=render; $('btnRecon').onclick=recon; $('btnPrint').onclick=()=>window.print(); show('vS'); render(); }
+const jn=id=>jobs.find(j=>j.id===id)?.name?.split(' — ')[0]||''; const dueOf=r=>r.due_date||(r.terms_days?addDays(r.cost_date,r.terms_days):addDays(r.cost_date,30)); const disputed=r=>r.status==='Disputed'||/^DISPUTED/.test(r.note||'');
+const owing=r=>{ const o=(+r.amount||0)-(+r.paid||0); return (+r.amount||0)<0?Math.min(0,o):Math.max(0,o); };
+let V={};
+function render(){ cur=$('sup').value; const same=s=>(s||'').trim().toLowerCase()===cur.toLowerCase(); const t=today();
+  const inv=K.filter(c=>same(c.supplier)).sort((a,b)=>(b.cost_date||'').localeCompare(a.cost_date||'')); const pos=PO.filter(p=>same(p.supplier)); const dels=DL.filter(d=>same(d.supplier)); const hires=PH.filter(h=>same(h.supplier));
+  const fyStart=(()=>{ const d=new Date(t+'T00:00'); const y=d.getMonth()>=6?d.getFullYear():d.getFullYear()-1; return `${y}-07-01`; })();
+  const total=inv.reduce((a,c)=>a+(+c.amount||0),0), fy=inv.filter(c=>c.cost_date>=fyStart).reduce((a,c)=>a+(+c.amount||0),0); const unpaid=inv.filter(c=>c.status!=='Paid'&&!disputed(c)); const unpaidAmt=unpaid.reduce((a,c)=>a+owing(c),0); const od=unpaid.filter(c=>dueOf(c)<t); const odAmt=od.reduce((a,c)=>a+owing(c),0); const dis=inv.filter(disputed); const disAmt=dis.reduce((a,c)=>a+owing(c),0); const credits=inv.filter(c=>(+c.amount||0)<0);
+  const last=inv[0]; const avg=inv.length?total/inv.filter(c=>(+c.amount||0)>0).length:0;
+  V={inv,unpaid,od,dis,total,unpaidAmt,odAmt,disAmt};
+  $('k').innerHTML=[['Spend this FY',fmt(fy),`all time ${fmt(total)} · ${inv.length} invoice${inv.length===1?'':'s'}`],['Unpaid',fmt(unpaidAmt),`${unpaid.length} invoice${unpaid.length===1?'':'s'} · inc GST ${fmt(unpaidAmt*1.1)}`],['Overdue',fmt(odAmt),od.length?`${od.length} past due`:'nothing overdue',odAmt?'neg':'ok'],['Disputed / parked',fmt(disAmt),dis.length?dis.map(d=>d.invoice_ref).join(', '):'none',disAmt?'amb':''],['Credits on file',fmt(-credits.reduce((a,c)=>a+(+c.amount||0),0)),credits.length?credits.length+' credit note'+(credits.length===1?'':'s'):'none'],['Last invoice',last?fmtD(last.cost_date):'—',last?`${last.invoice_ref||''} ${fmt(last.amount)}`:''],['Average invoice',fmt(avg),'ex GST'],['Open POs',pos.filter(p=>['Ordered','Delivered'].includes(p.status)).length,fmt(pos.filter(p=>['Ordered','Delivered'].includes(p.status)).reduce((a,p)=>a+(+p.total||0),0))]].map(([a,b,c,cls])=>`<div><small>${a}</small><b class="${cls||''}">${b}</b><small>${c}</small></div>`).join('');
+  // months
+  const M={}; for(let i=11;i>=0;i--){ const d=new Date(t+'T00:00'); d.setDate(1); d.setMonth(d.getMonth()-i); M[iso(d).slice(0,7)]=0; } inv.forEach(c=>{ const k=(c.cost_date||'').slice(0,7); if(k in M) M[k]+=(+c.amount||0); }); const mx=Math.max(1,...Object.values(M));
+  $('months').innerHTML='<table><tbody>'+Object.entries(M).map(([k,v])=>`<tr><td style="width:70px">${new Date(k+'-01T00:00').toLocaleDateString('en-AU',{month:'short',year:'2-digit'})}</td><td><div class="bar"><i style="width:${Math.round(v/mx*100)}%"></i></div></td><td class="r" style="width:110px">${v?fmt(v):''}</td></tr>`).join('')+'</tbody></table>';
+  // invoices
+  $('t').innerHTML=`<thead><tr><th>Date</th><th>Invoice</th><th>Description</th><th>Job</th><th>Category</th><th class="r">Ex GST</th><th class="r">Paid</th><th>Status</th><th>Due</th></tr></thead><tbody>${inv.map(c=>{ const o=owing(c); const late=o>0&&!disputed(c)&&dueOf(c)<t; return `<tr><td>${fmtD(c.cost_date)}</td><td>${esc(c.invoice_ref||'—')}${c.receipt_path?' 📎':''}</td><td title="${esc(c.note||'')}">${esc(c.description||'')}${c.note?' <span class="mut">ⓘ</span>':''}</td><td class="mut">${esc(jn(c.job_id))}</td><td class="mut">${esc(c.category||'')}</td><td class="r">${fmt(c.amount)}</td><td class="r">${(+c.paid||0)?fmt(c.paid):''}</td><td class="${disputed(c)?'amb':late?'neg':c.status==='Paid'?'ok':''}">${disputed(c)?'Disputed':esc(c.status)}${late?' · overdue':''}</td><td>${c.status==='Paid'?'':fmtD(dueOf(c))}</td></tr>`; }).join('')}<tr class="tot"><td colspan="5">Total · unpaid ${fmt(unpaidAmt)} ex / ${fmt(unpaidAmt*1.1)} inc</td><td class="r">${fmt(total)}</td><td class="r">${fmt(inv.reduce((a,c)=>a+(+c.paid||0),0))}</td><td colspan="2"></td></tr></tbody>`;
+  $('poCard').style.display=pos.length?'':'none'; $('tPo').innerHTML=`<thead><tr><th>PO</th><th>Ordered</th><th>Job</th><th>Deliver by</th><th>Status</th><th class="r">Ex GST</th></tr></thead><tbody>${pos.map(p=>`<tr><td>${esc(p.po_no)}</td><td>${fmtD(p.order_date)}</td><td>${esc(jn(p.job_id))}</td><td>${fmtD(p.delivery_date)}</td><td>${esc(p.status)}${p.delivered_on?' '+fmtD(p.delivered_on):''}</td><td class="r">${fmt(p.total)}</td></tr>`).join('')}</tbody>`;
+  $('delCard').style.display=dels.length?'':'none'; $('tDel').innerHTML=`<thead><tr><th>Date</th><th>Docket</th><th>Product</th><th class="r">Qty</th><th>Job</th><th>Invoice</th></tr></thead><tbody>${dels.sort((a,b)=>(b.delivery_date||'').localeCompare(a.delivery_date||'')).map(d=>`<tr><td>${fmtD(d.delivery_date)}</td><td>${esc(d.docket_no||'—')}</td><td>${esc(d.product||'')}</td><td class="r">${d.qty} ${esc(d.unit||'')}</td><td class="mut">${esc(jn(d.job_id))}</td><td class="${d.cost_id?'ok':'amb'}">${d.cost_id?'matched':'not yet invoiced'}</td></tr>`).join('')}</tbody>`;
+  $('hireCard').style.display=hires.length?'':'none'; $('tHire').innerHTML=`<thead><tr><th>Item</th><th>On hire</th><th>Off hire</th><th>Rate</th><th>Status</th><th>Job</th></tr></thead><tbody>${hires.map(h=>`<tr><td>${esc(h.item)}</td><td>${fmtD(h.on_hire)}</td><td>${fmtD(h.off_hire)}</td><td>${fmt(h.rate)}/${esc(h.rate_basis||'')}</td><td>${esc(h.status)}</td><td class="mut">${esc(jn(h.job_id))}</td></tr>`).join('')}</tbody>`; }
+async function recon(){ const {inv,unpaid,dis}=V; const open=inv.filter(c=>c.status!=='Paid'); const txt=`${cur} — statement reconciliation (prepared ${fmtD(today())}, MJ GreenGuard Landscaping)\n\nOpen on our books (ex GST / inc GST):\n${open.length?open.map(c=>`  ${fmtD(c.cost_date)}  ${(c.invoice_ref||'—').padEnd(14)} ${fmt(owing(c)).padStart(12)} / ${fmt(owing(c)*1.1).padStart(12)}  ${disputed(c)?'DISPUTED — '+(c.note||'').replace(/^DISPUTED[^\\w]*/,'').slice(0,80):(c.status==='To Confirm'?'to confirm':(dueOf(c)<today()?'overdue '+fmtD(dueOf(c)):'due '+fmtD(dueOf(c))))}`).join('\n'):'  nothing outstanding'}\n\n  Total open ex GST: ${fmt(open.reduce((a,c)=>a+owing(c),0))}   inc GST: ${fmt(open.reduce((a,c)=>a+owing(c),0)*1.1)}\n\nPaid this FY: ${fmt(inv.filter(c=>c.status==='Paid').reduce((a,c)=>a+(+c.amount||0),0))} ex GST across ${inv.filter(c=>c.status==='Paid').length} invoices.\n\nAnything on your statement not listed above — please send the invoice and we'll match it.`; try{ await navigator.clipboard.writeText(txt); alert('Copied — paste into your email or notes.'); }catch(e){ prompt('Copy this:',txt); } }
+</script>
+<script>if("serviceWorker" in navigator&&location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
+</body>
+</html>
