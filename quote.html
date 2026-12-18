@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MJGG Quote builder</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="GreenGuard">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root{--g:#1f4e3d;--g2:#2e7d5b;--bg:#f4f6f3;--ink:#1a1f1c;--mut:#6b746f;--line:#dde3df;--yellow:#fff2cc;--red:#b91c1c;--ok:#15803d}
+  *{box-sizing:border-box} body{margin:0;font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:var(--g);color:#fff;padding:10px 18px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:5} header h1{font-size:16px;margin:0;flex:1;font-weight:600} header button,header select{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:8px;padding:7px 10px;font:inherit;cursor:pointer;max-width:380px} header select option{color:#000}
+  main{padding:14px 18px;max-width:1300px;margin:0 auto} .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+  h2{font-size:13px;margin:0 0 10px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em} label{display:block;font-size:12px;color:var(--mut);margin:0 0 3px}
+  input,select,textarea{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:#fff} input.y{background:var(--yellow)} .row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+  .btn{padding:8px 13px;border:0;border-radius:9px;background:var(--g2);color:#fff;font-weight:600;cursor:pointer} .btn.secondary{background:#fff;color:var(--g);border:1.5px solid var(--g)} .btn.sm{padding:4px 8px;font-size:12px}
+  table{width:100%;border-collapse:collapse;font-size:13px} th,td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:right;vertical-align:middle} th{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.03em} td.l,th.l{text-align:left}
+  td input{width:100%;padding:4px 6px} td input.num{text-align:right} td.desc input{min-width:260px} tr.sec td{background:#eef3ef;font-weight:700;color:var(--g);text-align:left}
+  .kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px} .kpi div{background:#f8faf8;border:1px solid var(--line);border-radius:10px;padding:10px} .kpi b{display:block;font-size:19px;margin-top:2px} .kpi small{color:var(--mut)} .neg{color:var(--red)} .mut{color:var(--mut)} .hidden{display:none}
+  .msg{color:var(--g2);font-weight:600;margin-left:8px}
+  @media print{header,.noprint{display:none!important} body{background:#fff;font-size:12px} main{padding:0;max-width:none} .card{border:0} td input{border:0;background:transparent;padding:0} .costcol{display:none!important} .printhead{display:block!important}}
+  .printhead{display:none} .printhead h1{font-size:20px;color:var(--g);margin:0 0 4px}
+</style>
+</head>
+<body>
+<header><h1>Quote builder</h1><select id="pl" class="hidden"></select><button id="btnOut" class="hidden">Sign out</button></header>
+<main>
+<section id="vLogin" class="card" style="max-width:420px;margin:40px auto"><h2>Sign in</h2><label>Email</label><input id="email" type="email" style="width:100%"><label style="margin-top:8px">Password</label><input id="pw" type="password" style="width:100%"><button class="btn" id="btnLogin" style="margin-top:12px;width:100%">Sign in</button><div id="loginMsg"></div></section>
+<section id="vQ" class="hidden">
+  <div class="card noprint">
+    <div class="row">
+      <div><label>Default margin %</label><input id="margin" class="y" type="number" step="1" value="20" style="width:80px"></div>
+      <div><label>Add a line from the rate library</label><input id="pick" list="rates" placeholder="type to search… e.g. mulch, 200L, excavator" style="width:360px"><datalist id="rates"></datalist></div>
+      <button class="btn secondary" id="btnAddBlank">+ blank line</button><button class="btn secondary" id="btnAddSec">+ section heading</button>
+      <button class="btn" id="btnSave">Save to pipeline</button><button class="btn secondary" id="btnPrint">Print quote</button><span id="msg"></span>
+    </div>
+    <p class="mut" style="margin:8px 0 0;font-size:12px">Cost = what it costs us ex GST (materials, labour, plant, delivery, disposal). Sell = cost × (1 + margin). Set a line's margin blank to use the default. Totals save to the pipeline item as cost est / quote ex GST / margin %.</p>
+  </div>
+  <div class="card printhead"><h1 id="qTitle"></h1><div id="qMeta" class="mut"></div></div>
+  <div class="card"><div class="kpi" id="k"></div></div>
+  <div class="card"><table id="t"><thead><tr><th class="l" style="width:28px"></th><th class="l">Description</th><th>Unit</th><th>Qty</th><th class="costcol">Unit cost</th><th class="costcol">Cost</th><th class="costcol">Margin %</th><th>Rate ex GST</th><th>Amount ex GST</th><th class="noprint"></th></tr></thead><tbody></tbody></table>
+    <div class="row" style="margin-top:10px;justify-content:flex-end"><div style="text-align:right"><div>Subtotal ex GST <b id="tEx"></b></div><div>GST 10% <b id="tGst"></b></div><div style="font-size:16px">Total inc GST <b id="tInc"></b></div></div></div>
+  </div>
+  <div class="card"><h2>Notes / exclusions (printed on the quote)</h2><textarea id="notes" style="width:100%;min-height:80px;background:var(--yellow)">Price valid 30 days. Excludes: irrigation, retaining structures, soil removal beyond allowance, council fees, rock excavation. Plants subject to nursery availability. Payment: progress claims monthly, 14 days. Establishment maintenance as listed.</textarea></div>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+const CFG_KEY='mjgg:cfg'; let cfg=null; try{cfg=JSON.parse(localStorage.getItem(CFG_KEY)||'null')}catch(e){}
+if(!cfg||!cfg.url||!cfg.key){ const url=prompt('Supabase Project URL:','https://xlmfkmswvwwddtkiuccz.supabase.co'); const key=url?prompt('anon public key:'):null; if(url&&key){cfg={url:url.trim(),key:key.trim()};localStorage.setItem(CFG_KEY,JSON.stringify(cfg));} else { document.body.innerHTML='<main><div class="card">Open the MJGG platform (index.html) on this device first and connect it.</div></main>'; throw new Error('no cfg'); } }
+const sb=supabase.createClient(cfg.url,cfg.key); const $=id=>document.getElementById(id); const fmt=n=>'$'+(Math.round((+n||0)*100)/100).toLocaleString('en-AU',{minimumFractionDigits:2,maximumFractionDigits:2}); const esc=s=>String(s??'').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+let user=null,booted=false,prof=null,P=[],R=[],cur=null,L=[];
+function show(v){['vLogin','vQ'].forEach(x=>$(x).classList.toggle('hidden',x!==v)); $('pl').classList.toggle('hidden',v==='vLogin'); $('btnOut').classList.toggle('hidden',v==='vLogin')}
+$('btnLogin').onclick=async()=>{const {error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('pw').value}); if(error) $('loginMsg').textContent=error.message};
+$('btnOut').onclick=async()=>{await sb.auth.signOut();location.reload()}; $('btnPrint').onclick=()=>window.print();
+sb.auth.onAuthStateChange((_e,s)=>{user=s?.user||null; if(user) start(); else show('vLogin')});
+async function start(){ if(booted) return; booted=true; const {data:p}=await sb.from('profiles').select('org_id,full_name').eq('id',user.id).maybeSingle(); if(!p){await sb.auth.signOut();show('vLogin');return} prof=p;
+  const r=await Promise.all([sb.from('pipeline').select('id,name,client,site,quote_no,stage,quote_ex,cost_est,margin_pct').neq('stage','Lost').order('name'), sb.from('rates').select('*').order('category').order('sort')]); P=r[0].data||[]; R=r[1].data||[];
+  $('pl').innerHTML='<option value="">— pick a pipeline job to quote —</option>'+P.map(x=>`<option value="${x.id}">${esc(x.name)} · ${x.stage}</option>`).join('');
+  $('rates').innerHTML=R.map(x=>`<option value="${esc(x.item)}">${esc(x.category)} · ${x.unit||''} · cost ${x.cost??'–'} / sell ${x.sell??'–'}</option>`).join('');
+  $('pl').onchange=()=>load($('pl').value); const last=localStorage.getItem('mjgg:quote:last'); if(last&&P.find(x=>x.id===last)){$('pl').value=last;await load(last);} else render();
+  $('pick').onchange=()=>{ const r=R.find(x=>x.item===$('pick').value); if(!r) return; L.push({kind:'line',desc:r.item,unit:r.unit||'',qty:1,cost:r.cost??(r.sell?Math.round(r.sell/(1+(+$('margin').value||20)/100)*100)/100:0),margin:r.cost&&r.sell?Math.round((r.sell-r.cost)/r.cost*100):'',sell:null}); $('pick').value=''; render(); };
+  $('btnAddBlank').onclick=()=>{L.push({kind:'line',desc:'',unit:'',qty:1,cost:0,margin:'',sell:null});render()}; $('btnAddSec').onclick=()=>{const n=prompt('Section heading (e.g. Softscape, Hardscape, Prelims)'); if(n){L.push({kind:'sec',desc:n});render()}};
+  $('margin').onchange=render; $('btnSave').onclick=save; show('vQ'); }
+async function load(id){ cur=P.find(x=>x.id===id)||null; L=[]; if(cur){ localStorage.setItem('mjgg:quote:last',id); const {data}=await sb.from('quote_lines').select('*').eq('pipeline_id',id).order('sort'); L=(data||[]).map(x=>({kind:x.kind,desc:x.description,unit:x.unit,qty:+x.qty,cost:+x.unit_cost,margin:x.margin_pct??'',sell:x.unit_sell})); if(!L.length&&cur.quote_no===null){} } render(); }
+const sellOf=l=>{ if(l.sell!=null&&l.sell!=='') return +l.sell; const m=l.margin===''||l.margin==null?(+$('margin').value||0):+l.margin; return Math.round((+l.cost||0)*(1+m/100)*100)/100; };
+function render(){
+  const tb=$('t').querySelector('tbody'); let cost=0,ex=0;
+  tb.innerHTML=L.map((l,i)=>{ if(l.kind==='sec') return `<tr class="sec" data-i="${i}"><td class="l noprint"><button class="btn secondary sm" data-del="${i}">✕</button></td><td class="l" colspan="8"><input data-k="desc" value="${esc(l.desc)}" style="font-weight:700;width:60%"></td><td class="noprint"></td></tr>`;
+    const s=sellOf(l), amt=s*(+l.qty||0), c=(+l.cost||0)*(+l.qty||0); cost+=c; ex+=amt; const m=c?Math.round((amt-c)/amt*100):'';
+    return `<tr data-i="${i}"><td class="l noprint"><button class="btn secondary sm" data-del="${i}">✕</button></td><td class="l desc"><input data-k="desc" value="${esc(l.desc)}"></td><td><input data-k="unit" value="${esc(l.unit)}" style="width:55px"></td><td><input class="y num" data-k="qty" type="number" step="0.01" value="${l.qty}" style="width:80px"></td><td class="costcol"><input class="y num" data-k="cost" type="number" step="0.01" value="${l.cost}" style="width:90px"></td><td class="costcol">${fmt(c)}</td><td class="costcol"><input class="y num" data-k="margin" type="number" step="1" value="${l.margin}" placeholder="${$('margin').value}" style="width:60px"></td><td><input class="num" data-k="sell" type="number" step="0.01" value="${s}" style="width:95px" title="override sell rate"></td><td><b>${fmt(amt)}</b></td><td class="noprint mut" style="font-size:11px">${m!==''?m+'%':''}</td></tr>`; }).join('')||'<tr><td colspan="10" class="l mut">Pick a pipeline job above, then add lines from the rate library.</td></tr>';
+  tb.querySelectorAll('[data-k]').forEach(el=>el.onchange=()=>{ const l=L[+el.closest('tr').dataset.i]; const k=el.dataset.k; if(k==='sell'){ l.sell=el.value===''?null:+el.value; } else if(k==='margin'){ l.margin=el.value; l.sell=null; } else if(k==='qty'||k==='cost'){ l[k]=+el.value||0; if(k==='cost') l.sell=null; } else l[k]=el.value; render(); });
+  tb.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{L.splice(+b.dataset.del,1);render()});
+  const mp=ex?Math.round((ex-cost)/ex*1000)/10:0; $('tEx').textContent=fmt(ex); $('tGst').textContent=fmt(ex*0.1); $('tInc').textContent=fmt(ex*1.1);
+  $('k').innerHTML=[['Cost ex GST',fmt(cost)],['Quote ex GST',fmt(ex)],['Gross margin',(mp)+'%'],['Profit $',fmt(ex-cost)],['Lines',L.filter(l=>l.kind==='line').length]].map(([a,b])=>`<div><small>${a}</small><b class="${a==='Gross margin'&&mp<15?'neg':''}">${b}</b></div>`).join('');
+  $('qTitle').textContent=cur?`Quotation — ${cur.name}`:'Quotation'; $('qMeta').textContent=cur?`${cur.client||''} ${cur.site?'· '+cur.site:''} ${cur.quote_no?'· '+cur.quote_no:''} · ${new Date().toLocaleDateString('en-AU')} · Match International Pty Ltd T/A MJ GreenGuard Landscaping · QBCC 15471933`:'';
+}
+async function save(){ if(!cur) return alert('Pick a pipeline job first'); const b=$('btnSave'); b.disabled=true; $('msg').textContent='Saving…';
+  try{ let cost=0,ex=0; L.forEach(l=>{ if(l.kind!=='line') return; cost+=(+l.cost||0)*(+l.qty||0); ex+=sellOf(l)*(+l.qty||0); });
+    const {error:e1}=await sb.from('quote_lines').delete().eq('pipeline_id',cur.id); if(e1) throw e1;
+    const rows=L.map((l,i)=>({org_id:prof.org_id,pipeline_id:cur.id,sort:i,kind:l.kind,description:l.desc||'',unit:l.unit||null,qty:l.kind==='line'?(+l.qty||0):null,unit_cost:l.kind==='line'?(+l.cost||0):null,margin_pct:l.kind==='line'&&l.margin!==''?+l.margin:null,unit_sell:l.kind==='line'?sellOf(l):null}));
+    if(rows.length){ const {error:e2}=await sb.from('quote_lines').insert(rows); if(e2) throw e2; }
+    const mp=ex?Math.round((ex-cost)/ex*1000)/10:null; const {error:e3}=await sb.from('pipeline').update({quote_ex:Math.round(ex*100)/100,cost_est:Math.round(cost*100)/100,margin_pct:mp,quote_date:new Date().toISOString().slice(0,10),updated_at:new Date().toISOString()}).eq('id',cur.id); if(e3) throw e3;
+    Object.assign(cur,{quote_ex:ex,cost_est:cost,margin_pct:mp}); $('msg').textContent=`Saved — quote ${fmt(ex)} ex GST, margin ${mp}%`; }catch(e){ $('msg').textContent='Not saved: '+e.message; } b.disabled=false; setTimeout(()=>$('msg').textContent='',4000); }
+</script>
+<script>if("serviceWorker" in navigator&&location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
+</body>
+</html>
