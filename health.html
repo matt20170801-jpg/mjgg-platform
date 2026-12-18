@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MJGG Data health</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="GreenGuard">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root{--g:#1f4e3d;--g2:#2e7d5b;--bg:#f4f6f3;--ink:#1a1f1c;--mut:#6b746f;--line:#dde3df;--yellow:#fff2cc;--red:#b91c1c;--ok:#15803d;--amber:#b45309}
+  *{box-sizing:border-box} body{margin:0;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:var(--g);color:#fff;padding:10px 18px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:5} header h1{font-size:16px;margin:0;flex:1;font-weight:600} header button,header a{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:8px;padding:7px 10px;font:inherit;cursor:pointer;text-decoration:none}
+  main{padding:14px 18px;max-width:1000px;margin:0 auto}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;overflow-x:auto}
+  h2{font-size:13px;margin:0 0 8px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em} h2 .n{display:inline-block;min-width:22px;text-align:center;border-radius:999px;padding:0 7px;background:#eef3ef;color:var(--g);margin-right:6px} h2 .n.bad{background:#fee2e2;color:var(--red)} h2 .n.warn{background:#fef3c7;color:var(--amber)}
+  .btn{padding:8px 14px;border:0;border-radius:8px;background:var(--g2);color:#fff;font-weight:600;cursor:pointer;font:inherit} .btn.secondary{background:#fff;color:var(--g);border:1.5px solid var(--g)} .btn.sm{padding:3px 8px;font-size:12px;font-weight:500}
+  .mut{color:var(--mut)} .hidden{display:none} .neg{color:var(--red)} .ok{color:var(--ok)}
+  table{width:100%;border-collapse:collapse;font-size:13px} th,td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top} th{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.03em} td.r{text-align:right}
+  .kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px} .kpi div{background:#f8faf8;border:1px solid var(--line);border-radius:10px;padding:10px} .kpi b{display:block;font-size:20px} .kpi small{color:var(--mut)}
+  input{font:inherit;padding:4px 6px;border:1px solid var(--line);border-radius:6px}
+</style>
+</head>
+<body>
+<header><h1>Data health</h1><a href="./hub.html">Hub</a><button id="btnOut" class="hidden">Sign out</button></header>
+<main>
+<section id="vLogin" class="card" style="max-width:420px;margin:40px auto"><h2>Sign in</h2><label>Email</label><input id="email" type="email" style="width:100%"><label style="margin-top:8px">Password</label><input id="pw" type="password" style="width:100%"><button class="btn" id="btnLogin" style="margin-top:12px;width:100%">Sign in</button><div id="loginMsg"></div></section>
+<section id="vH" class="hidden">
+  <div class="card"><div class="kpi" id="k"></div><p class="mut" style="font-size:12px;margin:8px 0 0">Things that quietly make the numbers wrong: duplicate invoices, costs with no invoice number, supplier names spelt two ways, scope with no rate, claims not certified, hires left running, jobs with no client. Fix the easy ones here (rename / merge supplier) or follow the link. Nothing is deleted from this page.</p></div>
+  <div id="out"></div>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+const CFG_KEY='mjgg:cfg'; let cfg=null; try{cfg=JSON.parse(localStorage.getItem(CFG_KEY)||'null')}catch(e){}
+if(!cfg||!cfg.url||!cfg.key){ const url=prompt('Supabase Project URL:','https://xlmfkmswvwwddtkiuccz.supabase.co'); const key=url?prompt('anon public key:'):null; if(url&&key){cfg={url:url.trim(),key:key.trim()};localStorage.setItem(CFG_KEY,JSON.stringify(cfg));} else { document.body.innerHTML='<main><div class="card">Open the MJGG platform (index.html) on this device first and connect it.</div></main>'; throw new Error('no cfg'); } }
+const sb=supabase.createClient(cfg.url,cfg.key); const $=id=>document.getElementById(id); const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10); const today=()=>iso(new Date()); const addDays=(s,n)=>{const d=new Date(s);d.setDate(d.getDate()+n);return iso(d)};
+const fmt=n=>'$'+(Math.round((+n||0)*100)/100).toLocaleString('en-AU',{minimumFractionDigits:2,maximumFractionDigits:2});
+let user=null,booted=false,prof=null,D={};
+function show(v){['vLogin','vH'].forEach(x=>$(x).classList.toggle('hidden',x!==v)); $('btnOut').classList.toggle('hidden',v==='vLogin')}
+$('btnLogin').onclick=async()=>{const {error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('pw').value}); if(error) $('loginMsg').textContent=error.message};
+$('btnOut').onclick=async()=>{await sb.auth.signOut();location.reload()};
+sb.auth.onAuthStateChange((_e,s)=>{user=s?.user||null; if(user) start(); else show('vLogin')});
+async function start(){ if(booted) return; booted=true; const {data:p}=await sb.from('profiles').select('org_id,full_name,role').eq('id',user.id).maybeSingle(); if(!p){await sb.auth.signOut();show('vLogin');return} prof=p;
+  if(!['owner','admin'].includes(p.role)){ document.querySelector('main').innerHTML='<div class="card">Owner / admin only.</div>'; return; } show('vH'); await run(); }
+async function run(){ $('out').innerHTML='<div class="card mut">Checking…</div>';
+  const q=await Promise.all([sb.from('jobs').select('id,name,status,client_id,site_address,claim_day,retention_pct,pc_date'),sb.from('costs').select('id,job_id,cost_date,supplier,invoice_ref,description,amount,status,paid,note,due_date,category'),sb.from('claims').select('id,job_id,no,status,period_to,certified,received,retention,due_date'),sb.from('claim_lines').select('claim_id,qty'),sb.from('scope_items').select('id,job_id,code,label,kind,qty,rate,unit,variation_no,variation_status'),sb.from('plant_hire').select('id,item,supplier,on_hire,status,rate,rate_basis'),sb.from('crew').select('id,name,rate,basis,active'),sb.from('timesheets').select('crew_id,week_start,d0,d1,d2,d3,d4,d5,d6'),sb.from('pipeline').select('id,name,stage,quote_ex,follow_up,job_id'),sb.from('deliveries').select('id,supplier,delivery_date,cost_id,product'),sb.from('purchase_orders').select('id,po_no,supplier,status,delivery_date,delivered_on,cost_id,total'),sb.from('compliance_items').select('id,name,expires_on,status')]);
+  const [J,K,C,CL,S,PH,CR,TS,P,DL,PO,CI]=q.map(x=>x.data||[]); D={J,K,C,CL,S,PH,CR,TS,P,DL,PO,CI}; const jn=id=>J.find(j=>j.id===id)?.name?.split(' — ')[0]||'(no job)'; const t=today(); const sections=[];
+  const sec=(title,rows,cols,sev,hint,raw)=>sections.push({title,rows,cols,sev,hint,raw});
+  // 1 duplicate invoices: same supplier + same invoice_ref, or same supplier+amount+date
+  const seen={}; const dups=[]; K.forEach(c=>{ if(!c.supplier) return; const k1=c.invoice_ref?('ref:'+c.supplier.toLowerCase().trim()+'|'+String(c.invoice_ref).toLowerCase().trim()):null; const k2='amt:'+c.supplier.toLowerCase().trim()+'|'+c.cost_date+'|'+(+c.amount||0); [k1,k2].forEach(k=>{ if(!k) return; if(seen[k]&&(+c.amount||0)>0){ dups.push({a:seen[k],b:c,why:k.startsWith('ref')?'same invoice number':'same date & amount'}); } else if(!seen[k]) seen[k]=c; }); });
+  sec('Possible duplicate invoices',dups.map(d=>({Supplier:d.a.supplier,'Invoice A':`${d.a.invoice_ref||'—'} · ${d.a.cost_date} · ${fmt(d.a.amount)} · ${d.a.status}`,'Invoice B':`${d.b.invoice_ref||'—'} · ${d.b.cost_date} · ${fmt(d.b.amount)} · ${d.b.status}`,Why:d.why,Job:jn(d.b.job_id)})),['Supplier','Invoice A','Invoice B','Why','Job'],'bad','Check the paperwork; if B is a duplicate, delete it in the Platform or mark it Disputed in Payables.');
+  // 2 supplier name variants
+  const norm=s=>String(s||'').toLowerCase().replace(/pty|ltd|p\/l|the|\.|,|&|and|\s+/g,''); const groups={}; K.forEach(c=>{ if(!c.supplier) return; const n=norm(c.supplier); (groups[n]=groups[n]||new Map()).set(c.supplier,(groups[n].get(c.supplier)||0)+1); }); const variants=Object.values(groups).filter(m=>m.size>1).map(m=>[...m.entries()].sort((a,b)=>b[1]-a[1]));
+  sec('Supplier spelt more than one way',variants.map(v=>({'Spellings':v.map(([n,c])=>`${esc(n)} (${c})`).join(' · '),'Merge into':`<button class="btn sm secondary merge" data-from="${esc(JSON.stringify(v.slice(1).map(x=>x[0])))}" data-to="${esc(v[0][0])}">Rename all to “${esc(v[0][0])}”</button>`})),['Spellings','Merge into'],'warn','Payables, Find and the BAS group by exact name, so variants split a supplier in two.',true);
+  // 3 costs without invoice ref (excluding receipts/PO/credit/awaiting)
+  const noref=K.filter(c=>!c.invoice_ref&&!/^Receipt by|^Purchase order/.test(c.note||'')&&c.status!=='Awaiting Invoice'&&(+c.amount||0)>0);
+  sec('Costs with no invoice number',noref.map(c=>({Date:c.cost_date,Supplier:c.supplier||'—',Description:c.description||'',Amount:fmt(c.amount),Status:c.status,Job:jn(c.job_id)})),['Date','Supplier','Description','Amount','Status','Job'],'warn','Hard to match to a bank payment or a supplier statement later. Add the number in the Platform costs tab.');
+  // 4 costs with no job
+  const nojob=K.filter(c=>!c.job_id||!J.find(j=>j.id===c.job_id));
+  sec('Costs not on a job',nojob.map(c=>({Date:c.cost_date,Supplier:c.supplier,Description:c.description,Amount:fmt(c.amount),Status:c.status})),['Date','Supplier','Description','Amount','Status'],'bad','These are invisible to Job P&L.');
+  // 5 old To Confirm
+  const tc=K.filter(c=>c.status==='To Confirm'&&c.cost_date<addDays(t,-14));
+  sec('"To Confirm" costs older than 2 weeks',tc.map(c=>({Date:c.cost_date,Supplier:c.supplier,Description:c.description,Amount:fmt(c.amount),Job:jn(c.job_id)})),['Date','Supplier','Description','Amount','Job'],'warn','Confirm or fix them in Payables → To confirm.');
+  // 6 scope without rate / zero qty
+  const sc=S.filter(s=>!(+s.rate>0)||!(+s.qty>0)).filter(s=>!(s.kind==='Variation'&&/rejected|withdrawn/i.test(s.variation_status||'')));
+  sec('Scope lines with no rate or no quantity',sc.map(s=>({Job:jn(s.job_id),Code:s.code,Item:s.label,Kind:s.kind+(s.variation_no?' '+s.variation_no:''),Qty:s.qty,Rate:fmt(s.rate)})),['Job','Code','Item','Kind','Qty','Rate'],'warn','They claim as $0 and understate the contract.');
+  // 7 claims submitted long ago, not certified
+  const cl=C.filter(c=>['Submitted','Sent'].includes(c.status)&&!(+c.certified)&&c.period_to<addDays(t,-21));
+  sec('Claims submitted 3+ weeks ago with no certified amount',cl.map(c=>({Job:jn(c.job_id),Claim:c.no,'Period end':c.period_to,Status:c.status})),['Job','Claim','Period end','Status'],'bad','Under the BIF Act the payment schedule is due within 15 business days of the claim — chase it and record the certified amount.');
+  // 8 claims paid but received < certified-retention
+  const short=C.filter(c=>c.status==='Paid'&&Math.abs(((+c.certified||0)-(+c.retention||0))-(+c.received||0))>1);
+  sec('Claims marked Paid where received ≠ certified − retention',short.map(c=>({Job:jn(c.job_id),Claim:c.no,Certified:fmt(c.certified),Retention:fmt(c.retention),Received:fmt(c.received),Difference:fmt((+c.certified||0)-(+c.retention||0)-(+c.received||0))})),['Job','Claim','Certified','Retention','Received','Difference'],'warn','Short payment, extra retention, or a typo — the statement of account will show the gap to the client.');
+  // 9 hires running > 8 weeks
+  const ph=PH.filter(h=>h.status==='On hire'&&h.on_hire<addDays(t,-56));
+  sec('Plant on hire more than 8 weeks',ph.map(h=>({Item:h.item,Supplier:h.supplier,'On hire since':h.on_hire,Rate:`${fmt(h.rate)}/${h.rate_basis}`})),['Item','Supplier','On hire since','Rate'],'warn','Still needed? Off-hire or check the long-term rate.');
+  // 10 jobs without client / site / PC date
+  const jb=J.filter(j=>j.status==='Active'&&!/admin|overhead/i.test(j.name)&&(!j.client_id||!j.site_address));
+  sec('Active jobs missing client or site address',jb.map(j=>({Job:j.name,Client:j.client_id?'✓':'— link a client (Platform → Jobs)',Site:j.site_address||'— set in Platform → Jobs (weather, PO deliver-to)'})),['Job','Client','Site'],'warn','Statements and variation notices print "Client" without one.');
+  // 11 crew with hours but inactive/no rate
+  const tsBy={}; TS.forEach(x=>{ const h=[x.d0,x.d1,x.d2,x.d3,x.d4,x.d5,x.d6].reduce((a,b)=>a+(+b||0),0); tsBy[x.crew_id]=(tsBy[x.crew_id]||0)+h; }); const cr=CR.filter(c=>(tsBy[c.id]||0)>0&&(!(+c.rate>0)||c.active===false));
+  sec('Crew with hours logged but no rate (or inactive)',cr.map(c=>({Name:c.name,Basis:c.basis,Rate:fmt(c.rate),Active:c.active===false?'no':'yes','Hours logged':tsBy[c.id]})),['Name','Basis','Rate','Active','Hours logged'],'bad','Their hours cost $0 in Job P&L and Payroll.');
+  // 12 pipeline quoted with no value / overdue follow-up
+  const pp=P.filter(p=>['Quoting','Quoted','Lead'].includes(p.stage)&&(!(+p.quote_ex>0)||(p.follow_up&&p.follow_up<t)));
+  sec('Pipeline items with no quote value or an overdue follow-up',pp.map(p=>({Lead:p.name,Stage:p.stage,'Quote ex':+p.quote_ex>0?fmt(p.quote_ex):'—','Follow-up':p.follow_up||'—'})),['Lead','Stage','Quote ex','Follow-up'],'warn','Quote builder fills the value; Pipeline sets the follow-up.');
+  // 13 dockets with no cost after 30 days
+  const dl=DL.filter(d=>!d.cost_id&&d.delivery_date<addDays(t,-30));
+  sec('Delivery dockets 30+ days old with no supplier invoice matched',dl.map(d=>({Date:d.delivery_date,Supplier:d.supplier,Product:d.product})),['Date','Supplier','Product'],'warn','Either the invoice never came (chase) or it is in costs unmatched (Site photos → unmatched dockets).');
+  // 14 POs delivered, awaiting invoice > 21 days; POs ordered, past delivery date
+  const po=PO.filter(p=>(p.status==='Delivered'&&p.delivered_on&&p.delivered_on<addDays(t,-21)&&p.cost_id&&(K.find(k=>k.id===p.cost_id)||{}).status==='Awaiting Invoice')||(p.status==='Ordered'&&p.delivery_date&&p.delivery_date<addDays(t,-7)));
+  sec('Purchase orders stuck',po.map(p=>({PO:p.po_no,Supplier:p.supplier,Status:p.status,'Deliver by':p.delivery_date||'—',Delivered:p.delivered_on||'—',Total:fmt(p.total)})),['PO','Supplier','Status','Deliver by','Delivered','Total'],'warn','Mark delivered / book the invoice in Purchase orders.');
+  // 15 compliance with no date
+  const ci=CI.filter(c=>!c.expires_on&&c.status!=='N/A');
+  sec('Compliance items with no expiry date',ci.map(c=>({Item:c.name,Status:c.status})),['Item','Status'],'warn','No date = no reminder. Fill them in on the Compliance page.');
+  // render
+  const bad=sections.filter(s=>s.sev==='bad'&&s.rows.length).reduce((a,s)=>a+s.rows.length,0), warn=sections.filter(s=>s.sev==='warn'&&s.rows.length).reduce((a,s)=>a+s.rows.length,0);
+  $('k').innerHTML=[['Needs fixing',bad,'wrong numbers if left',bad?'neg':'ok'],['Worth a look',warn,'hygiene / reminders',warn?'':'ok'],['Costs',K.length,'rows checked'],['Claims',C.length,''],['Scope lines',S.length,''],['Checked',new Date().toLocaleTimeString('en-AU',{hour:'2-digit',minute:'2-digit'}),'<a href="#" id="again">run again</a>']].map(([a,b,c,cls])=>`<div><small>${a}</small><b class="${cls||''}">${b}</b><small>${c}</small></div>`).join('');
+  $('out').innerHTML=sections.sort((a,b)=>(b.rows.length>0)-(a.rows.length>0)||(a.sev==='bad'?-1:1)).map(s=>`<div class="card"><h2><span class="n ${s.rows.length?s.sev:''}">${s.rows.length}</span>${esc(s.title)}</h2>${s.rows.length?`<p class="mut" style="font-size:12px;margin:0 0 8px">${s.hint}</p><table><thead><tr>${s.cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${s.rows.slice(0,60).map(r=>`<tr>${s.cols.map(c=>`<td>${s.raw?r[c]:esc(r[c])}</td>`).join('')}</tr>`).join('')}${s.rows.length>60?`<tr><td colspan="${s.cols.length}" class="mut">…and ${s.rows.length-60} more</td></tr>`:''}</tbody></table>`:`<span class="ok" style="font-size:13px">All good.</span>`}</div>`).join('');
+  $('again').onclick=e=>{e.preventDefault();run();};
+  document.querySelectorAll('.merge').forEach(b=>b.onclick=async()=>{ const from=JSON.parse(b.dataset.from); const to=b.dataset.to; if(!confirm(`Rename ${from.length} supplier spelling${from.length===1?'':'s'} (${from.join(', ')}) to "${to}" on all cost rows?`)) return; b.disabled=true; for(const f of from){ const {error}=await sb.from('costs').update({supplier:to}).eq('supplier',f); if(error){ alert(error.message); break; } } await run(); }); }
+</script>
+<script>if("serviceWorker" in navigator&&location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
+</body>
+</html>
