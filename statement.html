@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MJGG Statement of account</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="GreenGuard">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root{--g:#1f4e3d;--g2:#2e7d5b;--bg:#f4f6f3;--ink:#1a1f1c;--mut:#6b746f;--line:#dde3df;--red:#b91c1c;--amber:#b45309;--ok:#15803d}
+  *{box-sizing:border-box} body{margin:0;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:var(--g);color:#fff;padding:10px 18px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:5} header h1{font-size:16px;margin:0;flex:1;font-weight:600} header button,header a{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:8px;padding:7px 10px;font:inherit;cursor:pointer;text-decoration:none}
+  main{padding:14px 18px;max-width:1000px;margin:0 auto}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+  h2{font-size:13px;margin:0 0 10px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+  label{display:block;font-size:12px;color:var(--mut);margin:0 0 3px} input,select{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:#fff}
+  .row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end} .btn{padding:8px 13px;border:0;border-radius:9px;background:var(--g2);color:#fff;font-weight:600;cursor:pointer} .btn.secondary{background:#fff;color:var(--g);border:1.5px solid var(--g)}
+  .mut{color:var(--mut)} .hidden{display:none} .r{text-align:right} .neg{color:var(--red);font-weight:600} .ok{color:var(--ok)}
+  .kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px} .kpi div{background:#f8faf8;border:1px solid var(--line);border-radius:10px;padding:10px} .kpi b{display:block;font-size:19px;margin-top:2px} .kpi small{color:var(--mut)}
+  table{width:100%;border-collapse:collapse;font-size:13px} th,td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:right;vertical-align:middle} th{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.03em} td.l,th.l{text-align:left} tr.tot td{font-weight:700;border-top:2px solid var(--g)}
+  .pill{display:inline-block;padding:1px 8px;border-radius:10px;font-size:11px;background:#eef3ef;color:var(--g)} .pill.Paid{background:#dcfce7;color:var(--ok)} .pill.Draft{background:#fef3c7;color:var(--amber)} .pill.od{background:#fee2e2;color:var(--red)}
+  .hd{display:none}
+  .remit{white-space:pre-wrap;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;background:#f8faf8;border:1px solid var(--line);border-radius:8px;padding:10px}
+  @media print{ body{background:#fff;font-size:12px} header,.noprint{display:none!important} .card{border:0;padding:0} main{padding:0;max-width:none} .hd{display:flex;justify-content:space-between;border-bottom:3px solid var(--g);padding-bottom:8px;margin-bottom:14px} .hd h1{font-size:20px;margin:0;color:var(--g)} }
+</style>
+</head>
+<body>
+<header><h1>Statement of account</h1><a href="./hub.html">Hub</a><button id="btnOut" class="hidden">Sign out</button></header>
+<main>
+<section id="vLogin" class="card" style="max-width:420px;margin:40px auto"><h2>Sign in</h2><label>Email</label><input id="email" type="email" style="width:100%"><label style="margin-top:8px">Password</label><input id="pw" type="password" style="width:100%"><button class="btn" id="btnLogin" style="margin-top:12px;width:100%">Sign in</button><div id="loginMsg"></div></section>
+<section id="vS" class="hidden">
+  <div class="card noprint"><div class="row"><div><label>Job</label><select id="job" style="min-width:280px"></select></div><div><label>As at</label><input id="asOf" type="date"></div><button class="btn" id="btnPrint">Print statement</button><button class="btn secondary" id="btnRemind">Copy payment reminder</button><span id="msg" class="mut"></span></div>
+    <p class="mut" style="margin:8px 0 0;font-size:12px">What the client owes on this job, claim by claim: claimed → certified → less retention → plus GST → received → outstanding. Print it on letterhead to attach to a chase, or copy the reminder text into an email. Nothing is sent from here.</p></div>
+  <div class="card"><div class="hd" id="hd"></div><div class="kpi noprint" id="k"></div><table id="t" style="margin-top:10px"></table><p class="mut" style="font-size:11px;margin-top:10px">Amounts ex GST unless marked. Retention is held by the client per the contract and released per the retention schedule. Claims are due per the contract payment terms (QBCC Act applies: a payment claim under the BIF Act must be paid by the due date or a payment schedule issued).</p></div>
+  <div class="card hidden noprint" id="remCard"><h2>Payment reminder (copy into your email)</h2><div class="remit" id="rem"></div></div>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+const CFG_KEY='mjgg:cfg'; let cfg=null; try{cfg=JSON.parse(localStorage.getItem(CFG_KEY)||'null')}catch(e){}
+if(!cfg||!cfg.url||!cfg.key){ const url=prompt('Supabase Project URL:','https://xlmfkmswvwwddtkiuccz.supabase.co'); const key=url?prompt('anon public key:'):null; if(url&&key){cfg={url:url.trim(),key:key.trim()};localStorage.setItem(CFG_KEY,JSON.stringify(cfg));} else { document.body.innerHTML='<main><div class="card">Open the MJGG platform (index.html) on this device first and connect it.</div></main>'; throw new Error('no cfg'); } }
+const sb=supabase.createClient(cfg.url,cfg.key); const $=id=>document.getElementById(id); const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10); const today=()=>iso(new Date()); const fmt=n=>'$'+(Math.round((+n||0)*100)/100).toLocaleString('en-AU',{minimumFractionDigits:2,maximumFractionDigits:2}); const fmtD=s=>s?new Date(s).toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'}):'';
+const CO={name:'MJ GreenGuard Landscaping',entity:'Match International Pty Ltd',qbcc:'QBCC 15471933',addr:'Brookwater QLD'};
+let user=null,booted=false,prof=null,jobs=[],clients=[],claims=[],lines=[],rate={},cur=[];
+function show(v){['vLogin','vS'].forEach(x=>$(x).classList.toggle('hidden',x!==v)); $('btnOut').classList.toggle('hidden',v==='vLogin')}
+$('btnLogin').onclick=async()=>{const {error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('pw').value}); if(error) $('loginMsg').textContent=error.message};
+$('btnOut').onclick=async()=>{await sb.auth.signOut();location.reload()}; $('btnPrint').onclick=()=>window.print(); $('btnRemind').onclick=remind;
+sb.auth.onAuthStateChange((_e,s)=>{user=s?.user||null; if(user) start(); else show('vLogin')});
+async function start(){ if(booted) return; booted=true; const {data:p}=await sb.from('profiles').select('org_id,full_name,role').eq('id',user.id).maybeSingle(); if(!p){await sb.auth.signOut();show('vLogin');return} prof=p;
+  if(!['owner','admin'].includes(p.role)){ document.querySelector('main').innerHTML='<div class="card">Owner / admin only.</div>'; return; }
+  const [{data:j},{data:c},{data:s}]=await Promise.all([sb.from('jobs').select('id,name,ref,client_id,status,site_address,retention_pct,retention_cap_pct').order('name'),sb.from('clients').select('*'),sb.from('scope_items').select('id,rate')]); jobs=(j||[]).filter(x=>!/admin|overhead/i.test(x.name)); clients=c||[]; (s||[]).forEach(x=>rate[x.id]=+x.rate||0);
+  $('job').innerHTML=jobs.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join(''); const q=new URLSearchParams(location.search).get('job'); if(q&&jobs.find(x=>x.id===q)) $('job').value=q; $('asOf').value=today();
+  $('job').onchange=load; $('asOf').onchange=render; show('vS'); await load(); }
+const job=()=>jobs.find(x=>x.id===$('job').value); const client=()=>clients.find(c=>c.id===job()?.client_id);
+async function load(){ const jid=$('job').value; const [{data:c},{data:l}]=await Promise.all([sb.from('claims').select('*').eq('job_id',jid).order('no'),sb.from('claim_lines').select('claim_id,scope_item_id,qty')]); claims=c||[]; lines=l||[]; render(); }
+function calc(){ const asOf=$('asOf').value||today(); const ids=new Set(claims.map(c=>c.id)); const val={}; lines.filter(l=>ids.has(l.claim_id)).forEach(l=>val[l.claim_id]=(val[l.claim_id]||0)+(+l.qty||0)*(rate[l.scope_item_id]||0));
+  return claims.filter(c=>c.status!=='Draft').map(c=>{ const claimed=val[c.id]||0; const cert=c.certified!=null?+c.certified:(c.status==='Submitted'?claimed:0); const ret=+c.retention||0; const net=Math.max(0,cert-ret); const gst=net*0.1; const inc=net+gst; const recv=+c.received||0; const out=Math.max(0,net-recv); const od=out>0.5&&c.due_date&&c.due_date<asOf; const days=od?Math.round((new Date(asOf)-new Date(c.due_date))/86400000):0; return {c,claimed,cert,ret,net,gst,inc,recv,out,od,days}; }); }
+function render(){ cur=calc(); const j=job(),cl=client(); const T=cur.reduce((a,r)=>{for(const k of ['claimed','cert','ret','net','gst','inc','recv','out']) a[k]=(a[k]||0)+r[k]; return a;},{}); const odT=cur.filter(r=>r.od).reduce((a,r)=>a+r.out,0);
+  $('hd').innerHTML=`<div><h1>Statement of account</h1><div>${esc(cl?.name||cl?.company||'Client')}<br>${esc(j?.name||'')}${j?.ref?' · '+esc(j.ref):''}<br>As at ${fmtD($('asOf').value)}</div></div><div style="text-align:right"><b>${CO.name}</b><br>${CO.entity}<br>${CO.qbcc}<br>${CO.addr}</div>`;
+  $('k').innerHTML=[['Certified to date',fmt(T.cert||0),'ex GST'],['Retention held',fmt(T.ret||0),j?.retention_pct?j.retention_pct+'%'+(j.retention_cap_pct?' capped at '+j.retention_cap_pct+'%':''):''],['Received',fmt(T.recv||0),'ex GST'],['Outstanding',fmt(T.out||0),'ex GST · '+fmt((T.out||0)*1.1)+' inc'],['Overdue',fmt(odT),cur.filter(r=>r.od).length+' claim(s)']].map(([k,v,s])=>`<div><small>${k}</small><b class="${/Overdue/.test(k)&&odT>0?'neg':''}">${v}</b><small>${s}</small></div>`).join('');
+  $('t').innerHTML=`<thead><tr><th class="l">Claim</th><th class="l">Period</th><th>Claimed</th><th>Certified</th><th>Retention</th><th>Net ex GST</th><th>GST</th><th>Payable inc GST</th><th>Received</th><th>Outstanding ex</th><th class="l">Due</th><th class="l">Status</th></tr></thead><tbody>`+cur.map(({c,claimed,cert,ret,net,gst,inc,recv,out,od,days})=>`<tr><td class="l"><b>PC-${String(c.no).padStart(2,'0')}</b></td><td class="l mut">${c.period_from||''} → ${c.period_to||''}</td><td>${fmt(claimed)}</td><td>${fmt(cert)}</td><td>${fmt(ret)}</td><td>${fmt(net)}</td><td>${fmt(gst)}</td><td><b>${fmt(inc)}</b></td><td>${fmt(recv)}</td><td class="${out>0.5?'neg':''}">${fmt(out)}</td><td class="l">${c.due_date||''}${od?` <span class="pill od">${days}d overdue</span>`:''}</td><td class="l"><span class="pill ${c.status}">${c.status}</span></td></tr>`).join('')+`<tr class="tot"><td class="l" colspan="2">Totals</td><td>${fmt(T.claimed||0)}</td><td>${fmt(T.cert||0)}</td><td>${fmt(T.ret||0)}</td><td>${fmt(T.net||0)}</td><td>${fmt(T.gst||0)}</td><td>${fmt(T.inc||0)}</td><td>${fmt(T.recv||0)}</td><td class="${(T.out||0)>0.5?'neg':''}">${fmt(T.out||0)}</td><td colspan="2" class="l">${(T.out||0)>0.5?'inc GST outstanding '+fmt((T.out||0)*1.1):'<span class="ok">Nothing outstanding</span>'}</td></tr></tbody>`; if(!cur.length) $('t').innerHTML='<tr><td class="mut" style="text-align:left">No submitted claims on this job.</td></tr>'; }
+function remind(){ const j=job(),cl=client(); const od=cur.filter(r=>r.out>0.5); if(!od.length){ $('msg').textContent='Nothing outstanding'; setTimeout(()=>$('msg').textContent='',2500); return; } const tot=od.reduce((a,r)=>a+r.out,0);
+  const txt=`Subject: ${j.name} – payment reminder – ${od.map(r=>'PC-'+String(r.c.no).padStart(2,'0')).join(', ')}\n\nHi ${cl?.contact||cl?.name||''},\n\nA quick reminder that the following progress claim${od.length>1?'s are':' is'} outstanding on ${j.name}:\n\n${od.map(r=>`  PC-${String(r.c.no).padStart(2,'0')}  ${fmt(r.out*1.1)} inc GST${r.c.due_date?'  due '+fmtD(r.c.due_date):''}${r.od?'  ('+r.days+' days overdue)':''}`).join('\n')}\n\n  Total outstanding ${fmt(tot*1.1)} inc GST (${fmt(tot)} ex GST)\n\nCould you let me know when payment will be processed, or send a payment schedule if any part is in dispute. Statement of account attached.\n\nThanks\nMatt\n${CO.name} · ${CO.qbcc}`;
+  $('rem').textContent=txt; $('remCard').classList.remove('hidden'); navigator.clipboard.writeText(txt).then(()=>{$('msg').textContent='Copied';setTimeout(()=>$('msg').textContent='',2500)}).catch(()=>{}); }
+</script>
+<script>if("serviceWorker" in navigator&&location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
+</body>
+</html>
