@@ -69,7 +69,7 @@ const fmt=n=>{const v=Math.round(+n||0); return (v<0?'-':'')+'$'+Math.abs(v).toL
 const iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10); const today=()=>iso(new Date());
 const monday=s=>{const d=new Date(s); const k=(d.getDay()+6)%7; d.setDate(d.getDate()-k); return iso(d)}; const addDays=(s,n)=>{const d=new Date(s);d.setDate(d.getDate()+n);return iso(d)};
 const dmy=s=>{const d=new Date(s); return d.getDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()]};
-let user=null, booted=false, jobs=[], claims=[], costs=[], ts=[], crew=[], scope=[], lines=[];
+let user=null, booted=false, jobs=[], claims=[], costs=[], ts=[], crew=[], scope=[], lines,pos=[]=[];
 const S_KEY='mjgg:cashflow'; let S={bank:'',asOf:today(),wages:'',lag:'7',gst:'1.1',weeks:'13',extras:[]}; try{Object.assign(S,JSON.parse(localStorage.getItem(S_KEY)||'{}'))}catch(e){}
 function save(){localStorage.setItem(S_KEY,JSON.stringify(S))}
 function show(v){['vLogin','vMain'].forEach(x=>$(x).classList.toggle('hidden',x!==v)); $('job').classList.toggle('hidden',v==='vLogin'); $('btnOut').classList.toggle('hidden',v==='vLogin')}
@@ -80,8 +80,8 @@ sb.auth.onAuthStateChange((_e,s)=>{user=s?.user||null; if(user) start(); else sh
 async function start(){ if(booted) return; booted=true;
   const {data:p}=await sb.from('profiles').select('org_id,role').eq('id',user.id).maybeSingle(); if(!p){await sb.auth.signOut();show('vLogin');return}
   const r=await Promise.all([sb.from('jobs').select('id,name').order('name'), sb.from('claims').select('*'), sb.from('costs').select('id,job_id,cost_date,supplier,invoice_ref,description,amount,status,paid,due_date,terms_days,category'),
-    sb.from('timesheets').select('job_id,crew_id,week_start,d0,d1,d2,d3,d4,d5,d6,override_amount'), sb.from('crew').select('id,name,rate,basis'), sb.from('scope_items').select('id,rate'), sb.from('claim_lines').select('claim_id,scope_item_id,qty')]);
-  [jobs,claims,costs,ts,crew,scope,lines]=r.map(x=>x.data||[]);
+    sb.from('timesheets').select('job_id,crew_id,week_start,d0,d1,d2,d3,d4,d5,d6,override_amount'), sb.from('crew').select('id,name,rate,basis'), sb.from('scope_items').select('id,rate'), sb.from('claim_lines').select('claim_id,scope_item_id,qty'), sb.from('purchase_orders').select('job_id,po_no,supplier,total,status,order_date,delivery_date').eq('status','Ordered')]);
+  [jobs,claims,costs,ts,crew,scope,lines,pos]=r.map(x=>x.data||[]);
   $('job').innerHTML='<option value="">All jobs</option>'+jobs.map(j=>`<option value="${j.id}">${j.name}</option>`).join('');
   $('bank').value=S.bank; $('asOf').value=S.asOf||today(); $('wages').value=S.wages; $('claimLag').value=S.lag; $('gst').value=S.gst; $('weeks').value=S.weeks;
   ['bank','asOf','wages','claimLag','gst','weeks','job'].forEach(id=>$(id).onchange=()=>{S.bank=$('bank').value;S.asOf=$('asOf').value;S.wages=$('wages').value;S.lag=$('claimLag').value;S.gst=$('gst').value;S.weeks=$('weeks').value;save();render()});
@@ -110,6 +110,7 @@ function build(){
     if(val<=0) return; const due=c.due_date||addDays(c.period_to||asOf,21); items.push({date:addDays(due,lag),label:`${job.split(' — ')[0]} ${c.no}`,sub:tag,amount:val*g,kind:'in',overdue:due<asOf}); });
   costs.filter(c=>!jf||c.job_id===jf).filter(c=>c.status!=='Paid').forEach(c=>{ const owe=(+c.amount||0)-(+c.paid||0); if(owe<=0) return; const due=c.due_date||addDays(c.cost_date,+c.terms_days||30);
     items.push({date:due,label:`${c.supplier} ${c.invoice_ref||''}`,sub:(c.status==='To Confirm'?'to confirm · ':'')+(c.description||'').slice(0,60),amount:-owe*g,kind:'out',overdue:due<asOf}); });
+  (pos||[]).filter(c=>!jf||c.job_id===jf).forEach(c=>{ const amt=+c.total||0; if(amt<=0) return; const due=addDays(c.delivery_date||c.order_date||asOf,30); items.push({date:due,label:`${c.supplier} ${c.po_no||''}`,sub:'on order · PO not yet delivered · est. 30 days after delivery',amount:-amt*g,kind:'out',overdue:false}); });
   const wk=S.wages!==''&&S.wages!=null?+S.wages:wagesWeekly(jf);
   for(let i=0;i<N;i++){ if(wk>0) items.push({date:addDays(w0,i*7+4),label:'Wages (crew)',sub:S.wages?'your figure':'avg last 4 wks of timesheets',amount:-wk,kind:'wages'}); }
   S.extras.forEach(x=>{ if(!x.amount) return; const end=addDays(w0,N*7); let d=x.date; let n=0; do{ items.push({date:d,label:x.label||'Other',sub:x.every?'repeating':'your item',amount:(x.dir==='in'?1:-1)*Math.abs(+x.amount),kind:'other',overdue:d<asOf}); if(!x.every) break; if(x.every==='w') d=addDays(d,7); else if(x.every==='f') d=addDays(d,14); else { const t=new Date(d); t.setMonth(t.getMonth()+1); d=iso(t); } }while(d<end&&++n<60); });
