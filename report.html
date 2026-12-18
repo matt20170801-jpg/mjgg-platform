@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MJGG Weekly Site Report</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="GreenGuard">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root{--g:#1f4e3d;--g2:#2e7d5b;--bg:#f4f6f3;--ink:#1a1f1c;--mut:#6b746f;--line:#dde3df;--yellow:#fff2cc}
+  *{box-sizing:border-box} body{margin:0;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:var(--g);color:#fff;padding:10px 18px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:5} header h1{font-size:16px;margin:0;flex:1;font-weight:600} header button,header select{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:8px;padding:7px 10px;font:inherit} header select option{color:#000}
+  main{padding:14px 18px;max-width:1000px;margin:0 auto}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px}
+  h2{font-size:13px;margin:0 0 10px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em} h3{font-size:15px;margin:14px 0 6px;color:var(--g)}
+  label{display:block;font-size:12px;color:var(--mut);margin:0 0 3px} input,select,textarea{font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:#fff} textarea{width:100%;min-height:70px;background:var(--yellow)}
+  .row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end} .btn{padding:8px 13px;border:0;border-radius:9px;background:var(--g2);color:#fff;font-weight:600;cursor:pointer} .btn.secondary{background:#fff;color:var(--g);border:1.5px solid var(--g)}
+  table{width:100%;border-collapse:collapse;font-size:13px} th,td{padding:5px 7px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top} th{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.03em} td.l,th.l{text-align:left}
+  .bar{height:8px;background:#e6ebe8;border-radius:4px;overflow:hidden;min-width:80px} .bar i{display:block;height:100%;background:var(--g2)}
+  .kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px} .kpi div{background:#f8faf8;border:1px solid var(--line);border-radius:10px;padding:10px} .kpi b{display:block;font-size:20px} .kpi small{color:var(--mut)}
+  .photos{display:flex;flex-wrap:wrap;gap:6px} .photos figure{margin:0;width:calc(25% - 5px);text-align:center;font-size:10px;color:var(--mut)} .photos img{width:100%;height:130px;object-fit:cover;border-radius:6px;border:1px solid var(--line)}
+  .mut{color:var(--mut)} .hidden{display:none} .cover h1{font-size:22px;margin:0 0 2px;color:var(--g)} .cover .sub{color:var(--mut);margin-bottom:8px}
+  @media print{ header,.noprint{display:none!important} body{background:#fff;font-size:12px} main{padding:0;max-width:none} .card{border:0;padding:0 0 10px;margin:0;break-inside:avoid} textarea{border:0;background:transparent;padding:0;min-height:0;resize:none} .pagebreak{break-before:page} }
+</style>
+</head>
+<body>
+<header><h1>Weekly site report</h1><select id="job" class="hidden"></select><button id="btnOut" class="hidden">Sign out</button></header>
+<main>
+<section id="vLogin" class="card" style="max-width:420px;margin:40px auto"><h2>Sign in</h2><label>Email</label><input id="email" type="email" style="width:100%"><label style="margin-top:8px">Password</label><input id="pw" type="password" style="width:100%"><button class="btn" id="btnLogin" style="margin-top:12px;width:100%">Sign in</button><div id="loginMsg"></div></section>
+
+<section id="vR" class="hidden">
+  <div class="card noprint">
+    <div class="row">
+      <div><label>Week from</label><input id="from" type="date"></div><div><label>to</label><input id="to" type="date"></div>
+      <div><label>Report to</label><input id="toWhom" value="Jay / Craig – QA Build" style="width:220px"></div>
+      <button class="btn secondary" id="btnPrev">◂ Prev week</button><button class="btn secondary" id="btnNext">Next week ▸</button>
+      <button class="btn" id="btnPrint">Print / save PDF</button>
+    </div>
+    <p class="mut" style="margin:8px 0 0;font-size:12px">Everything below comes from the crew's field entries, deliveries and the platform. Yellow boxes are yours to type (saved on this device per week).</p>
+  </div>
+
+  <div class="card cover">
+    <h1 id="rTitle">Weekly Site Report</h1>
+    <div class="sub" id="rSub"></div>
+    <div class="kpi" id="rk"></div>
+  </div>
+
+  <div class="card"><h2>Summary of works this week</h2><textarea id="tSummary" placeholder="e.g. Completed planting P10 and villas 155–158; soil and mulch to P7 east; irrigation testing…"></textarea></div>
+
+  <div class="card"><h2>Progress by area</h2><table id="pt"><thead><tr><th class="l">Area</th><th>m²</th><th>This week: 140 / 200 / 300 / trees</th><th>Soil m³</th><th>Mulch m³</th><th>Hours</th><th class="l" style="width:150px">Overall</th></tr></thead><tbody></tbody></table></div>
+
+  <div class="card"><h2>Daily log</h2><table id="dt"><thead><tr><th class="l">Date</th><th class="l">Area</th><th class="l">Activity</th><th>Crew</th><th>Hrs</th><th class="l">Notes</th></tr></thead><tbody></tbody></table></div>
+
+  <div class="card"><h2>Deliveries received</h2><table id="dl"><thead><tr><th class="l">Date</th><th class="l">Supplier</th><th class="l">Docket</th><th class="l">Product</th><th>Qty</th><th class="l">To area</th></tr></thead><tbody></tbody></table></div>
+
+  <div class="card"><h2>Issues / delays / items needing client attention</h2><textarea id="tIssues" placeholder="e.g. Vehicle damage to P11 roundabout plants (variation raised); civil levels at P9 not ready…"></textarea></div>
+  <div class="card"><h2>Planned next week</h2><textarea id="tNext" placeholder="e.g. P9 turf prep; villas 176–179 soil; PC-05 submission…"></textarea></div>
+  <div class="card"><h2>Variations / claims status</h2><div id="rClaims"></div></div>
+
+  <div class="card pagebreak"><h2>Site photos</h2><div class="photos" id="photos"></div></div>
+  <p class="mut" style="font-size:11px">Match International Pty Ltd T/A MJ GreenGuard Landscaping · QBCC 15471933 · 5/22 Magnolia Drive, Brookwater QLD 4300 · admin@mjgreenguardlandscaping.com.au</p>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+const CFG_KEY='mjgg:cfg'; let cfg=null; try{cfg=JSON.parse(localStorage.getItem(CFG_KEY)||'null')}catch(e){}
+if(!cfg||!cfg.url||!cfg.key){ const url=prompt('Supabase Project URL:','https://xlmfkmswvwwddtkiuccz.supabase.co'); const key=url?prompt('anon public key:'):null; if(url&&key){cfg={url:url.trim(),key:key.trim()};localStorage.setItem(CFG_KEY,JSON.stringify(cfg));} else { document.body.innerHTML='<main><div class="card">Open the MJGG platform (index.html) on this device first and connect it.</div></main>'; throw new Error('no cfg'); } }
+const sb=supabase.createClient(cfg.url,cfg.key); const $=id=>document.getElementById(id);
+const iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10); const addDays=(s,n)=>{const d=new Date(s);d.setDate(d.getDate()+n);return iso(d)}; const monday=s=>{const d=new Date(s);const k=(d.getDay()+6)%7;d.setDate(d.getDate()-k);return iso(d)};
+const dmy=s=>{const d=new Date(s);return d.getDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()]+' '+d.getFullYear()}; const fq=n=>{n=+n||0;return Number.isInteger(n)?n:Math.round(n*10)/10};
+const sizes=['140','200','300','100l','200l','400l','2000l']; let user=null,booted=false,prof=null,jobs=[],job=null;
+function show(v){['vLogin','vR'].forEach(x=>$(x).classList.toggle('hidden',x!==v)); $('job').classList.toggle('hidden',v==='vLogin'); $('btnOut').classList.toggle('hidden',v==='vLogin')}
+$('btnLogin').onclick=async()=>{const {error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('pw').value}); if(error) $('loginMsg').textContent=error.message};
+$('btnOut').onclick=async()=>{await sb.auth.signOut();location.reload()};
+sb.auth.onAuthStateChange((_e,s)=>{user=s?.user||null; if(user) start(); else show('vLogin')});
+async function start(){ if(booted) return; booted=true; const {data:p}=await sb.from('profiles').select('org_id,full_name').eq('id',user.id).maybeSingle(); if(!p){await sb.auth.signOut();show('vLogin');return} prof=p;
+  const {data:j}=await sb.from('jobs').select('*').order('name'); jobs=j||[]; $('job').innerHTML=jobs.map(x=>`<option value="${x.id}">${x.name}</option>`).join(''); const last=localStorage.getItem('mjgg_job'); if(last&&jobs.find(x=>x.id===last)) $('job').value=last;
+  const m=monday(iso(new Date())); $('from').value=addDays(m,-7); $('to').value=addDays(m,-1); // last full week by default
+  $('job').onchange=()=>{localStorage.setItem('mjgg_job',$('job').value);render()}; $('from').onchange=$('to').onchange=$('toWhom').onchange=render;
+  $('btnPrev').onclick=()=>{$('from').value=addDays($('from').value,-7);$('to').value=addDays($('to').value,-7);render()}; $('btnNext').onclick=()=>{$('from').value=addDays($('from').value,7);$('to').value=addDays($('to').value,7);render()};
+  $('btnPrint').onclick=()=>window.print(); ['tSummary','tIssues','tNext'].forEach(id=>$(id).onchange=()=>localStorage.setItem(key(id),$(id).value));
+  show('vR'); render(); }
+const key=id=>`mjgg:report:${$('job').value}:${$('from').value}:${id}`;
+async function render(){ job=jobs.find(x=>x.id===$('job').value); const from=$('from').value,to=$('to').value;
+  ['tSummary','tIssues','tNext'].forEach(id=>$(id).value=localStorage.getItem(key(id))||'');
+  const [{data:areas},{data:ents},{data:allEnts},{data:dels},{data:claims},{data:scope}]=await Promise.all([
+    sb.from('areas').select('*').eq('job_id',job.id).order('sort'),
+    sb.from('area_entries').select('*').eq('job_id',job.id).gte('entry_date',from).lte('entry_date',to).order('entry_date'),
+    sb.from('area_entries').select('area_id,p_140,p_200,p_300,p_100l,p_200l,p_400l,p_2000l,soil_m3,mulch_m3,pct_complete,entry_date').eq('job_id',job.id).lte('entry_date',to).order('entry_date'),
+    sb.from('deliveries').select('*').eq('job_id',job.id).gte('delivery_date',from).lte('delivery_date',to).order('delivery_date'),
+    sb.from('claims').select('no,status,certified,received,due_date,period_from,period_to').eq('job_id',job.id).order('no'),
+    sb.from('scope_items').select('code,kind,variation_no,variation_status,description,qty,rate').eq('job_id',job.id).neq('kind','Original Contract')]);
+  const A=areas||[], E=ents||[], ALL=allEnts||[], D=dels||[];
+  $('rTitle').textContent=`Weekly Site Report — ${job.name}`; $('rSub').textContent=`Week ${dmy(from)} – ${dmy(to)} · Prepared for ${$('toWhom').value} · by ${prof.full_name||user.email} · ${dmy(iso(new Date()))}`;
+  const sum=(arr,f)=>arr.reduce((a,x)=>a+(+f(x)||0),0); const plants=e=>sizes.reduce((a,k)=>a+(+e['p_'+k]||0),0);
+  const cum=a=>{const e=ALL.filter(x=>x.area_id===a.id); const o={pct:null}; sizes.forEach(k=>o[k]=sum(e,x=>x['p_'+k])); o.soil=sum(e,x=>x.soil_m3); o.mulch=sum(e,x=>x.mulch_m3); e.forEach(x=>{if(x.pct_complete!=null)o.pct=+x.pct_complete}); const plan=sizes.reduce((s,k)=>s+(+a['to_'+k]||0),0),done=sizes.reduce((s,k)=>s+o[k],0); o.pctCalc=o.pct??(plan?Math.min(100,Math.round(done/plan*100)):0); return o;};
+  const overall=A.length?Math.round(A.reduce((s,a)=>s+cum(a).pctCalc*(+a.area_m2||0),0)/Math.max(1,A.reduce((s,a)=>s+(+a.area_m2||0),0))):0;
+  $('rk').innerHTML=[['Days on site',new Set(E.map(e=>e.entry_date)).size],['Crew hours',fq(sum(E,e=>e.hours))],['Plants installed',sum(E,plants).toLocaleString()],['Soil placed m³',fq(sum(E,e=>e.soil_m3))],['Mulch placed m³',fq(sum(E,e=>e.mulch_m3))],['Deliveries',D.length],['Overall (m² weighted)',overall+'%']].map(([k,v])=>`<div><small>${k}</small><b>${v}</b></div>`).join('');
+  $('pt').querySelector('tbody').innerHTML=A.map(a=>{const e=E.filter(x=>x.area_id===a.id); const c=cum(a); const tw=`${sum(e,x=>x.p_140)} / ${sum(e,x=>x.p_200)} / ${sum(e,x=>x.p_300)} / ${sum(e,x=>+x.p_100l+ +x.p_200l+ +x.p_400l+ +x.p_2000l)}`;
+    return `<tr><td class="l"><b>${a.code}</b> ${a.name||''}</td><td>${fq(a.area_m2)}</td><td>${e.length?tw:'<span class="mut">–</span>'}</td><td>${e.length?fq(sum(e,x=>x.soil_m3)):''}</td><td>${e.length?fq(sum(e,x=>x.mulch_m3)):''}</td><td>${e.length?fq(sum(e,x=>x.hours)):''}</td><td class="l"><div class="bar"><i style="width:${c.pctCalc}%"></i></div><small class="mut">${c.pctCalc}% · ${a.status}</small></td></tr>`}).join('')||'<tr><td colspan="7" class="l mut">No areas set up.</td></tr>';
+  const an={}; A.forEach(a=>an[a.id]=a.code);
+  $('dt').querySelector('tbody').innerHTML=E.map(e=>`<tr><td class="l">${dmy(e.entry_date).slice(0,6)}</td><td class="l">${an[e.area_id]||''}</td><td class="l">${e.activity||''} ${plants(e)?'· '+plants(e)+' plants':''}${e.soil_m3?' · soil '+fq(e.soil_m3)+'m³':''}${e.mulch_m3?' · mulch '+fq(e.mulch_m3)+'m³':''}</td><td>${e.crew_count||''}</td><td>${fq(e.hours)||''}</td><td class="l">${e.note||''}</td></tr>`).join('')||'<tr><td colspan="6" class="l mut">No entries logged this week.</td></tr>';
+  $('dl').querySelector('tbody').innerHTML=D.map(d=>`<tr><td class="l">${dmy(d.delivery_date).slice(0,6)}</td><td class="l">${d.supplier||''}</td><td class="l">${d.docket_no||''}</td><td class="l">${d.product||''}</td><td>${fq(d.qty)} ${d.unit||''}</td><td class="l">${an[d.area_id]||''}</td></tr>`).join('')||'<tr><td colspan="6" class="l mut">None recorded.</td></tr>';
+  const vars={}; (scope||[]).forEach(s=>{const k=s.variation_no||(s.code||'').split('-')[0]; vars[k]=vars[k]||{status:s.variation_status,val:0,n:0}; vars[k].val+=(+s.qty||0)*(+s.rate||0); vars[k].n++;});
+  $('rClaims').innerHTML='<table><thead><tr><th class="l">Claim</th><th class="l">Period</th><th class="l">Status</th><th>Certified ex GST</th><th>Received</th></tr></thead><tbody>'+(claims||[]).map(c=>`<tr><td class="l"><b>${c.no}</b></td><td class="l">${c.period_from||''} – ${c.period_to||''}</td><td class="l">${c.status}${c.status!=='Paid'&&c.due_date&&c.due_date<iso(new Date())?' <b style="color:#b91c1c">(overdue '+c.due_date+')</b>':''}</td><td>${c.certified?'$'+Math.round(c.certified).toLocaleString():''}</td><td>${c.received?'$'+Math.round(c.received).toLocaleString():''}</td></tr>`).join('')+'</tbody></table>'+(Object.keys(vars).length?'<p style="margin:8px 0 0"><b>Variations:</b> '+Object.entries(vars).map(([k,v])=>`${k} ${v.status||''} $${Math.round(v.val).toLocaleString()}`).join(' · ')+' (ex GST)</p>':'');
+  const ph=[]; E.forEach(e=>(e.photos||[]).forEach(p=>ph.push({path:p.path,cap:`${an[e.area_id]||''} · ${dmy(e.entry_date).slice(0,6)}`}))); if(!ph.length){$('photos').innerHTML='<span class="mut">No photos this week.</span>';return}
+  const {data}=await sb.storage.from('site-photos').createSignedUrls(ph.map(p=>p.path),3600); $('photos').innerHTML=(data||[]).map((d,i)=>d.signedUrl?`<figure><img src="${d.signedUrl}"><figcaption>${ph[i].cap}</figcaption></figure>`:'').join('');
+}
+</script>
+<script>if("serviceWorker" in navigator&&location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
+</body>
+</html>
