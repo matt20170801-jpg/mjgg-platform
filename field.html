@@ -95,6 +95,7 @@
     <button class="btn secondary" id="btnHours">Crew hours today</button>
     <button class="btn secondary" id="btnPrestart">Pre-start / toolbox talk</button>
     <button class="btn secondary" id="btnDelivery">Log a delivery docket</button>
+    <a class="btn secondary" id="btnDefects" href="./defects.html" style="display:inline-block;text-decoration:none;text-align:center">Defects / maintenance</a>
   </div>
 </section>
 
@@ -246,7 +247,7 @@ async function start(){
   $('title').textContent='MJGG Field · '+(prof.full_name||user.email.split('@')[0]);
   const {data,error}=await sb.from('jobs').select('id,name,site_lat,site_lng').order('name'); window.__jobs=data||[];
   if(error){ msg('loginMsg','Signed in but cannot read jobs: '+error.message,'err'); show('vLogin'); return; }
-  jobs=data; $('job').innerHTML=jobs.map(j=>`<option value="${j.id}">${j.name}</option>`).join('');
+  jobs=data; $('job').innerHTML=jobs.map(j=>`<option value="${j.id}">${j.name}</option>`).join(''); const _dl=$('btnDefects'); const _sync=()=>{ _dl.href='./defects.html?job='+encodeURIComponent($('job').value||''); }; $('job').addEventListener('change',_sync); setTimeout(_sync,0);
   const last=localStorage.getItem('mjgg_job'); if(last && jobs.find(j=>j.id===last)) $('job').value=last;
   $('job').onchange=()=>{ localStorage.setItem('mjgg_job',$('job').value); loadAreas(); };
   await loadAreas(); show('vAreas');
