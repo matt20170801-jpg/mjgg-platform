@@ -33,16 +33,16 @@
   <div class="tiles">
     <a class="tile" href="./field.html"><b>Field</b><small>Hoy: today's entry, hours, pre-start, dockets</small></a>
     <a class="tile" href="./index.html"><b>Platform</b><small>jobs, scope, costs, timesheets, claims</small></a>
-    <a class="tile" href="./claim.html"><b>Claims</b><small>build PC claim from site progress</small></a>
-    <a class="tile" href="./cashflow.html"><b>Cashflow</b><small>13 weeks in / out / balance</small></a>
-    <a class="tile" href="./jobpl.html"><b>Job P&amp;L</b><small>earned vs spent, margin, cost to complete</small></a>
-    <a class="tile" href="./payables.html"><b>Payables</b><small>pay run, overdue, remittances</small></a>
-    <a class="tile" href="./payroll.html"><b>Payroll week</b><small>hours × rates, edit, CSV for bookkeeper</small></a>
-    <a class="tile" href="./pipeline.html"><b>Pipeline</b><small>leads, quotes, won, follow-ups</small></a>
-    <a class="tile" href="./quote.html"><b>Quote builder</b><small>price from rate library → pipeline</small></a>
-    <a class="tile" href="./pipeline.html#rates"><b>Rate library</b><small>cost / sell / source</small></a>
-    <a class="tile" href="./program.html"><b>Program</b><small>Gantt + crew load</small></a>
-    <a class="tile" href="./report.html"><b>Weekly report</b><small>client site report + photos</small></a>
+    <a class="tile money" href="./claim.html"><b>Claims</b><small>build PC claim from site progress</small></a>
+    <a class="tile money" href="./cashflow.html"><b>Cashflow</b><small>13 weeks in / out / balance</small></a>
+    <a class="tile money" href="./jobpl.html"><b>Job P&amp;L</b><small>earned vs spent, margin, cost to complete</small></a>
+    <a class="tile money" href="./payables.html"><b>Payables</b><small>pay run, overdue, remittances</small></a>
+    <a class="tile money" href="./payroll.html"><b>Payroll week</b><small>hours × rates, edit, CSV for bookkeeper</small></a>
+    <a class="tile money" href="./pipeline.html"><b>Pipeline</b><small>leads, quotes, won, follow-ups</small></a>
+    <a class="tile money" href="./quote.html"><b>Quote builder</b><small>price from rate library → pipeline</small></a>
+    <a class="tile money" href="./pipeline.html#rates"><b>Rate library</b><small>cost / sell / source</small></a>
+    <a class="tile money" href="./program.html"><b>Program</b><small>Gantt + crew load</small></a>
+    <a class="tile money" href="./report.html"><b>Weekly report</b><small>client site report + photos</small></a>
     <a class="tile" href="./photos.html"><b>Site photos</b><small>gallery, lightbox, claim-pack sheet</small></a>
   </div>
 </section>
@@ -59,7 +59,7 @@ $('btnOut').onclick=async()=>{await sb.auth.signOut();location.reload()};
 sb.auth.onAuthStateChange((_e,s)=>{user=s?.user||null; if(user) start(); else show('vLogin')});
 async function start(){ if(booted) return; booted=true; const {data:p}=await sb.from('profiles').select('full_name,role').eq('id',user.id).maybeSingle(); if(!p){await sb.auth.signOut();show('vLogin');return}
   $('who').textContent=(p.full_name||user.email)+(p.role?' · '+p.role:''); show('vH'); const t=iso(new Date()); $('today').textContent=new Date().toLocaleDateString('en-AU',{weekday:'long',day:'numeric',month:'long'});
-  const money=p.role==='owner'||p.role==='admin';
+  const money=p.role==='owner'||p.role==='admin'; if(!money) document.querySelectorAll('.tile.money').forEach(x=>x.remove());
   const q=[sb.from('area_entries').select('entry_date,hours,p_140,p_200,p_300,p_100l,p_200l,p_400l,p_2000l,note,areas(code)').gte('entry_date',addDays(t,-7)).order('entry_date',{ascending:false}),
            sb.from('safety_records').select('rec_date,kind,title').gte('rec_date',addDays(t,-7)),
            sb.from('pipeline').select('name,stage,follow_up,quote_ex').in('stage',['Lead','Quoting','Quoted'])];
