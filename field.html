@@ -109,6 +109,7 @@
     <button class="btn" id="btnSaveHours">Save hours</button>
     <div id="hMsg"></div>
   </div>
+  <div class="card"><h2>This week so far (all jobs)</h2><div id="hWeek" class="help">—</div></div>
 </section>
 
 <!-- PRESTART -->
@@ -342,7 +343,9 @@ async function loadHours(){ const ws=mondayOf($('hDate').value), di=(new Date($(
   const {data:ts}=await sb.from('timesheets').select('id,crew_id,d0,d1,d2,d3,d4,d5,d6,area').eq('job_id',$('job').value).eq('week_start',ws);
   const by={}; (ts||[]).forEach(t=>by[t.crew_id]=t); if(ts&&ts[0]&&ts[0].area&&!$('hArea').value) $('hArea').value=ts[0].area;
   $('hList').innerHTML=crewList.map(c=>`<div class="row" style="align-items:center;margin-top:6px"><div style="flex:2">${c.name}</div><div><input class="hrs" data-id="${c.id}" type="number" inputmode="decimal" min="0" max="16" step="0.5" value="${by[c.id]?.['d'+di]??''}" placeholder="0"></div></div>`).join('')||'<p class="help">No crew on the list yet — add people in the platform.</p>';
-  $('hList').dataset.ws=ws; $('hList').dataset.di=di; }
+  $('hList').dataset.ws=ws; $('hList').dataset.di=di; weekSummary(ws).catch(()=>{}); }
+async function weekSummary(ws){ const {data:all}=await sb.from('timesheets').select('crew_id,job_id,d0,d1,d2,d3,d4,d5,d6').eq('week_start',ws); const rows=all||[]; if(!rows.length){ $('hWeek').innerHTML='No hours saved for this week yet.'; return; } const D=['Mon','Tue','Wed','Thu','Fri','Sat','Sun']; const by={}; rows.forEach(t=>{ const k=t.crew_id; by[k]=by[k]||{h:[0,0,0,0,0,0,0],jobs:new Set()}; for(let i=0;i<7;i++) by[k].h[i]+=+t['d'+i]||0; by[k].jobs.add(t.job_id); }); const nm=id=>crewList.find(c=>c.id===id)?.name||'?'; const list=Object.entries(by).sort((a,b)=>nm(a[0]).localeCompare(nm(b[0])));
+  $('hWeek').innerHTML='<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr><th style="text-align:left">Crew</th>'+D.map(d=>'<th style="text-align:right;font-weight:500;color:var(--mut)">'+d+'</th>').join('')+'<th style="text-align:right">Total</th></tr></thead><tbody>'+list.map(([k,v])=>{ const tot=v.h.reduce((a,b)=>a+b,0); return '<tr><td style="padding:4px 0">'+nm(k)+(v.jobs.size>1?' <span class="help">('+v.jobs.size+' jobs)</span>':'')+'</td>'+v.h.map(x=>'<td style="text-align:right;padding:4px 2px">'+(x?x:'')+'</td>').join('')+'<td style="text-align:right;font-weight:600">'+tot+'</td></tr>'; }).join('')+'</tbody></table></div><small class="help">Week starting '+ws+'. Totals include every job. Over 38 h means overtime — let Matt know.</small>'; }
 $('btnSaveHours').onclick=async()=>{ const b=$('btnSaveHours'); b.disabled=true; msg('hMsg','Saving…');
   try{ const ws=$('hList').dataset.ws, di=$('hList').dataset.di; const {data:ts}=await sb.from('timesheets').select('id,crew_id').eq('job_id',$('job').value).eq('week_start',ws); const by={}; (ts||[]).forEach(t=>by[t.crew_id]=t.id); let n=0;
     for(const inp of document.querySelectorAll('#hList input.hrs')){ const v=inp.value===''?null:+inp.value; if(v===null&&!by[inp.dataset.id]) continue; const row={['d'+di]:v, area:$('hArea').value||null};
