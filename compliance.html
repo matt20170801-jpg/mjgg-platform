@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MJGG Compliance</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="GreenGuard">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root{--g:#1f4e3d;--g2:#2e7d5b;--bg:#f4f6f3;--ink:#1a1f1c;--mut:#6b746f;--line:#dde3df;--yellow:#fff2cc;--red:#b91c1c;--amber:#b45309;--ok:#15803d}
+  *{box-sizing:border-box} body{margin:0;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:var(--g);color:#fff;padding:10px 18px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:5} header h1{font-size:16px;margin:0;flex:1;font-weight:600} header button,header a{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:8px;padding:7px 10px;font:inherit;cursor:pointer;text-decoration:none}
+  main{padding:14px 18px;max-width:1250px;margin:0 auto}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+  h2{font-size:13px;margin:0 0 10px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+  label{display:block;font-size:12px;color:var(--mut);margin:0 0 3px} input,select{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:#fff} input.y{background:var(--yellow)}
+  .row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end} .btn{padding:8px 13px;border:0;border-radius:9px;background:var(--g2);color:#fff;font-weight:600;cursor:pointer} .btn.secondary{background:#fff;color:var(--g);border:1.5px solid var(--g)} .btn.sm{padding:3px 8px;font-size:12px}
+  .mut{color:var(--mut)} .hidden{display:none} .neg{color:var(--red);font-weight:600} .amb{color:var(--amber);font-weight:600} .ok{color:var(--ok)}
+  .kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px} .kpi div{background:#f8faf8;border:1px solid var(--line);border-radius:10px;padding:10px;cursor:pointer} .kpi div.on{outline:2px solid var(--g2)} .kpi b{display:block;font-size:19px;margin-top:2px} .kpi small{color:var(--mut)}
+  table{width:100%;border-collapse:collapse;font-size:13px} th,td{padding:4px 5px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle} th{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.03em} tr.kind td{background:#eef3ef;font-weight:700;color:var(--g)}
+  td input,td select{padding:3px 5px;font-size:12px;width:100%} td input.d{width:125px} td input.n{width:60px;text-align:right} td select{width:auto}
+  tr.exp td.when{color:var(--red);font-weight:700} tr.soon td.when{color:var(--amber);font-weight:700}
+  .pill{display:inline-block;padding:1px 7px;border-radius:10px;font-size:11px;background:#eef3ef;color:var(--g)}
+  @media print{header,.noprint{display:none!important} body{background:#fff;font-size:11px} .card{border:0} main{padding:0;max-width:none} td input,td select{border:0;background:transparent;padding:0}}
+</style>
+</head>
+<body>
+<header><h1>Compliance &amp; expiries</h1><a href="./hub.html">Hub</a><button id="btnOut" class="hidden">Sign out</button></header>
+<main>
+<section id="vLogin" class="card" style="max-width:420px;margin:40px auto"><h2>Sign in</h2><label>Email</label><input id="email" type="email" style="width:100%"><label style="margin-top:8px">Password</label><input id="pw" type="password" style="width:100%"><button class="btn" id="btnLogin" style="margin-top:12px;width:100%">Sign in</button><div id="loginMsg"></div></section>
+<section id="vC" class="hidden">
+  <div class="card noprint"><div class="kpi" id="k"></div><p class="mut" style="margin:8px 0 0;font-size:12px">Licences, insurances, registrations, crew tickets, plant services, contract dates. Yellow cells save as you leave them. Set an <b>expiry</b> and a <b>warn-before</b> (days) and the hub will nag you in time. Attach the certificate so you can send it to a client from your phone.</p></div>
+  <div class="card noprint"><div class="row">
+    <div><label>Kind</label><select id="nKind"><option>Licence</option><option>Insurance</option><option>Registration</option><option>Ticket</option><option>Plant service</option><option>Subcontractor</option><option>Contract</option><option>Admin</option><option>Other</option></select></div>
+    <div><label>Name</label><input id="nName" placeholder="e.g. Public liability" style="width:240px"></div>
+    <div><label>Holder</label><input id="nHolder" placeholder="person / vehicle / machine" style="width:170px"></div>
+    <div><label>Expires</label><input id="nExp" type="date"></div>
+    <div><label>Warn (days)</label><input id="nLead" type="number" value="30" style="width:80px"></div>
+    <button class="btn" id="btnAdd">+ Add</button><button class="btn secondary" id="btnPrint">Print</button><span id="msg" class="mut"></span>
+  </div></div>
+  <div class="card"><table id="t"></table></div>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+const CFG_KEY='mjgg:cfg'; let cfg=null; try{cfg=JSON.parse(localStorage.getItem(CFG_KEY)||'null')}catch(e){}
+if(!cfg||!cfg.url||!cfg.key){ const url=prompt('Supabase Project URL:','https://xlmfkmswvwwddtkiuccz.supabase.co'); const key=url?prompt('anon public key:'):null; if(url&&key){cfg={url:url.trim(),key:key.trim()};localStorage.setItem(CFG_KEY,JSON.stringify(cfg));} else { document.body.innerHTML='<main><div class="card">Open the MJGG platform (index.html) on this device first and connect it.</div></main>'; throw new Error('no cfg'); } }
+const sb=supabase.createClient(cfg.url,cfg.key); const $=id=>document.getElementById(id); const esc=s=>String(s??'').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10); const addDays=(s,n)=>{const d=new Date(s);d.setDate(d.getDate()+n);return iso(d)}; const today=()=>iso(new Date());
+const KINDS=['Licence','Insurance','Registration','Ticket','Plant service','Subcontractor','Contract','Admin','Other'];
+let user=null,booted=false,prof=null,rows=[],filter='';
+function show(v){['vLogin','vC'].forEach(x=>$(x).classList.toggle('hidden',x!==v)); $('btnOut').classList.toggle('hidden',v==='vLogin')}
+$('btnLogin').onclick=async()=>{const {error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('pw').value}); if(error) $('loginMsg').textContent=error.message};
+$('btnOut').onclick=async()=>{await sb.auth.signOut();location.reload()}; $('btnPrint').onclick=()=>window.print();
+sb.auth.onAuthStateChange((_e,s)=>{user=s?.user||null; if(user) start(); else show('vLogin')});
+async function start(){ if(booted) return; booted=true; const {data:p}=await sb.from('profiles').select('org_id,full_name,role').eq('id',user.id).maybeSingle(); if(!p){await sb.auth.signOut();show('vLogin');return} prof=p; $('btnAdd').onclick=add; show('vC'); await load(); }
+const state=r=>{ if(r.status==='N/A') return 'na'; if(!r.expires_on) return 'nodate'; const t=today(); if(r.expires_on<t) return 'exp'; if(r.expires_on<=addDays(t,r.lead_days??30)) return 'soon'; return 'ok'; };
+async function load(){ const {data,error}=await sb.from('compliance_items').select('*').order('kind').order('expires_on',{nullsFirst:false}); if(error){$('msg').textContent=error.message;return} rows=data||[]; render(); }
+function render(){ const n={exp:0,soon:0,ok:0,nodate:0,na:0}; rows.forEach(r=>n[state(r)]++);
+  $('k').innerHTML=[['','All items',rows.length],['exp','Expired',n.exp],['soon','Due soon',n.soon],['nodate','No date set',n.nodate],['ok','Current',n.ok]].map(([f,l,v])=>`<div data-f="${f}" class="${filter===f?'on':''}"><small>${l}</small><b class="${f==='exp'&&v?'neg':f==='soon'&&v?'amb':''}">${v}</b></div>`).join('');
+  $('k').querySelectorAll('div[data-f]').forEach(d=>d.onclick=()=>{filter=d.dataset.f;render()});
+  const list=rows.filter(r=>!filter||state(r)===filter); let html=`<thead><tr><th>Name</th><th>Ref</th><th>Holder</th><th>Issued</th><th>Expires</th><th>Warn</th><th>Status</th><th>Note</th><th>File</th><th class="noprint"></th></tr></thead><tbody>`; let last=null;
+  list.forEach(r=>{ if(r.kind!==last){ html+=`<tr class="kind"><td colspan="10">${esc(r.kind)}</td></tr>`; last=r.kind; } const st=state(r); const days=r.expires_on?Math.round((new Date(r.expires_on)-new Date(today()))/86400000):null;
+    html+=`<tr class="${st}" data-id="${r.id}"><td><input class="y" data-k="name" value="${esc(r.name)}" style="min-width:200px"></td><td><input class="y" data-k="ref" value="${esc(r.ref)}" style="width:110px"></td><td><input class="y" data-k="holder" value="${esc(r.holder)}" style="width:150px"></td><td><input class="d" type="date" data-k="issued_on" value="${r.issued_on||''}"></td><td class="when"><input class="d y" type="date" data-k="expires_on" value="${r.expires_on||''}">${days!=null?`<div style="font-size:11px">${days<0?Math.abs(days)+' days ago':days===0?'today':'in '+days+' days'}</div>`:''}</td><td><input class="n y" type="number" data-k="lead_days" value="${r.lead_days??30}"></td><td><select data-k="status">${['Current','Renewing','Expired','N/A'].map(o=>`<option ${r.status===o?'selected':''}>${o}</option>`).join('')}</select></td><td><input class="y" data-k="note" value="${esc(r.note)}" style="min-width:240px"></td><td class="noprint">${r.file_path?`<a href="#" class="dl" data-p="${esc(r.file_path)}">open</a> · `:''}<label class="pill" style="cursor:pointer">attach<input type="file" class="up" style="display:none" accept="image/*,application/pdf"></label></td><td class="noprint"><button class="btn sm secondary del">✕</button></td></tr>`; });
+  html+='</tbody>'; $('t').innerHTML=list.length?html:'<tr><td class="mut">Nothing here.</td></tr>';
+  $('t').querySelectorAll('[data-k]').forEach(el=>el.onchange=async()=>{ const id=el.closest('tr').dataset.id; const k=el.dataset.k; let v=el.value; if(k==='lead_days') v=+v||0; if(v==='') v=null; const {error}=await sb.from('compliance_items').update({[k]:v,updated_at:new Date().toISOString()}).eq('id',id); if(error) return alert(error.message); const r=rows.find(x=>x.id===id); r[k]=v; if(k==='expires_on'||k==='status'||k==='lead_days') render(); });
+  $('t').querySelectorAll('.del').forEach(b=>b.onclick=async()=>{ const id=b.closest('tr').dataset.id; const r=rows.find(x=>x.id===id); if(!confirm('Delete "'+r.name+'"?')) return; const {error}=await sb.from('compliance_items').delete().eq('id',id); if(error) return alert(error.message); rows=rows.filter(x=>x.id!==id); render(); });
+  $('t').querySelectorAll('.dl').forEach(a=>a.onclick=async e=>{ e.preventDefault(); const {data,error}=await sb.storage.from('compliance').createSignedUrl(a.dataset.p,600); if(error) return alert(error.message); window.open(data.signedUrl,'_blank'); });
+  $('t').querySelectorAll('.up').forEach(i=>i.onchange=async()=>{ const f=i.files[0]; if(!f) return; const id=i.closest('tr').dataset.id; const ext=(f.name.split('.').pop()||'bin').toLowerCase(); const path=`${prof.org_id}/${id}/${Date.now()}.${ext}`; $('msg').textContent='Uploading…'; const {error}=await sb.storage.from('compliance').upload(path,f,{contentType:f.type||'application/octet-stream'}); if(error){ $('msg').textContent=''; return alert(error.message); } const {error:e2}=await sb.from('compliance_items').update({file_path:path}).eq('id',id); if(e2) return alert(e2.message); rows.find(x=>x.id===id).file_path=path; $('msg').textContent='Attached'; setTimeout(()=>$('msg').textContent='',3000); render(); }); }
+async function add(){ const name=$('nName').value.trim(); if(!name) return alert('Name?'); const row={org_id:prof.org_id,kind:$('nKind').value,name,holder:$('nHolder').value||null,expires_on:$('nExp').value||null,lead_days:+$('nLead').value||30,status:'Current',created_by:user.email}; const {data,error}=await sb.from('compliance_items').insert(row).select().single(); if(error) return alert(error.message); rows.push(data); $('nName').value=''; $('nHolder').value=''; $('nExp').value=''; filter=''; render(); }
+</script>
+<script>if("serviceWorker" in navigator&&location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
+</body>
+</html>
