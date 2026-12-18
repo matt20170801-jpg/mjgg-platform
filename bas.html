@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MJGG BAS estimate</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="GreenGuard">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root{--g:#1f4e3d;--g2:#2e7d5b;--bg:#f4f6f3;--ink:#1a1f1c;--mut:#6b746f;--line:#dde3df;--yellow:#fff2cc;--red:#b91c1c;--ok:#15803d;--amber:#b45309}
+  *{box-sizing:border-box} body{margin:0;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:var(--g);color:#fff;padding:10px 18px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:5} header h1{font-size:16px;margin:0;flex:1;font-weight:600} header button,header a,header select{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:8px;padding:7px 10px;font:inherit;cursor:pointer;text-decoration:none} header select option{color:#000}
+  main{padding:14px 18px;max-width:980px;margin:0 auto}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+  h2{font-size:13px;margin:0 0 10px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+  label{display:block;font-size:12px;color:var(--mut);margin:0 0 3px} input,select{font:inherit;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:#fff}
+  .btn{padding:8px 14px;border:0;border-radius:8px;background:var(--g2);color:#fff;font-weight:600;cursor:pointer;font:inherit} .btn.secondary{background:#fff;color:var(--g);border:1.5px solid var(--g)} .btn.sm{padding:4px 8px;font-size:12px;font-weight:500}
+  .mut{color:var(--mut)} .hidden{display:none} .neg{color:var(--red)} .ok{color:var(--ok)} .amber{color:var(--amber)}
+  .kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px} .kpi div{background:#f8faf8;border:1px solid var(--line);border-radius:10px;padding:10px} .kpi b{display:block;font-size:20px;margin-top:2px} .kpi small{color:var(--mut);display:block}
+  table{width:100%;border-collapse:collapse;font-size:13px} th,td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top} th{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.03em} td.r,th.r{text-align:right} tr.tot td{font-weight:700;border-top:2px solid var(--line)} tr.sub td{color:var(--mut);font-size:12px}
+  .hd{display:none}
+  @media print{ body{background:#fff;font-size:12px} header,.noprint{display:none!important} .card{border:0;padding:0;margin-bottom:16px} main{padding:0;max-width:none} .hd{display:flex;justify-content:space-between;border-bottom:3px solid var(--g);padding-bottom:8px;margin-bottom:14px} .hd h1{font-size:20px;margin:0;color:var(--g)} }
+</style>
+</head>
+<body>
+<header><h1>BAS estimate</h1><select id="qtr"></select><a href="./hub.html">Hub</a><button id="btnOut" class="hidden">Sign out</button></header>
+<main>
+<section id="vLogin" class="card" style="max-width:420px;margin:40px auto"><h2>Sign in</h2><label>Email</label><input id="email" type="email" style="width:100%"><label style="margin-top:8px">Password</label><input id="pw" type="password" style="width:100%"><button class="btn" id="btnLogin" style="margin-top:12px;width:100%">Sign in</button><div id="loginMsg"></div></section>
+<section id="vB" class="hidden">
+  <div class="hd" id="hd"></div>
+  <div class="card noprint"><div class="kpi" id="k"></div>
+    <p class="mut" style="margin:8px 0 0;font-size:12px"><b>Estimate only, accrual basis</b> — built from the platform's claims (by period end) and costs (by invoice date). Your accountant / Xero is the source of truth for the lodged BAS; use this to see what's coming and to check nothing is missing. GST on purchases assumes 10% on every cost unless it's marked GST-free in the note (receipts page does this) or is a wage / reimbursement line. Wages (W1) are estimated from timesheets × crew rates; PAYG withheld (W2) comes from your payroll software, not from here. Quarterly BAS is due on the 28th of the month after the quarter ends (later if lodged through a tax agent).</p>
+    <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn secondary" id="btnCopy">Copy summary for accountant</button><button class="btn secondary" id="btnPrint">Print</button><a class="btn secondary" href="./backup.html" style="text-decoration:none">Export CSVs (Backup)</a></div></div>
+  <div class="card"><h2>Sales — progress claims in the quarter (G1 / 1A)</h2><table id="tS"></table></div>
+  <div class="card"><h2>Purchases — supplier costs in the quarter (G11 / 1B)</h2><table id="tP"></table><p class="mut" style="font-size:11px;margin:8px 0 0">Grouped by supplier. "To Confirm" and "Awaiting Invoice" rows are included because the invoice date is in the quarter; Disputed rows are shown separately and excluded from the GST credit until resolved.</p></div>
+  <div class="card"><h2>Wages estimate (W1) &amp; super</h2><table id="tW"></table></div>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+const CFG_KEY='mjgg:cfg'; let cfg=null; try{cfg=JSON.parse(localStorage.getItem(CFG_KEY)||'null')}catch(e){}
+if(!cfg||!cfg.url||!cfg.key){ const url=prompt('Supabase Project URL:','https://xlmfkmswvwwddtkiuccz.supabase.co'); const key=url?prompt('anon public key:'):null; if(url&&key){cfg={url:url.trim(),key:key.trim()};localStorage.setItem(CFG_KEY,JSON.stringify(cfg));} else { document.body.innerHTML='<main><div class="card">Open the MJGG platform (index.html) on this device first and connect it.</div></main>'; throw new Error('no cfg'); } }
+const sb=supabase.createClient(cfg.url,cfg.key); const $=id=>document.getElementById(id); const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10); const today=()=>iso(new Date());
+const fmt=n=>'$'+(Math.round((+n||0)*100)/100).toLocaleString('en-AU',{minimumFractionDigits:2,maximumFractionDigits:2}); const fmt0=n=>'$'+Math.round(+n||0).toLocaleString('en-AU'); const fmtD=s=>s?new Date(s+'T00:00').toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'}):'';
+const CO={name:'MJ GreenGuard Landscaping',entity:'Match International Pty Ltd',qbcc:'QBCC 15471933',addr:'Brookwater QLD'};
+let user=null,booted=false,prof=null,jobs=[],claims=[],costs=[],ts=[],crew=[],scope={},lines=[],sum=null;
+function show(v){['vLogin','vB'].forEach(x=>$(x).classList.toggle('hidden',x!==v)); $('btnOut').classList.toggle('hidden',v==='vLogin'); $('qtr').classList.toggle('hidden',v==='vLogin')}
+$('btnLogin').onclick=async()=>{const {error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('pw').value}); if(error) $('loginMsg').textContent=error.message};
+$('btnOut').onclick=async()=>{await sb.auth.signOut();location.reload()};
+sb.auth.onAuthStateChange((_e,s)=>{user=s?.user||null; if(user) start(); else show('vLogin')});
+// quarters: Australian financial-year quarters
+function quarters(){ const out=[]; const t=new Date(); for(let i=-5;i<=1;i++){ const d=new Date(t.getFullYear(),Math.floor(t.getMonth()/3)*3+i*3,1); const m=d.getMonth(), y=d.getFullYear(); const from=iso(d), to=iso(new Date(y,m+3,0)); const dueM=new Date(y,m+3,28); const due=iso(dueM); const q=[7,10,1,4].indexOf(m+1)+1; const fy=m>=6?`${y}-${String(y+1).slice(2)}`:`${y-1}-${String(y).slice(2)}`; out.push({from,to,due,label:`Q${q} FY${fy} · ${d.toLocaleDateString('en-AU',{month:'short'})}–${new Date(y,m+2,1).toLocaleDateString('en-AU',{month:'short',year:'numeric'})}`}); } return out; }
+const Qs=quarters();
+async function start(){ if(booted) return; booted=true; const {data:p}=await sb.from('profiles').select('org_id,full_name,role').eq('id',user.id).maybeSingle(); if(!p){await sb.auth.signOut();show('vLogin');return} prof=p;
+  if(!['owner','admin'].includes(p.role)){ document.querySelector('main').innerHTML='<div class="card">Owner / admin only.</div>'; return; }
+  $('qtr').innerHTML=Qs.map((q,i)=>`<option value="${i}">${q.label}</option>`).join(''); const cur=Qs.findIndex(q=>q.from<=today()&&today()<=q.to); $('qtr').value=String(Math.max(0,cur)); $('qtr').onchange=render; $('btnCopy').onclick=copy; $('btnPrint').onclick=()=>window.print();
+  const r=await Promise.all([sb.from('jobs').select('id,name,ret_release1,ret_release1_on,ret_release2,ret_release2_on'),sb.from('claims').select('id,job_id,no,status,period_from,period_to,certified,received,retention,due_date'),sb.from('costs').select('id,job_id,cost_date,supplier,invoice_ref,description,note,amount,status,category,paid_by'),sb.from('timesheets').select('job_id,crew_id,week_start,d0,d1,d2,d3,d4,d5,d6,override_amount'),sb.from('crew').select('id,name,basis,rate,role,category'),sb.from('scope_items').select('id,rate'),sb.from('claim_lines').select('claim_id,scope_item_id,qty')]);
+  [jobs,claims,costs,ts,crew]=r.slice(0,5).map(x=>x.data||[]); (r[5].data||[]).forEach(s=>scope[s.id]=+s.rate||0); lines=r[6].data||[]; show('vB'); render(); }
+const jn=id=>jobs.find(j=>j.id===id)?.name?.split(' — ')[0]||''; const cno=c=>/^PC/i.test(String(c.no))?String(c.no):'PC-'+String(c.no).padStart(2,'0');
+const gstFree=c=>/gst[- ]?free|no gst/i.test((c.note||'')+' '+(c.description||''))||(c.category==='Labour'&&/wage|payroll|super/i.test((c.description||'')+' '+(c.supplier||'')));
+function render(){ const Q=Qs[+$('qtr').value]; const inQ=d=>d&&d>=Q.from&&d<=Q.to;
+  // sales
+  const S=claims.filter(c=>c.status!=='Draft'&&inQ(c.period_to)).map(c=>{ const lv=lines.filter(l=>l.claim_id===c.id).reduce((a,l)=>a+(+l.qty||0)*(scope[l.scope_item_id]||0),0); const cert=+c.certified||lv; const ret=+c.retention||0; return {c,lv,cert,ret,net:cert-ret}; });
+  const rel=[]; jobs.forEach(j=>{ if(inQ(j.ret_release1_on)&&+j.ret_release1) rel.push({label:jn(j.id)+' retention release 1',amt:+j.ret_release1}); if(inQ(j.ret_release2_on)&&+j.ret_release2) rel.push({label:jn(j.id)+' retention release 2',amt:+j.ret_release2}); });
+  const salesEx=S.reduce((a,x)=>a+x.net,0)+rel.reduce((a,x)=>a+x.amt,0); const gstSales=salesEx*0.1;
+  $('tS').innerHTML=`<thead><tr><th>Claim</th><th>Job</th><th>Period</th><th>Status</th><th class="r">Certified ex</th><th class="r">Retention</th><th class="r">Taxable ex</th><th class="r">GST</th></tr></thead><tbody>${S.map(x=>`<tr><td>${esc(cno(x.c))}</td><td>${esc(jn(x.c.job_id))}</td><td>${fmtD(x.c.period_from)} → ${fmtD(x.c.period_to)}</td><td>${esc(x.c.status)}${!+x.c.certified?' <span class="amber" title="not certified yet — using claimed lines value">est.</span>':''}</td><td class="r">${fmt(x.cert)}</td><td class="r">${fmt(x.ret)}</td><td class="r">${fmt(x.net)}</td><td class="r">${fmt(x.net*0.1)}</td></tr>`).join('')}${rel.map(x=>`<tr><td colspan="6">${esc(x.label)} <span class="mut">(GST on retention is attributable when it is released)</span></td><td class="r">${fmt(x.amt)}</td><td class="r">${fmt(x.amt*0.1)}</td></tr>`).join('')}${S.length||rel.length?'':'<tr><td colspan="8" class="mut">No claims with a period ending in this quarter.</td></tr>'}<tr class="tot"><td colspan="6">G1 total sales (inc GST) ${fmt(salesEx*1.1)}</td><td class="r">${fmt(salesEx)}</td><td class="r">1A ${fmt(gstSales)}</td></tr></tbody>`;
+  // purchases
+  const P=costs.filter(c=>inQ(c.cost_date)&&(+c.amount||0)!==0); const disputed=c=>c.status==='Disputed'||/^DISPUTED/.test(c.note||''); const bySup={}; let purEx=0,gstPur=0,freeEx=0,dispEx=0;
+  P.forEach(c=>{ const amt=+c.amount||0; if(disputed(c)){ dispEx+=amt; return; } const k=c.supplier||'?'; bySup[k]=bySup[k]||{ex:0,gst:0,n:0,free:0}; bySup[k].n++; if(gstFree(c)){ bySup[k].free+=amt; freeEx+=amt; } else { bySup[k].ex+=amt; bySup[k].gst+=amt*0.1; purEx+=amt; gstPur+=amt*0.1; } });
+  const sups=Object.entries(bySup).sort((a,b)=>(b[1].ex+b[1].free)-(a[1].ex+a[1].free));
+  $('tP').innerHTML=`<thead><tr><th>Supplier</th><th class="r">Invoices</th><th class="r">Taxable ex GST</th><th class="r">GST-free</th><th class="r">GST credit</th></tr></thead><tbody>${sups.map(([k,v])=>`<tr><td>${esc(k)}</td><td class="r">${v.n}</td><td class="r">${fmt(v.ex)}</td><td class="r">${v.free?fmt(v.free):''}</td><td class="r">${fmt(v.gst)}</td></tr>`).join('')}${sups.length?'':'<tr><td colspan="5" class="mut">No costs dated in this quarter.</td></tr>'}${dispEx?`<tr class="sub"><td colspan="4">Disputed invoices excluded until resolved</td><td class="r">${fmt(dispEx)} ex</td></tr>`:''}<tr class="tot"><td colspan="2">G11 purchases (inc GST) ${fmt(purEx*1.1+freeEx)}</td><td class="r">${fmt(purEx)}</td><td class="r">${freeEx?fmt(freeEx):''}</td><td class="r">1B ${fmt(gstPur)}</td></tr></tbody>`;
+  // wages
+  const W={}; ts.filter(t=>inQ(t.week_start)).forEach(t=>{ const cr=crew.find(c=>c.id===t.crew_id)||{name:'?',basis:'Hourly',rate:0}; const hs=[t.d0,t.d1,t.d2,t.d3,t.d4,t.d5,t.d6].map(v=>+v||0); const hours=hs.reduce((a,b)=>a+b,0); const days=hs.filter(v=>v>0).length; const gross=t.override_amount!=null?+t.override_amount:(cr.basis==='Daily'?days*(+cr.rate||0):hours*(+cr.rate||0)); W[cr.name]=W[cr.name]||{hours:0,days:0,gross:0,basis:cr.basis,cat:cr.category||cr.role||''}; W[cr.name].hours+=hours; W[cr.name].days+=days; W[cr.name].gross+=gross; });
+  const ws=Object.entries(W).sort((a,b)=>b[1].gross-a[1].gross); const wTot=ws.reduce((a,[,v])=>a+v.gross,0);
+  $('tW').innerHTML=`<thead><tr><th>Crew</th><th></th><th class="r">Hours</th><th class="r">Days</th><th class="r">Gross (est.)</th><th class="r">Super 12% (est.)</th></tr></thead><tbody>${ws.map(([k,v])=>`<tr><td>${esc(k)}</td><td class="mut">${esc(v.cat)}${v.basis?' · '+esc(v.basis):''}</td><td class="r">${v.hours.toFixed(1)}</td><td class="r">${v.days}</td><td class="r">${fmt(v.gross)}</td><td class="r">${fmt(v.gross*0.12)}</td></tr>`).join('')}${ws.length?'':'<tr><td colspan="6" class="mut">No timesheets in this quarter.</td></tr>'}<tr class="tot"><td colspan="4">W1 gross wages (est.) — W2 PAYG withheld from payroll software; super due 28 days after quarter end</td><td class="r">${fmt(wTot)}</td><td class="r">${fmt(wTot*0.12)}</td></tr></tbody><tbody><tr class="sub"><td colspan="6">Subcontractors paid through Costs (category Subcontractor) are purchases with GST, not wages — check they are not also in the crew list.</td></tr></tbody>`;
+  const net=gstSales-gstPur; sum={Q,salesEx,gstSales,purEx,gstPur,freeEx,dispEx,wTot,net};
+  $('k').innerHTML=[['G1 Sales (inc GST)',fmt0(salesEx*1.1),`${S.length} claim${S.length===1?'':'s'}${rel.length?' + '+rel.length+' retention release':''}`],['1A GST on sales',fmt0(gstSales),''],['G11 Purchases (inc GST)',fmt0(purEx*1.1+freeEx),`${P.length} cost lines · ${sups.length} suppliers`],['1B GST on purchases',fmt0(gstPur),freeEx?fmt0(freeEx)+' GST-free':''],[net>=0?'Net GST to pay (est.)':'Net GST refund (est.)',fmt0(Math.abs(net)),`due ${fmtD(Q.due)}${Q.due<today()?' · past':''}`,net>=0?'neg':'ok'],['W1 wages (est.)',fmt0(wTot),'W2 from payroll · super '+fmt0(wTot*0.12)]].map(([a,b,c,cls])=>`<div><small>${a}</small><b class="${cls||''}">${b}</b><small>${c}</small></div>`).join('');
+  $('hd').innerHTML=`<div><h1>BAS estimate — ${esc(Q.label)}</h1><div>Accrual basis · prepared ${fmtD(today())} from the MJGG platform · estimate only</div></div><div style="text-align:right"><b>${CO.name}</b><br>${CO.entity}<br>${CO.qbcc}<br>${CO.addr}</div>`; }
+async function copy(){ if(!sum) return; const s=sum; const txt=`BAS estimate — ${s.Q.label} (accrual, from MJGG platform, ${fmtD(today())})\n\nG1 Total sales (inc GST): ${fmt(s.salesEx*1.1)}\n1A GST on sales: ${fmt(s.gstSales)}\nG11 Purchases (inc GST): ${fmt(s.purEx*1.1+s.freeEx)}${s.freeEx?`  (GST-free ${fmt(s.freeEx)})`:''}\n1B GST on purchases: ${fmt(s.gstPur)}\nNet GST ${s.net>=0?'payable':'refund'} (est.): ${fmt(Math.abs(s.net))}\nW1 gross wages (est. from timesheets): ${fmt(s.wTot)} — W2 per payroll\n${s.dispEx?`Disputed supplier invoices excluded: ${fmt(s.dispEx)} ex GST\n`:''}BAS due ${fmtD(s.Q.due)} (later via tax agent)\n\nEstimate only — please reconcile against Xero / bank before lodging.`; try{ await navigator.clipboard.writeText(txt); alert('Copied.'); }catch(e){ prompt('Copy this:',txt); } }
+</script>
+<script>if("serviceWorker" in navigator&&location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
+</body>
+</html>
