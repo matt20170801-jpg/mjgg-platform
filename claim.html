@@ -139,7 +139,9 @@ $('btnOut').onclick=async()=>{await sb.auth.signOut();location.reload()};
 sb.auth.onAuthStateChange((_e,s)=>{user=s?.user||null; if(user) start(); else show('vLogin')});
 (async()=>{const {data:{session}}=await sb.auth.getSession(); user=session?.user||null; if(user) start(); else show('vLogin')})();
 
+let booted=false;
 async function start(){
+  if(booted) return; booted=true;
   const {data:p}=await sb.from('profiles').select('full_name,org_id,role').eq('id',user.id).maybeSingle(); if(!p){await sb.auth.signOut();msg('loginMsg','Not on the crew list.','err');show('vLogin');return} prof=p;
   const {data:j}=await sb.from('jobs').select('*').order('name'); jobs=j||[];
   $('job').innerHTML=jobs.map(x=>`<option value="${x.id}">${x.name}</option>`).join('');
@@ -163,7 +165,7 @@ async function openClaim(id){
   // cumulative claimed in all OTHER claims (prior, non-draft or earlier)
   cur=id==='new'?null:claims.find(x=>x.id===id); lines={};
   const others=claims.filter(x=>!cur||x.id!==cur.id).filter(x=>x.status!=='Draft'||!cur);
-  prevCum={}; prevCert=0; scope.forEach(s=>prevCum[s.id]=+s.opening_qty||0);
+  prevCum={}; prevCert=0; scope.forEach(s=>prevCum[s.id]=0); // claimed-to-date = prior claim lines only (opening_qty is the site-measured opening, not a claim)
   const otherIds=others.filter(x=>x.status!=='Draft').map(x=>x.id);
   if(otherIds.length){ const {data:l}=await sb.from('claim_lines').select('scope_item_id,qty,claim_id').in('claim_id',otherIds); (l||[]).forEach(r=>prevCum[r.scope_item_id]=(prevCum[r.scope_item_id]||0)+(+r.qty||0)); }
   prevCert=others.filter(x=>x.status!=='Draft').reduce((a,x)=>a+(+x.certified||0),0);
