@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MJGG Hub</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="GreenGuard">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root{--g:#1f4e3d;--g2:#2e7d5b;--bg:#f4f6f3;--ink:#1a1f1c;--mut:#6b746f;--line:#dde3df;--red:#b91c1c;--ok:#15803d}
+  *{box-sizing:border-box} body{margin:0;font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:var(--g);color:#fff;padding:12px 18px;display:flex;align-items:center;gap:12px} header h1{font-size:17px;margin:0;flex:1;font-weight:600} header button{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:8px;padding:7px 10px;font:inherit}
+  main{padding:14px;max-width:1100px;margin:0 auto} .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+  h2{font-size:13px;margin:0 0 10px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+  .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px} .tile{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;text-decoration:none;color:var(--ink);display:block} .tile:active{background:#eef3ef}
+  .tile b{display:block;font-size:16px;color:var(--g);margin-bottom:3px} .tile small{color:var(--mut)}
+  .kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px} .kpi div{background:#f8faf8;border:1px solid var(--line);border-radius:10px;padding:10px} .kpi b{display:block;font-size:20px;margin-top:2px} .kpi small{color:var(--mut)} .neg{color:var(--red)} .ok{color:var(--ok)}
+  ul{margin:0;padding-left:18px} li{margin:4px 0} .mut{color:var(--mut)} .hidden{display:none} input{font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;width:100%} .btn{padding:10px 14px;border:0;border-radius:9px;background:var(--g2);color:#fff;font-weight:600;width:100%;margin-top:10px}
+</style>
+</head>
+<body>
+<header><h1>MJ GreenGuard</h1><span id="who" class="mut" style="color:#cfe3d8;font-size:13px"></span><button id="btnOut" class="hidden">Sign out</button></header>
+<main>
+<section id="vLogin" class="card" style="max-width:420px;margin:40px auto"><h2>Sign in</h2><input id="email" type="email" placeholder="email"><input id="pw" type="password" placeholder="password" style="margin-top:8px"><button class="btn" id="btnLogin">Sign in</button><div id="loginMsg" class="mut"></div></section>
+<section id="vH" class="hidden">
+  <div class="card"><h2 id="today"></h2><div class="kpi" id="k"></div></div>
+  <div class="card"><h2>Needs attention</h2><ul id="todo"></ul></div>
+  <h2 style="margin:16px 4px 8px">Tools</h2>
+  <div class="tiles">
+    <a class="tile" href="./field.html"><b>Field</b><small>Hoy: today's entry, hours, pre-start, dockets</small></a>
+    <a class="tile" href="./index.html"><b>Platform</b><small>jobs, scope, costs, timesheets, claims</small></a>
+    <a class="tile" href="./claim.html"><b>Claims</b><small>build PC claim from site progress</small></a>
+    <a class="tile" href="./cashflow.html"><b>Cashflow</b><small>13 weeks in / out / balance</small></a>
+    <a class="tile" href="./pipeline.html"><b>Pipeline</b><small>leads, quotes, won, follow-ups</small></a>
+    <a class="tile" href="./pipeline.html#rates"><b>Rate library</b><small>cost / sell / source</small></a>
+    <a class="tile" href="./program.html"><b>Program</b><small>Gantt + crew load</small></a>
+    <a class="tile" href="./report.html"><b>Weekly report</b><small>client site report + photos</small></a>
+  </div>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+const CFG_KEY='mjgg:cfg'; let cfg=null; try{cfg=JSON.parse(localStorage.getItem(CFG_KEY)||'null')}catch(e){}
+if(!cfg||!cfg.url||!cfg.key){ const url=prompt('Supabase Project URL:','https://xlmfkmswvwwddtkiuccz.supabase.co'); const key=url?prompt('anon public key:'):null; if(url&&key){cfg={url:url.trim(),key:key.trim()};localStorage.setItem(CFG_KEY,JSON.stringify(cfg));} else { document.body.innerHTML='<main><div class="card">Open the MJGG platform (index.html) on this device first and connect it.</div></main>'; throw new Error('no cfg'); } }
+const sb=supabase.createClient(cfg.url,cfg.key); const $=id=>document.getElementById(id); const fmt=n=>'$'+Math.round(+n||0).toLocaleString('en-AU');
+const iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10); const addDays=(s,n)=>{const d=new Date(s);d.setDate(d.getDate()+n);return iso(d)};
+let user=null,booted=false; function show(v){['vLogin','vH'].forEach(x=>$(x).classList.toggle('hidden',x!==v)); $('btnOut').classList.toggle('hidden',v==='vLogin')}
+$('btnLogin').onclick=async()=>{const {error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('pw').value}); if(error) $('loginMsg').textContent=error.message};
+$('btnOut').onclick=async()=>{await sb.auth.signOut();location.reload()};
+sb.auth.onAuthStateChange((_e,s)=>{user=s?.user||null; if(user) start(); else show('vLogin')});
+async function start(){ if(booted) return; booted=true; const {data:p}=await sb.from('profiles').select('full_name,role').eq('id',user.id).maybeSingle(); if(!p){await sb.auth.signOut();show('vLogin');return}
+  $('who').textContent=(p.full_name||user.email)+(p.role?' · '+p.role:''); show('vH'); const t=iso(new Date()); $('today').textContent=new Date().toLocaleDateString('en-AU',{weekday:'long',day:'numeric',month:'long'});
+  const money=p.role==='owner'||p.role==='admin';
+  const q=[sb.from('area_entries').select('entry_date,hours,p_140,p_200,p_300,p_100l,p_200l,p_400l,p_2000l,note,areas(code)').gte('entry_date',addDays(t,-7)).order('entry_date',{ascending:false}),
+           sb.from('safety_records').select('rec_date,kind,title').gte('rec_date',addDays(t,-7)),
+           sb.from('pipeline').select('name,stage,follow_up,quote_ex').in('stage',['Lead','Quoting','Quoted'])];
+  if(money) q.push(sb.from('claims').select('no,status,certified,received,retention,due_date,jobs(name)').neq('status','Paid'), sb.from('costs').select('supplier,invoice_ref,amount,paid,status,due_date').neq('status','Paid'));
+  const r=await Promise.all(q); const E=r[0].data||[],S=r[1].data||[],P=r[2].data||[],C=money?(r[3].data||[]):[],K=money?(r[4].data||[]):[];
+  const plants=e=>['140','200','300','100l','200l','400l','2000l'].reduce((a,k)=>a+(+e['p_'+k]||0),0); const wk=E.reduce((a,e)=>a+(+e.hours||0),0), pl=E.reduce((a,e)=>a+plants(e),0);
+  const recv=C.reduce((a,c)=>a+Math.max(0,(+c.certified||0)-(+c.retention||0)-(+c.received||0)),0), od=K.filter(k=>k.due_date&&k.due_date<t).reduce((a,k)=>a+(+k.amount||0)-(+k.paid||0),0), wkDue=K.filter(k=>k.due_date&&k.due_date>=t&&k.due_date<=addDays(t,7)).reduce((a,k)=>a+(+k.amount||0)-(+k.paid||0),0);
+  const fu=P.filter(x=>x.follow_up&&x.follow_up<=t);
+  $('k').innerHTML=[['Site entries (7 days)',E.length,'last: '+(E[0]?.entry_date||'none')],['Crew hours (7 days)',wk,''],['Plants in (7 days)',pl.toLocaleString(),''],...(money?[['Claims owed to us',fmt(recv),'ex GST'],['Suppliers overdue',fmt(od),'ex GST'],['Due next 7 days',fmt(wkDue),'ex GST']]:[]),['Open quotes',P.length,fu.length+' follow-ups due']].map(([k,v,s])=>`<div><small>${k}</small><b class="${/overdue/.test(k)&&od>0?'neg':''}">${v}</b><small>${s}</small></div>`).join('');
+  const todo=[]; C.filter(c=>c.due_date&&c.due_date<t).forEach(c=>todo.push(`<b>Chase ${c.no}</b> ${c.jobs?.name||''} — ${fmt((c.certified||0)-(c.retention||0)-(c.received||0))} overdue since ${c.due_date}`));
+  if(od>0) todo.push(`<b>Pay / arrange</b> ${K.filter(k=>k.due_date&&k.due_date<t).length} overdue supplier invoices (${fmt(od)}): `+K.filter(k=>k.due_date&&k.due_date<t).sort((a,b)=>(b.amount-b.paid)-(a.amount-a.paid)).slice(0,3).map(k=>`${k.supplier} ${k.invoice_ref||''} ${fmt(k.amount-k.paid)}`).join(', '));
+  fu.forEach(x=>todo.push(`<b>Follow up</b> ${x.name} (due ${x.follow_up})`)); const noPrice=P.filter(x=>!x.quote_ex).length; if(noPrice) todo.push(`<span class="mut">${noPrice} open pipeline items have no quote value yet</span>`);
+  const workday=[1,2,3,4,5].includes(new Date().getDay()); if(workday&&!E.find(e=>e.entry_date===addDays(t,-1)||e.entry_date===t)) todo.push('<span class="mut">No site entry logged yesterday or today</span>');
+  if(!S.length) todo.push('<span class="mut">No pre-start / toolbox record this week</span>');
+  E.filter(e=>e.note).slice(0,3).forEach(e=>todo.push(`<b>Site note</b> ${e.areas?.code||''} ${e.entry_date}: ${e.note}`));
+  $('todo').innerHTML=todo.map(x=>`<li>${x}</li>`).join('')||'<li class="ok">Nothing outstanding.</li>';
+}
+</script>
+<script>if("serviceWorker" in navigator&&location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
+</body>
+</html>
