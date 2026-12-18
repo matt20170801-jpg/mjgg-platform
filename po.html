@@ -44,14 +44,14 @@
       <div><label>Area (optional)</label><select id="nArea"><option value="">—</option></select></div>
       <div><label>Deliver by</label><input id="nBy" type="date"></div>
     </div>
-    <table id="lines" style="margin-top:10px"><thead><tr><th style="width:44%">Item</th><th>Qty</th><th>Unit</th><th>Rate ex GST</th><th class="r">Amount</th><th></th></tr></thead><tbody id="lb"></tbody>
-      <tfoot><tr><td colspan="4" class="r"><button class="btn sm secondary" id="btnLine">+ line</button> <button class="btn sm secondary" id="btnLib">+ from rate library</button> &nbsp; <b>Total ex GST</b></td><td class="r" id="nTot">$0.00</td><td></td></tr></tfoot></table>
+    <div style="overflow-x:auto;margin-top:10px"><table id="lines" style="min-width:540px"><thead><tr><th style="width:44%">Item</th><th>Qty</th><th>Unit</th><th>Rate ex GST</th><th class="r">Amount</th><th></th></tr></thead><tbody id="lb"></tbody>
+      <tfoot><tr><td colspan="4" class="r"><button class="btn sm secondary" id="btnLine">+ line</button> <button class="btn sm secondary" id="btnLib">+ from rate library</button> &nbsp; <b>Total ex GST</b></td><td class="r" id="nTot">$0.00</td><td></td></tr></tfoot></table></div>
     <label>Delivery note to supplier (gate, contact, time)</label><input id="nNote" placeholder="e.g. deliver to 9 Jasen St, call Hoy on arrival; tipper access via Gate 2">
     <div style="margin-top:12px;display:flex;gap:10px;align-items:center"><button class="btn" id="btnRaise">Raise PO</button><span id="nMsg" class="mut"></span></div>
   </div>
 
   <div class="card noprint"><h2>Register <span class="mut" style="text-transform:none;font-weight:400">· <select id="fStatus" style="width:auto;padding:3px 6px"><option value="">Ordered + Delivered</option><option>Ordered</option><option>Delivered</option><option>Invoiced</option><option>Cancelled</option><option value="*">All</option></select></span></h2>
-    <table id="t"></table></div>
+    <div style="overflow-x:auto"><table id="t" style="min-width:640px"></table></div></div>
 
   <div class="card hidden" id="det"><div class="hd" id="hd"></div><div id="dBody"></div>
     <div class="noprint" style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap" id="dBtns"></div><div id="dMsg" class="mut" style="margin-top:6px"></div></div>
