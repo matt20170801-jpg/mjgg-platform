@@ -41,6 +41,7 @@
     <button class="btn" id="btnPaid" disabled>Mark paid (0)</button>
     <button class="btn secondary" id="btnRemit" disabled>Remittance list</button>
     <button class="btn secondary" id="btnPrint">Print</button>
+    <button class="btn secondary" id="btnCsv">CSV</button>
     <span id="msg" class="mut"></span>
   </div></div>
   <div class="card"><table id="t"></table></div>
@@ -61,7 +62,7 @@ sb.auth.onAuthStateChange((_e,s)=>{user=s?.user||null; if(user) start(); else sh
 async function start(){ if(booted) return; booted=true; const {data:p}=await sb.from('profiles').select('org_id,full_name,role').eq('id',user.id).maybeSingle(); if(!p){await sb.auth.signOut();show('vLogin');return} prof=p;
   if(!['owner','admin'].includes(p.role)){ $('vP').innerHTML='<div class="card">Owner / admin only.</div>'; show('vP'); return; }
   const {data:j}=await sb.from('jobs').select('id,name').order('name'); jobs=j||[]; $('jobF').innerHTML='<option value="">All jobs</option>'+jobs.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('');
-  $('payDate').value=iso(new Date()); $('btnPaid').onclick=markPaid; $('btnRemit').onclick=remit; $('supF').onchange=render; $('jobF').onchange=render; show('vP'); await load(); }
+  $('payDate').value=iso(new Date()); $('btnPaid').onclick=markPaid; $('btnCsv').onclick=()=>{ const jn=id=>jobs.find(j=>j.id===id)?.name||''; const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"'; const list=rows.filter(r=>!sel.size||sel.has(r.id)); const lines=[['Supplier','Invoice','Dated','Due','Status','Job','Description','Ex GST','Inc GST','Paid so far','Owing ex','Owing inc'].map(q).join(',')]; list.forEach(r=>lines.push([r.supplier,r.invoice_ref,r.cost_date,dueOf(r),r.status,jn(r.job_id),r.description,+r.amount||0,Math.round((+r.amount||0)*110)/100,+r.paid||0,Math.round(owing(r)*100)/100,Math.round(owing(r)*110)/100].map(q).join(','))); const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/csv'})); a.download=`MJGG_payables_${today()}${sel.size?'_selected':''}.csv`; document.body.appendChild(a); a.click(); a.remove(); }; $('btnRemit').onclick=remit; $('supF').onchange=render; $('jobF').onchange=render; show('vP'); await load(); }
 const today=()=>iso(new Date()); const dueOf=r=>r.due_date||(r.terms_days?addDays(r.cost_date,r.terms_days):addDays(r.cost_date,30));
 function bucketOf(r){ const d=dueOf(r); const t=today(); if(r.status==='To Confirm') return 'tc'; if(d<t) return 'od'; if(d<=addDays(t,7)) return 'w1'; if(d<=addDays(t,14)) return 'w2'; return 'later'; }
 async function load(){ $('msg').textContent='Loading…'; const {data,error}=await sb.from('costs').select('id,job_id,cost_date,category,supplier,description,invoice_ref,amount,status,paid,note,due_date,terms_days').neq('status','Paid').order('supplier').order('cost_date'); if(error){$('msg').textContent=error.message;return} rows=data||[]; sel=new Set();
