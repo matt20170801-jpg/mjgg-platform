@@ -89,6 +89,7 @@
     <h2>Areas — tap one to log today</h2>
     <div class="areas" id="areaList"></div>
   </div>
+  <div class="card" id="wxCard" style="display:none"><h2>Weather at site</h2><div id="wx" class="help"></div></div>
   <div class="card">
     <h2>Also today</h2>
     <button class="btn secondary" id="btnHours">Crew hours today</button>
@@ -243,7 +244,7 @@ async function start(){
   if(!prof){ await sb.auth.signOut(); msg('loginMsg','That account is not on the crew list — create it with the join code first.','err'); show('vLogin'); return; }
   ORG_ID=prof.org_id;
   $('title').textContent='MJGG Field · '+(prof.full_name||user.email.split('@')[0]);
-  const {data,error}=await sb.from('jobs').select('id,name').order('name');
+  const {data,error}=await sb.from('jobs').select('id,name,site_lat,site_lng').order('name'); window.__jobs=data||[];
   if(error){ msg('loginMsg','Signed in but cannot read jobs: '+error.message,'err'); show('vLogin'); return; }
   jobs=data; $('job').innerHTML=jobs.map(j=>`<option value="${j.id}">${j.name}</option>`).join('');
   const last=localStorage.getItem('mjgg_job'); if(last && jobs.find(j=>j.id===last)) $('job').value=last;
@@ -252,8 +253,11 @@ async function start(){
 }
 
 // ---------- areas
+const WXK='mjgg:wx'; async function loadWeather(){ const j=(window.__jobs||[]).find(x=>x.id===$('job').value); const lat=j?.site_lat??-27.68, lng=j?.site_lng??152.90; try{ const cache=JSON.parse(localStorage.getItem(WXK)||'null'); let d; if(cache&&cache.k===lat+','+lng&&Date.now()-cache.t<1800000) d=cache.d; else { const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max&timezone=Australia%2FBrisbane&forecast_days=4`); d=(await r.json()).daily; localStorage.setItem(WXK,JSON.stringify({k:lat+','+lng,t:Date.now(),d})); }
+    const names=['Today','Tomorrow',...d.time.slice(2).map(t=>new Date(t).toLocaleDateString('en-AU',{weekday:'short'}))]; const warn=[]; if(d.temperature_2m_max[0]>=35) warn.push('🔥 Heat today — water new plants in the same day, start early'); if(d.precipitation_sum[0]>=10) warn.push('🌧 Heavy rain today — hold soil cultivation, planting in wet beds, and deliveries on soft ground'); if(d.wind_speed_10m_max[0]>=40) warn.push('💨 Strong wind — stake trees, no spraying'); if(d.precipitation_sum.slice(0,4).reduce((a,b)=>a+b,0)<2&&d.temperature_2m_max[0]>=30) warn.push('☀ Dry and hot — watering run needed');
+    $('wx').innerHTML=`<div style="display:flex;gap:10px;flex-wrap:wrap">${d.time.map((t,i)=>`<div style="flex:1;min-width:70px;text-align:center;background:#f8faf8;border:1px solid var(--line);border-radius:8px;padding:6px"><div style="font-size:11px;color:var(--mut)">${names[i]}</div><b style="font-size:16px">${Math.round(d.temperature_2m_max[i])}°</b><div style="font-size:11px">${Math.round(d.temperature_2m_min[i])}° · ${d.precipitation_probability_max[i]}% ${d.precipitation_sum[i]>=1?Math.round(d.precipitation_sum[i])+'mm':''}</div></div>`).join('')}</div>${warn.length?'<div style="margin-top:8px">'+warn.map(w=>`<div>${w}</div>`).join('')+'</div>':''}`; $('wxCard').style.display='block'; }catch(e){ $('wxCard').style.display='none'; } }
 async function loadAreas(){
-  const job=$('job').value;
+  const job=$('job').value; loadWeather();
   const [{data:a},{data:p}] = await Promise.all([
     sb.from('areas').select('*').eq('job_id',job).order('sort'),
     sb.from('area_progress').select('*').eq('job_id',job)
