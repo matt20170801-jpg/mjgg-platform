@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MJGG Variations</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="GreenGuard">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root{--g:#1f4e3d;--g2:#2e7d5b;--bg:#f4f6f3;--ink:#1a1f1c;--mut:#6b746f;--line:#dde3df;--yellow:#fff2cc;--red:#b91c1c;--amber:#b45309;--ok:#15803d}
+  *{box-sizing:border-box} body{margin:0;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:var(--g);color:#fff;padding:10px 18px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:5} header h1{font-size:16px;margin:0;flex:1;font-weight:600} header button,header a{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:8px;padding:7px 10px;font:inherit;cursor:pointer;text-decoration:none}
+  main{padding:14px 18px;max-width:1100px;margin:0 auto}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+  h2{font-size:13px;margin:0 0 10px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+  label{display:block;font-size:12px;color:var(--mut);margin:0 0 3px} input,select,textarea{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:#fff} input.y,select.y,textarea.y{background:var(--yellow)} textarea{width:100%;min-height:60px}
+  .row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end} .btn{padding:8px 13px;border:0;border-radius:9px;background:var(--g2);color:#fff;font-weight:600;cursor:pointer} .btn.secondary{background:#fff;color:var(--g);border:1.5px solid var(--g)} .btn.sm{padding:3px 8px;font-size:12px} .btn.warn{background:var(--amber)}
+  .mut{color:var(--mut)} .hidden{display:none} .r{text-align:right} .neg{color:var(--red)} .ok{color:var(--ok)} .amb{color:var(--amber)}
+  table{width:100%;border-collapse:collapse;font-size:13px} th,td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle} th{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.03em} tr.sel td{background:#eef3ef} tbody tr.pick{cursor:pointer}
+  td input,td textarea{padding:3px 5px;font-size:12px;width:100%} td input.n{width:80px;text-align:right}
+  .pill{display:inline-block;padding:1px 8px;border-radius:10px;font-size:11px;background:#eef3ef;color:var(--g)} .pill.Approved{background:#dcfce7;color:var(--ok)} .pill.Submitted{background:#fef3c7;color:var(--amber)} .pill.Rejected,.pill.Withdrawn{background:#fee2e2;color:var(--red)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px} @media(max-width:700px){.grid2{grid-template-columns:1fr}}
+  #notice{display:none}
+  @media print{ body{background:#fff;font-size:12px} header,main>*:not(#notice){display:none!important} #notice{display:block} main{padding:0;max-width:none}
+    #notice .hd{display:flex;justify-content:space-between;border-bottom:3px solid var(--g);padding-bottom:8px;margin-bottom:12px} #notice h1{font-size:20px;margin:0;color:var(--g)} #notice table td,#notice table th{border-bottom:1px solid #ccc;padding:5px}
+    #notice .sig{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-top:40px} #notice .sig div{border-top:1px solid #000;padding-top:4px;font-size:11px} }
+</style>
+</head>
+<body>
+<header><h1>Variations</h1><a href="./hub.html">Hub</a><button id="btnOut" class="hidden">Sign out</button></header>
+<main>
+<section id="vLogin" class="card" style="max-width:420px;margin:40px auto"><h2>Sign in</h2><label>Email</label><input id="email" type="email" style="width:100%"><label style="margin-top:8px">Password</label><input id="pw" type="password" style="width:100%"><button class="btn" id="btnLogin" style="margin-top:12px;width:100%">Sign in</button><div id="loginMsg"></div></section>
+<section id="vV" class="hidden">
+  <div class="card"><div class="row"><div><label>Job</label><select id="job" style="min-width:260px"></select></div><div class="mut" style="font-size:12px;max-width:600px">A variation is work outside the contract scope. Raise it <b>before</b> you do the work, get it instructed in writing, price it at the variation margin (25%), and don't claim it until it's approved. Approved variation lines appear in the claim page as scope lines.</div></div>
+    <div class="row" style="margin-top:10px"><div><label>New variation – title</label><input id="nTitle" style="width:300px" placeholder="e.g. Extra 120 m² turf to verge"></div><div><label>Instructed by</label><input id="nBy" style="width:160px" placeholder="superintendent / client"></div><div><label>Instruction ref</label><input id="nRef" style="width:130px" placeholder="SI-04 / email 12 Dec"></div><button class="btn" id="btnNew">+ Raise variation</button><span id="msg" class="mut"></span></div></div>
+  <div class="card"><h2>Register</h2><table id="reg"></table></div>
+  <div class="card hidden" id="det">
+    <div class="row" style="justify-content:space-between"><h2 id="dTitle" style="margin:0"></h2><div><button class="btn sm secondary" id="bSubmit">Mark submitted</button> <button class="btn sm" id="bApprove">Mark approved</button> <button class="btn sm warn" id="bReject">Rejected</button> <button class="btn sm secondary" id="bPrint">Print notice</button> <button class="btn sm secondary" id="bCopy">Copy cover note</button></div></div>
+    <div class="grid2" style="margin-top:10px">
+      <div><label>Title</label><input class="y" id="fTitle" data-k="title" style="width:100%"><label style="margin-top:8px">Reason / what changed</label><textarea class="y" id="fReason" data-k="reason" placeholder="latent condition / client instruction / design change / omission from drawings"></textarea></div>
+      <div><div class="row"><div><label>Instructed by</label><input class="y" data-k="instructed_by" id="fBy" style="width:170px"></div><div><label>Instruction ref</label><input class="y" data-k="instruction_ref" id="fRef" style="width:130px"></div><div><label>EOT days</label><input class="y" type="number" data-k="eot_days" id="fEot" style="width:70px"></div></div>
+        <div class="row" style="margin-top:8px"><div><label>Raised</label><input class="y" type="date" data-k="date_raised" id="fRaised"></div><div><label>Submitted</label><input class="y" type="date" data-k="date_submitted" id="fSub"></div><div><label>Approved</label><input class="y" type="date" data-k="date_approved" id="fApp"></div></div>
+        <label style="margin-top:8px">Note (internal)</label><input class="y" data-k="note" id="fNote" style="width:100%"></div>
+    </div>
+    <h2 style="margin-top:14px">Lines (ex GST)</h2><table id="lines"></table>
+    <div class="row" style="margin-top:8px"><div><label>Description</label><input id="lLabel" style="width:280px" placeholder="Supply & lay couch turf to verge"></div><div><label>Detail</label><input id="lDesc" style="width:200px" placeholder="m², incl. 100 mm topsoil"></div><div><label>Qty</label><input id="lQty" type="number" step="0.01" style="width:80px"></div><div><label>Unit</label><input id="lUnit" style="width:60px" placeholder="m²"></div><div><label>Rate ex GST</label><input id="lRate" type="number" step="0.01" style="width:100px"></div><button class="btn sm" id="bLine">+ Line</button></div>
+  </div>
+  <div id="notice"></div>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+const CFG_KEY='mjgg:cfg'; let cfg=null; try{cfg=JSON.parse(localStorage.getItem(CFG_KEY)||'null')}catch(e){}
+if(!cfg||!cfg.url||!cfg.key){ const url=prompt('Supabase Project URL:','https://xlmfkmswvwwddtkiuccz.supabase.co'); const key=url?prompt('anon public key:'):null; if(url&&key){cfg={url:url.trim(),key:key.trim()};localStorage.setItem(CFG_KEY,JSON.stringify(cfg));} else { document.body.innerHTML='<main><div class="card">Open the MJGG platform (index.html) on this device first and connect it.</div></main>'; throw new Error('no cfg'); } }
+const sb=supabase.createClient(cfg.url,cfg.key); const $=id=>document.getElementById(id); const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10); const today=()=>iso(new Date()); const money=n=>'$'+(+n||0).toLocaleString('en-AU',{minimumFractionDigits:2,maximumFractionDigits:2}); const fmtD=s=>s?new Date(s).toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'}):'';
+const CO={name:'MJ GreenGuard Landscaping',entity:'Match International Pty Ltd',qbcc:'QBCC 15471933',addr:'Brookwater QLD'};
+let user=null,booted=false,prof=null,jobs=[],clients=[],vars=[],lines=[],cur=null;
+function show(v){['vLogin','vV'].forEach(x=>$(x).classList.toggle('hidden',x!==v)); $('btnOut').classList.toggle('hidden',v==='vLogin')}
+$('btnLogin').onclick=async()=>{const {error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('pw').value}); if(error) $('loginMsg').textContent=error.message};
+$('btnOut').onclick=async()=>{await sb.auth.signOut();location.reload()};
+sb.auth.onAuthStateChange((_e,s)=>{user=s?.user||null; if(user) start(); else show('vLogin')});
+async function start(){ if(booted) return; booted=true; const {data:p}=await sb.from('profiles').select('org_id,full_name,role').eq('id',user.id).maybeSingle(); if(!p){await sb.auth.signOut();show('vLogin');return} prof=p;
+  if(!['owner','admin'].includes(p.role)){ document.querySelector('main').innerHTML='<div class="card">Owner / admin only.</div>'; return; }
+  const {data:j}=await sb.from('jobs').select('id,name,ref,client_id,status,site_address').order('name'); jobs=j||[]; const {data:c}=await sb.from('clients').select('*'); clients=c||[];
+  $('job').innerHTML=jobs.map(x=>`<option value="${x.id}">${esc(x.name)}${x.status&&x.status!=='Active'?' ('+esc(x.status)+')':''}</option>`).join(''); const q=new URLSearchParams(location.search).get('job'); if(q&&jobs.find(x=>x.id===q)) $('job').value=q;
+  $('job').onchange=loadJob; $('btnNew').onclick=raise; $('bLine').onclick=addLine; $('bPrint').onclick=()=>{buildNotice();window.print()}; $('bCopy').onclick=copyNote;
+  $('bSubmit').onclick=()=>setStatus('Submitted'); $('bApprove').onclick=()=>setStatus('Approved'); $('bReject').onclick=()=>setStatus('Rejected');
+  document.querySelectorAll('#det [data-k]').forEach(el=>el.onchange=async()=>{ if(!cur) return; let v=el.value; if(el.dataset.k==='eot_days') v=+v||0; if(v==='') v=null; const {error}=await sb.from('variations').update({[el.dataset.k]:v,updated_at:new Date().toISOString()}).eq('id',cur.id); if(error) return alert(error.message); cur[el.dataset.k]=v; renderReg(); });
+  show('vV'); await loadJob(); }
+const job=()=>jobs.find(x=>x.id===$('job').value); const client=()=>clients.find(c=>c.id===job()?.client_id);
+async function loadJob(){ cur=null; $('det').classList.add('hidden'); const jid=$('job').value; const [{data:v},{data:l}]=await Promise.all([sb.from('variations').select('*').eq('job_id',jid).order('seq').order('ref'),sb.from('scope_items').select('*').eq('job_id',jid).eq('kind','Variation').order('sort').order('code')]); vars=v||[]; lines=l||[]; renderReg(); }
+const amt=v=>lines.filter(l=>l.variation_no===v.ref).reduce((a,l)=>a+(+l.qty||0)*(+l.rate||0),0);
+function renderReg(){ if(!vars.length){ $('reg').innerHTML='<tr><td class="mut">No variations on this job yet.</td></tr>'; return; } const tot={Approved:0,Submitted:0,Proposed:0};
+  $('reg').innerHTML='<thead><tr><th>VN</th><th>Title</th><th>Instruction</th><th>Raised</th><th>Submitted</th><th>Approved</th><th class="r">EOT</th><th class="r">Ex GST</th><th>Status</th></tr></thead><tbody>'+vars.map(v=>{ const a=amt(v); if(tot[v.status]!=null) tot[v.status]+=a; return `<tr class="pick ${cur&&cur.id===v.id?'sel':''}" data-id="${v.id}"><td><b>${esc(v.ref)}</b></td><td>${esc(v.title)}</td><td class="mut">${esc(v.instruction_ref||'')}</td><td>${v.date_raised||''}</td><td>${v.date_submitted||''}</td><td>${v.date_approved||''}</td><td class="r">${v.eot_days||''}</td><td class="r">${money(a)}</td><td><span class="pill ${v.status}">${v.status}</span></td></tr>`; }).join('')+`<tr><td colspan="7" class="r mut">Approved ${money(tot.Approved)} · Submitted ${money(tot.Submitted)} · Proposed ${money(tot.Proposed)}</td><td class="r"><b>${money(tot.Approved+tot.Submitted+tot.Proposed)}</b></td><td></td></tr></tbody>`;
+  $('reg').querySelectorAll('tr.pick').forEach(tr=>tr.onclick=()=>open(vars.find(v=>v.id===tr.dataset.id))); }
+function open(v){ cur=v; $('det').classList.remove('hidden'); $('dTitle').textContent=`${esc(v.ref)} · ${v.status}`; $('fTitle').value=v.title||''; $('fReason').value=v.reason||''; $('fBy').value=v.instructed_by||''; $('fRef').value=v.instruction_ref||''; $('fEot').value=v.eot_days||0; $('fRaised').value=v.date_raised||''; $('fSub').value=v.date_submitted||''; $('fApp').value=v.date_approved||''; $('fNote').value=v.note||''; renderLines(); renderReg(); $('det').scrollIntoView({behavior:'smooth'}); }
+function renderLines(){ const ls=lines.filter(l=>l.variation_no===cur.ref); const sub=ls.reduce((a,l)=>a+(+l.qty||0)*(+l.rate||0),0);
+  $('lines').innerHTML='<thead><tr><th>Code</th><th>Description</th><th>Detail</th><th class="r">Qty</th><th>Unit</th><th class="r">Rate</th><th class="r">Amount</th><th></th></tr></thead><tbody>'+ls.map(l=>`<tr data-id="${l.id}"><td style="width:70px">${esc(l.code)}</td><td><input class="y" data-k="label" value="${esc(l.label)}"></td><td><input class="y" data-k="description" value="${esc(l.description)}"></td><td><input class="n y" type="number" step="0.01" data-k="qty" value="${l.qty??''}"></td><td><input class="y" data-k="unit" value="${esc(l.unit)}" style="width:55px"></td><td><input class="n y" type="number" step="0.01" data-k="rate" value="${l.rate??''}"></td><td class="r">${money((+l.qty||0)*(+l.rate||0))}</td><td><button class="btn sm secondary dl">✕</button></td></tr>`).join('')+`<tr><td colspan="6" class="r">Subtotal ex GST</td><td class="r"><b>${money(sub)}</b></td><td></td></tr><tr><td colspan="6" class="r mut">GST 10%</td><td class="r">${money(sub*0.1)}</td><td></td></tr><tr><td colspan="6" class="r">Total inc GST</td><td class="r"><b>${money(sub*1.1)}</b></td><td></td></tr></tbody>`;
+  $('lines').querySelectorAll('[data-k]').forEach(el=>el.onchange=async()=>{ const id=el.closest('tr').dataset.id; let v=el.value; if(el.dataset.k==='qty'||el.dataset.k==='rate') v=+v||0; const {error}=await sb.from('scope_items').update({[el.dataset.k]:v}).eq('id',id); if(error) return alert(error.message); lines.find(l=>l.id===id)[el.dataset.k]=v; renderLines(); renderReg(); });
+  $('lines').querySelectorAll('.dl').forEach(b=>b.onclick=async()=>{ const id=b.closest('tr').dataset.id; if(!confirm('Remove line?')) return; const {error}=await sb.from('scope_items').delete().eq('id',id); if(error) return alert(error.message); lines=lines.filter(l=>l.id!==id); renderLines(); renderReg(); }); }
+async function raise(){ const title=$('nTitle').value.trim(); if(!title) return alert('Title?'); const num=x=>+(String(x||'').replace(/\D/g,''))||0; const next=Math.max(0,...vars.map(v=>num(v.ref)),...lines.map(l=>num(l.variation_no)))+1; const ref='VAR'+String(next).padStart(2,'0');
+  const row={org_id:prof.org_id,job_id:$('job').value,ref,seq:next,title,instructed_by:$('nBy').value.trim()||null,instruction_ref:$('nRef').value.trim()||null,status:'Proposed',date_raised:today(),created_by:user.email}; const {data,error}=await sb.from('variations').insert(row).select().single(); if(error) return alert(error.message); vars.push(data); ['nTitle','nBy','nRef'].forEach(i=>$(i).value=''); open(data); }
+async function addLine(){ if(!cur) return; const label=$('lLabel').value.trim(); if(!label) return alert('Description?'); const n=lines.filter(l=>l.variation_no===cur.ref).length+1; const code=`${cur.ref}.${n}`; const maxSort=Math.max(0,...lines.map(l=>+l.sort||0));
+  const row={job_id:cur.job_id,code,label,description:$('lDesc').value.trim()||null,unit:$('lUnit').value.trim()||null,kind:'Variation',variation_no:cur.ref,variation_status:cur.status,qty:+$('lQty').value||0,rate:+$('lRate').value||0,opening_qty:0,sort:maxSort+1}; const {data,error}=await sb.from('scope_items').insert(row).select().single(); if(error) return alert(error.message); lines.push(data); ['lLabel','lDesc','lQty','lUnit','lRate'].forEach(i=>$(i).value=''); renderLines(); renderReg(); }
+async function setStatus(s){ if(!cur) return; const patch={status:s,updated_at:new Date().toISOString()}; if(s==='Submitted'&&!cur.date_submitted) patch.date_submitted=today(); if(s==='Approved'&&!cur.date_approved) patch.date_approved=today(); if(s==='Approved'&&!confirm('Mark '+cur.ref+' approved? Its lines become claimable scope.')) return;
+  const {error}=await sb.from('variations').update(patch).eq('id',cur.id); if(error) return alert(error.message); const {error:e2}=await sb.from('scope_items').update({variation_status:s}).eq('job_id',cur.job_id).eq('kind','Variation').eq('variation_no',cur.ref); if(e2) return alert(e2.message); Object.assign(cur,patch); lines.forEach(l=>{if(l.variation_no===cur.ref) l.variation_status=s}); open(cur); }
+function buildNotice(){ if(!cur) return; const j=job(),c=client(); const ls=lines.filter(l=>l.variation_no===cur.ref); const sub=ls.reduce((a,l)=>a+(+l.qty||0)*(+l.rate||0),0);
+  $('notice').innerHTML=`<div class="hd"><div><h1>Variation notice ${cur.ref}</h1><div>${esc(j.name)}${j.ref?' · '+esc(j.ref):''}${j.site_address?'<br>'+esc(j.site_address):''}</div></div><div style="text-align:right"><b>${CO.name}</b><br>${CO.entity}<br>${CO.qbcc}<br>${CO.addr}</div></div>
+  <table style="margin-bottom:12px"><tr><td style="width:160px"><b>To</b></td><td>${esc(c?.name||c?.company||'Client')}</td></tr><tr><td><b>Date</b></td><td>${fmtD(cur.date_submitted||today())}</td></tr><tr><td><b>Title</b></td><td>${esc(cur.title)}</td></tr><tr><td><b>Instructed by / ref</b></td><td>${esc(cur.instructed_by||'')}${cur.instruction_ref?' · '+esc(cur.instruction_ref):''}</td></tr><tr><td><b>Reason</b></td><td>${esc(cur.reason||'')}</td></tr><tr><td><b>Extension of time</b></td><td>${cur.eot_days?cur.eot_days+' working days claimed':'None claimed'}</td></tr></table>
+  <table><thead><tr><th>Item</th><th>Description</th><th class="r">Qty</th><th>Unit</th><th class="r">Rate</th><th class="r">Amount</th></tr></thead><tbody>${ls.map(l=>`<tr><td>${esc(l.code)}</td><td>${esc(l.label)}${l.description?'<br><span class="mut">'+esc(l.description)+'</span>':''}</td><td class="r">${l.qty}</td><td>${esc(l.unit||'')}</td><td class="r">${money(l.rate)}</td><td class="r">${money((+l.qty||0)*(+l.rate||0))}</td></tr>`).join('')}<tr><td colspan="5" class="r">Subtotal ex GST</td><td class="r"><b>${money(sub)}</b></td></tr><tr><td colspan="5" class="r">GST</td><td class="r">${money(sub*0.1)}</td></tr><tr><td colspan="5" class="r">Total inc GST</td><td class="r"><b>${money(sub*1.1)}</b></td></tr></tbody></table>
+  <p style="font-size:11px;margin-top:14px">This notice is given under the variation provisions of the contract. The work described is outside the contract scope and will not proceed until instructed in writing. Pricing is valid 14 days and is based on current supplier quotes; time stated is in addition to the current date for practical completion.</p>
+  <div class="sig"><div>Contractor — ${CO.name}<br>Name / signature / date</div><div>Approved — Superintendent / Client<br>Name / signature / date</div></div>`; }
+function copyNote(){ if(!cur) return; const j=job(); const sub=lines.filter(l=>l.variation_no===cur.ref).reduce((a,l)=>a+(+l.qty||0)*(+l.rate||0),0);
+  const txt=`Subject: ${j.name} – Variation notice ${cur.ref} – ${cur.title}\n\nHi ${cur.instructed_by||''},\n\nPlease find attached variation notice ${cur.ref} for ${cur.title.toLowerCase()}${cur.instruction_ref?' as per '+cur.instruction_ref:''}.\n\nValue: ${money(sub)} ex GST (${money(sub*1.1)} inc GST)${cur.eot_days?'\nTime: '+cur.eot_days+' working days extension requested':''}\n\n${cur.reason?cur.reason+'\n\n':''}Could you confirm approval in writing so we can schedule the work. Happy to walk through it on site.\n\nRegards\nMatt\n${CO.name} · ${CO.qbcc}`;
+  navigator.clipboard.writeText(txt).then(()=>{$('msg').textContent='Cover note copied';setTimeout(()=>$('msg').textContent='',3000)}).catch(()=>prompt('Copy:',txt)); }
+</script>
+<script>if("serviceWorker" in navigator&&location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
+</body>
+</html>
