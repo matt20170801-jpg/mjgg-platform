@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MJGG Backup &amp; export</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="GreenGuard">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root{--g:#1f4e3d;--g2:#2e7d5b;--bg:#f4f6f3;--ink:#1a1f1c;--mut:#6b746f;--line:#dde3df;--yellow:#fff2cc;--red:#b91c1c;--amber:#b45309;--ok:#15803d}
+  *{box-sizing:border-box} body{margin:0;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:var(--g);color:#fff;padding:10px 18px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:5} header h1{font-size:16px;margin:0;flex:1;font-weight:600} header button,header a{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:8px;padding:7px 10px;font:inherit;cursor:pointer;text-decoration:none}
+  main{padding:14px 18px;max-width:900px;margin:0 auto}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+  h2{font-size:13px;margin:0 0 10px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+  label{display:block;font-size:12px;color:var(--mut);margin:0 0 3px} input,select{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:#fff}
+  .btn{padding:8px 13px;border:0;border-radius:9px;background:var(--g2);color:#fff;font-weight:600;cursor:pointer} .btn.secondary{background:#fff;color:var(--g);border:1.5px solid var(--g)} .btn.sm{padding:3px 8px;font-size:12px} .btn:disabled{opacity:.5}
+  .mut{color:var(--mut)} .hidden{display:none} .ok{color:var(--ok)} .neg{color:var(--red)}
+  table{width:100%;border-collapse:collapse;font-size:13px} th,td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left} th{font-size:11px;color:var(--mut);text-transform:uppercase} td.r{text-align:right}
+  .bar{height:8px;background:#eef3ef;border-radius:4px;overflow:hidden;margin-top:8px} .bar i{display:block;height:100%;background:var(--g2);width:0;transition:width .2s}
+</style>
+</head>
+<body>
+<header><h1>Backup &amp; export</h1><a href="./hub.html">Hub</a><button id="btnOut" class="hidden">Sign out</button></header>
+<main>
+<section id="vLogin" class="card" style="max-width:420px;margin:40px auto"><h2>Sign in</h2><label>Email</label><input id="email" type="email" style="width:100%"><label style="margin-top:8px">Password</label><input id="pw" type="password" style="width:100%"><button class="btn" id="btnLogin" style="margin-top:12px;width:100%">Sign in</button><div id="loginMsg"></div></section>
+<section id="vB" class="hidden">
+  <div class="card"><h2>Full backup</h2>
+    <p class="mut" style="margin:0 0 10px;font-size:13px">Downloads every table in your organisation as one JSON file plus a CSV per table (zipped). Photos and attached certificates stay in storage; this is the data. Do it monthly, or before you change anything big, and keep the file somewhere that isn't this phone.</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button class="btn" id="btnAll">Download full backup (.zip)</button><button class="btn secondary" id="btnJson">JSON only</button><span id="msg" class="mut"></span></div>
+    <div class="bar"><i id="bar"></i></div>
+  </div>
+  <div class="card"><h2>Tables</h2><table id="t"></table></div>
+  <div class="card"><h2>Bookkeeper pack</h2>
+    <p class="mut" style="margin:0 0 10px;font-size:13px">One CSV of costs (supplier invoices, ex GST and inc GST, paid / unpaid) and one of claims for a date range — what Tim's office asks for at BAS time.</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end"><div><label>From</label><input type="date" id="bFrom"></div><div><label>To</label><input type="date" id="bTo"></div><button class="btn" id="btnBas">Download BAS pack</button></div>
+  </div>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script>
+const CFG_KEY='mjgg:cfg'; let cfg=null; try{cfg=JSON.parse(localStorage.getItem(CFG_KEY)||'null')}catch(e){}
+if(!cfg||!cfg.url||!cfg.key){ const url=prompt('Supabase Project URL:','https://xlmfkmswvwwddtkiuccz.supabase.co'); const key=url?prompt('anon public key:'):null; if(url&&key){cfg={url:url.trim(),key:key.trim()};localStorage.setItem(CFG_KEY,JSON.stringify(cfg));} else { document.body.innerHTML='<main><div class="card">Open the MJGG platform (index.html) on this device first and connect it.</div></main>'; throw new Error('no cfg'); } }
+const sb=supabase.createClient(cfg.url,cfg.key); const $=id=>document.getElementById(id);
+const iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10); const today=()=>iso(new Date());
+const TABLES=['orgs','profiles','clients','jobs','scope_items','movements','claims','claim_lines','costs','purchase_orders','materials','crew','timesheets','tasks','site_diary','safety_records','site_files','leads','estimates','estimate_lines','areas','area_entries','deliveries','rates','pipeline','quote_lines','compliance_items','plant_hire','variations','defects'];
+let user=null,booted=false,prof=null,counts={};
+function show(v){['vLogin','vB'].forEach(x=>$(x).classList.toggle('hidden',x!==v)); $('btnOut').classList.toggle('hidden',v==='vLogin')}
+$('btnLogin').onclick=async()=>{const {error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('pw').value}); if(error) $('loginMsg').textContent=error.message};
+$('btnOut').onclick=async()=>{await sb.auth.signOut();location.reload()};
+sb.auth.onAuthStateChange((_e,s)=>{user=s?.user||null; if(user) start(); else show('vLogin')});
+async function start(){ if(booted) return; booted=true; const {data:p}=await sb.from('profiles').select('org_id,full_name,role').eq('id',user.id).maybeSingle(); if(!p){await sb.auth.signOut();show('vLogin');return} prof=p;
+  if(!['owner','admin'].includes(p.role)){ document.querySelector('main').innerHTML='<div class="card">Owner / admin only.</div>'; return; }
+  show('vB'); const d=new Date(); $('bTo').value=today(); d.setMonth(d.getMonth()-3); $('bFrom').value=iso(d);
+  $('btnAll').onclick=()=>backup(true); $('btnJson').onclick=()=>backup(false); $('btnBas').onclick=bas; await countAll(); }
+async function countAll(){ $('t').innerHTML='<thead><tr><th>Table</th><th class="r">Rows</th><th></th></tr></thead><tbody>'+TABLES.map(t=>`<tr><td>${t}</td><td class="r" id="c_${t}">…</td><td><button class="btn sm secondary one" data-t="${t}">CSV</button></td></tr>`).join('')+'</tbody>';
+  $('t').querySelectorAll('.one').forEach(b=>b.onclick=async()=>{ const rows=await fetchAll(b.dataset.t); save(`${b.dataset.t}-${today()}.csv`,csv(rows),'text/csv'); });
+  for(const t of TABLES){ const {count,error}=await sb.from(t).select('*',{count:'exact',head:true}); const el=$('c_'+t); if(error){ el.textContent='—'; el.title=error.message; el.className='r mut'; counts[t]=null; } else { el.textContent=count; counts[t]=count; } } }
+async function fetchAll(t){ let out=[],from=0; const step=1000; while(true){ const {data,error}=await sb.from(t).select('*').range(from,from+step-1); if(error) throw new Error(t+': '+error.message); out=out.concat(data||[]); if(!data||data.length<step) break; from+=step; } return out; }
+function csv(rows){ if(!rows.length) return ''; const cols=[...new Set(rows.flatMap(r=>Object.keys(r)))]; const q=v=>{ if(v==null) return ''; if(typeof v==='object') v=JSON.stringify(v); v=String(v); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }; return '\ufeff'+cols.join(',')+'\n'+rows.map(r=>cols.map(c=>q(r[c])).join(',')).join('\n'); }
+function save(name,content,type){ const blob=content instanceof Blob?content:new Blob([content],{type}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000); }
+async function backup(zip){ $('btnAll').disabled=$('btnJson').disabled=true; const all={exported_at:new Date().toISOString(),org_id:prof.org_id,by:user.email,tables:{}}; let i=0;
+  try{ for(const t of TABLES){ $('msg').textContent='Reading '+t+'…'; if(counts[t]===null){ i++; continue; } all.tables[t]=await fetchAll(t); i++; $('bar').style.width=Math.round(i/TABLES.length*100)+'%'; }
+    const stamp=today(); if(zip){ const z=new JSZip(); z.file(`mjgg-backup-${stamp}.json`,JSON.stringify(all,null,1)); for(const t in all.tables) if(all.tables[t].length) z.file(`csv/${t}.csv`,csv(all.tables[t])); z.file('README.txt',`MJ GreenGuard platform backup ${stamp}\nOrg ${prof.org_id}\nTables: ${Object.keys(all.tables).join(', ')}\nAmounts are ex GST. Photos/certificates are in Supabase storage (buckets site-photos, compliance), not in this file.`); const blob=await z.generateAsync({type:'blob'}); save(`mjgg-backup-${stamp}.zip`,blob); } else save(`mjgg-backup-${stamp}.json`,JSON.stringify(all,null,1),'application/json');
+    $('msg').innerHTML='<span class="ok">Done — '+Object.values(all.tables).reduce((a,r)=>a+r.length,0)+' rows.</span>'; localStorage.setItem('mjgg:lastBackup',stamp); }
+  catch(e){ $('msg').innerHTML='<span class="neg">'+e.message+'</span>'; } $('btnAll').disabled=$('btnJson').disabled=false; }
+async function bas(){ const f=$('bFrom').value,t=$('bTo').value; if(!f||!t) return alert('Dates?'); $('msg').textContent='Building…';
+  const {data:jobs}=await sb.from('jobs').select('id,name'); const jn=id=>jobs?.find(j=>j.id===id)?.name||'';
+  const {data:costs,error}=await sb.from('costs').select('*').gte('cost_date',f).lte('cost_date',t).order('cost_date'); if(error) return alert(error.message);
+  const c=(costs||[]).map(r=>({date:r.cost_date,job:jn(r.job_id),supplier:r.supplier,description:r.description,invoice_ref:r.invoice_ref,category:r.category,ex_gst:+r.amount||0,gst:Math.round((+r.amount||0)*10)/100,inc_gst:Math.round((+r.amount||0)*110)/100,status:r.status,paid:r.paid??'',due:r.due_date||'',note:r.note||''}));
+  const {data:claims}=await sb.from('claims').select('*,jobs(name)').gte('period_to',f).lte('period_to',t).order('period_to');
+  const cl=(claims||[]).map(r=>({claim:'PC-'+String(r.no).padStart(2,'0'),job:r.jobs?.name||'',period_from:r.period_from,period_to:r.period_to,status:r.status,certified_ex_gst:r.certified??'',retention:r.retention??'',received:r.received??'',due:r.due_date||''}));
+  const z=new JSZip(); z.file(`costs-${f}-to-${t}.csv`,csv(c)); z.file(`claims-${f}-to-${t}.csv`,csv(cl)); z.file('README.txt',`BAS pack ${f} to ${t}. Costs: ex GST as entered, GST = 10%, inc = ×1.1 (check GST-free lines, e.g. council fees, insurance stamp duty). Claims: certified amounts ex GST.`);
+  save(`mjgg-bas-pack-${f}-to-${t}.zip`,await z.generateAsync({type:'blob'})); $('msg').innerHTML='<span class="ok">BAS pack: '+c.length+' costs, '+cl.length+' claims.</span>'; }
+</script>
+<script>if("serviceWorker" in navigator&&location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
+</body>
+</html>
