@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MJGG Program</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="GreenGuard">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root{--g:#1f4e3d;--g2:#2e7d5b;--bg:#f4f6f3;--ink:#1a1f1c;--mut:#6b746f;--line:#dde3df;--yellow:#fff2cc}
+  *{box-sizing:border-box} body{margin:0;font:13px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:var(--g);color:#fff;padding:10px 18px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:5} header h1{font-size:16px;margin:0;flex:1;font-weight:600} header button,header select{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:8px;padding:7px 10px;font:inherit;cursor:pointer} header select option{color:#000}
+  main{padding:14px 18px;max-width:1500px;margin:0 auto} .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+  h2{font-size:13px;margin:0 0 10px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em} input,select{font:inherit;padding:5px 7px;border:1px solid var(--line);border-radius:7px;background:#fff} input.y{background:var(--yellow)}
+  .btn{padding:8px 13px;border:0;border-radius:9px;background:var(--g2);color:#fff;font-weight:600;cursor:pointer} .btn.secondary{background:#fff;color:var(--g);border:1.5px solid var(--g)}
+  .wrap{overflow-x:auto} table{border-collapse:collapse;font-size:12px;min-width:100%} th,td{border-bottom:1px solid var(--line);padding:3px 4px;white-space:nowrap;vertical-align:middle} th{font-size:10px;color:var(--mut);font-weight:600;text-align:center;position:sticky;top:46px;background:#fff}
+  th.mon{border-left:2px solid #c9d3cc;text-align:left;padding-left:6px} td.wk{width:22px;min-width:22px;padding:0;height:26px;border-left:1px solid #f0f3f1} td.wk.mon{border-left:2px solid #c9d3cc} td.wk.now{background:#fff9e6}
+  td.name{position:sticky;left:0;background:#fff;z-index:2;min-width:260px;border-right:2px solid var(--line)} td.name input{width:230px;border-color:transparent;background:transparent} td.name input:focus{border-color:var(--line);background:#fff}
+  .bar{height:18px;border-radius:5px;margin:4px 1px;font-size:10px;color:#fff;line-height:18px;padding-left:5px;overflow:hidden;white-space:nowrap}
+  .Won{background:var(--g2)} .Quoted{background:#3b82f6} .Quoting{background:#d97706} .Lead{background:#9ca3af} .On{background:#9ca3af} .Lost{background:#ef4444;opacity:.5} .fu{background:#fde68a;color:#78350f}
+  tr.group td{background:#eef3ef;font-weight:700;color:var(--g)} .mut{color:var(--mut)} .hidden{display:none} .legend span{display:inline-block;padding:2px 8px;border-radius:5px;color:#fff;font-size:11px;margin-right:6px}
+  td.ctl{font-size:11px} td.ctl input{width:110px} td.ctl select{width:95px} .msg{color:var(--g2);font-weight:600;margin-left:8px}
+  @media print{header,.noprint{display:none!important} body{background:#fff} main{padding:0;max-width:none} .card{border:0} th{position:static} td.name{position:static} .wrap{overflow:visible} @page{size:A3 landscape;margin:10mm}}
+</style>
+</head>
+<body>
+<header><h1>Program</h1><select id="range"><option value="26">26 weeks</option><option value="39">39 weeks</option><option value="52" selected>52 weeks</option></select><button id="btnPrint">Print</button><button id="btnOut" class="hidden">Sign out</button></header>
+<main>
+<section id="vLogin" class="card" style="max-width:420px;margin:40px auto"><h2>Sign in</h2><label>Email</label><input id="email" type="email" style="width:100%"><label style="margin-top:8px;display:block">Password</label><input id="pw" type="password" style="width:100%"><button class="btn" id="btnLogin" style="margin-top:12px;width:100%">Sign in</button><div id="loginMsg"></div></section>
+<section id="vG" class="hidden">
+  <div class="card noprint" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+    <div class="legend"><span class="Won">Won / site work</span><span class="Quoted">Quoted</span><span class="Quoting">Quoting</span><span class="Lead">Lead</span><span class="fu">Follow-up</span></div>
+    <label><input type="checkbox" id="showOpen" checked> show open quotes</label>
+    <span class="mut">Start, end and crew are editable on each row (saves to the pipeline). Weeks start Monday; today's week is shaded.</span><span id="msg"></span>
+  </div>
+  <div class="card"><h2 id="title">MJ GreenGuard Landscaping – project program</h2><div class="wrap"><table id="g"><thead></thead><tbody></tbody></table></div></div>
+  <div class="card noprint"><h2>Crew load by week (people needed vs available)</h2><div class="wrap"><table id="load"><tbody></tbody></table></div><p class="mut" style="margin:6px 0 0">Available crew: <input id="avail" class="y" type="number" min="0" step="1" style="width:60px"> people. Weeks in red need more than that.</p></div>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+const CFG_KEY='mjgg:cfg'; let cfg=null; try{cfg=JSON.parse(localStorage.getItem(CFG_KEY)||'null')}catch(e){}
+if(!cfg||!cfg.url||!cfg.key){ const url=prompt('Supabase Project URL:','https://xlmfkmswvwwddtkiuccz.supabase.co'); const key=url?prompt('anon public key:'):null; if(url&&key){cfg={url:url.trim(),key:key.trim()};localStorage.setItem(CFG_KEY,JSON.stringify(cfg));} else { document.body.innerHTML='<main><div class="card">Open the MJGG platform (index.html) on this device first and connect it.</div></main>'; throw new Error('no cfg'); } }
+const sb=supabase.createClient(cfg.url,cfg.key); const $=id=>document.getElementById(id);
+const iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10); const addDays=(s,n)=>{const d=new Date(s);d.setDate(d.getDate()+n);return iso(d)}; const monday=s=>{const d=new Date(s);const k=(d.getDay()+6)%7;d.setDate(d.getDate()-k);return iso(d)};
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']; const esc=s=>String(s??'').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+let user=null,booted=false,prof=null,P=[]; const order={Won:0,Quoted:1,Quoting:2,Lead:3,'On hold':4,Lost:5};
+function show(v){['vLogin','vG'].forEach(x=>$(x).classList.toggle('hidden',x!==v)); $('btnOut').classList.toggle('hidden',v==='vLogin')}
+$('btnLogin').onclick=async()=>{const {error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('pw').value}); if(error) $('loginMsg').textContent=error.message};
+$('btnOut').onclick=async()=>{await sb.auth.signOut();location.reload()}; $('btnPrint').onclick=()=>window.print();
+sb.auth.onAuthStateChange((_e,s)=>{user=s?.user||null; if(user) start(); else show('vLogin')});
+async function start(){ if(booted) return; booted=true; const {data:p}=await sb.from('profiles').select('org_id').eq('id',user.id).maybeSingle(); if(!p){await sb.auth.signOut();show('vLogin');return} prof=p;
+  $('avail').value=localStorage.getItem('mjgg:avail')||6; $('avail').onchange=()=>{localStorage.setItem('mjgg:avail',$('avail').value);render()}; $('range').onchange=render; $('showOpen').onchange=render;
+  await load(); show('vG'); }
+async function load(){ const {data}=await sb.from('pipeline').select('*').order('start_month'); P=data||[]; render(); }
+async function upd(id,k,v){ const {error}=await sb.from('pipeline').update({[k]:v===''?null:v,updated_at:new Date().toISOString()}).eq('id',id); $('msg').textContent=error?'Not saved: '+error.message:'Saved'; setTimeout(()=>$('msg').textContent='',1500); const o=P.find(x=>x.id===id); if(o&&!error) o[k]=v===''?null:v; render(); }
+function endOf(x){ if(x.end_month) return x.end_month; if(x.start_month){ const d=new Date(x.start_month); d.setMonth(d.getMonth()+1); d.setDate(0); return iso(d);} return null; }
+function render(){
+  const N=+$('range').value, w0=monday(addDays(iso(new Date()),-14)), weeks=[]; for(let i=0;i<N;i++) weeks.push(addDays(w0,i*7)); const today=monday(iso(new Date()));
+  const rows=P.filter(x=>x.stage!=='Lost'&&($('showOpen').checked||x.stage==='Won')).sort((a,b)=>(order[a.stage]??9)-(order[b.stage]??9)||String(a.start_month||'9').localeCompare(String(b.start_month||'9')));
+  // header: month row + week row
+  let h1='<tr><th class="name" style="text-align:left">Project</th><th>Stage</th><th>Start</th><th>End</th><th>Crew</th>'; let h2='<tr><th></th><th></th><th></th><th></th><th></th>'; let lastM=null;
+  weeks.forEach(w=>{ const d=new Date(w); const m=d.getMonth()+'-'+d.getFullYear(); if(m!==lastM){ const span=weeks.filter(x=>{const e=new Date(x);return e.getMonth()+'-'+e.getFullYear()===m}).length; h1+=`<th class="mon" colspan="${span}">${MON[d.getMonth()]} ${d.getFullYear()}</th>`; lastM=m; } h2+=`<th>${d.getDate()}</th>`; });
+  $('g').querySelector('thead').innerHTML=h1+'</tr>'+h2+'</tr>';
+  let html='', lastS=null;
+  rows.forEach(x=>{ if(x.stage!==lastS){html+=`<tr class="group"><td class="name" colspan="${5+N}">${x.stage}</td></tr>`;lastS=x.stage;}
+    const s=x.start_month?monday(x.start_month):null, e=endOf(x)?monday(endOf(x)):null; const cls=x.stage.split(' ')[0];
+    html+=`<tr data-id="${x.id}"><td class="name"><input data-k="name" value="${esc(x.name)}"><div class="mut" style="font-size:10px;padding-left:6px">${esc(x.client||x.site||'')}</div></td>
+      <td class="ctl"><select data-k="stage">${['Lead','Quoting','Quoted','Won','On hold','Lost'].map(o=>`<option ${o===x.stage?'selected':''}>${o}</option>`).join('')}</select></td>
+      <td class="ctl"><input class="y" type="date" data-k="start_month" value="${x.start_month||''}"></td><td class="ctl"><input class="y" type="date" data-k="end_month" value="${x.end_month||''}"></td><td class="ctl"><input class="y" type="number" min="0" step="1" data-k="crew_size" value="${x.crew_size??''}" style="width:48px" placeholder="ppl"></td>`;
+    let i=0; while(i<N){ const w=weeks[i]; const d=new Date(w); const mon=d.getDate()<=7?' mon':''; const now=w===today?' now':'';
+      if(s&&e&&w>=s&&w<=e){ let j=i; while(j+1<N&&weeks[j+1]<=e) j++; const span=j-i+1; html+=`<td class="wk${mon}${now}" colspan="${span}"><div class="bar ${cls}" title="${esc(x.name)}">${x.crew_size?x.crew_size+' crew · ':''}${esc(x.note||'')}</div></td>`; i=j+1; }
+      else { const fu=x.follow_up&&monday(x.follow_up)===w; html+=`<td class="wk${mon}${now}">${fu?'<div class="bar fu" title="follow up '+x.follow_up+'">f/u</div>':''}</td>`; i++; } }
+    html+='</tr>'; });
+  $('g').querySelector('tbody').innerHTML=html||'<tr><td class="mut">Nothing scheduled.</td></tr>';
+  $('g').querySelectorAll('[data-k]').forEach(el=>el.onchange=()=>upd(el.closest('tr').dataset.id,el.dataset.k,el.value));
+  // crew load
+  const avail=+$('avail').value||0; let lh='<tr><td class="name"><b>Crew needed (Won only)</b></td><td colspan="4"></td>'; weeks.forEach(w=>{ const need=rows.filter(x=>x.stage==='Won'&&x.start_month&&monday(x.start_month)<=w&&endOf(x)&&monday(endOf(x))>=w).reduce((a,x)=>a+(+x.crew_size||0),0); lh+=`<td class="wk" style="text-align:center;font-weight:600;${need>avail?'background:#fee2e2;color:#b91c1c':need?'background:#dcfce7':''}">${need||''}</td>`; }); $('load').querySelector('tbody').innerHTML=lh+'</tr>';
+}
+</script>
+<script>if("serviceWorker" in navigator&&location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
+</body>
+</html>
