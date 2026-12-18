@@ -74,7 +74,7 @@ async function bas(){ const f=$('bFrom').value,t=$('bTo').value; if(!f||!t) retu
   const {data:costs,error}=await sb.from('costs').select('*').gte('cost_date',f).lte('cost_date',t).order('cost_date'); if(error) return alert(error.message);
   const c=(costs||[]).map(r=>({date:r.cost_date,job:jn(r.job_id),supplier:r.supplier,description:r.description,invoice_ref:r.invoice_ref,category:r.category,ex_gst:+r.amount||0,gst:Math.round((+r.amount||0)*10)/100,inc_gst:Math.round((+r.amount||0)*110)/100,status:r.status,paid:r.paid??'',due:r.due_date||'',note:r.note||''}));
   const {data:claims}=await sb.from('claims').select('*,jobs(name)').gte('period_to',f).lte('period_to',t).order('period_to');
-  const cl=(claims||[]).map(r=>({claim:'PC-'+String(r.no).padStart(2,'0'),job:r.jobs?.name||'',period_from:r.period_from,period_to:r.period_to,status:r.status,certified_ex_gst:r.certified??'',retention:r.retention??'',received:r.received??'',due:r.due_date||''}));
+  const cl=(claims||[]).map(r=>({claim:/^PC/i.test(String(r.no))?String(r.no):'PC-'+String(r.no).padStart(2,'0'),job:r.jobs?.name||'',period_from:r.period_from,period_to:r.period_to,status:r.status,certified_ex_gst:r.certified??'',retention:r.retention??'',received:r.received??'',due:r.due_date||''}));
   const z=new JSZip(); z.file(`costs-${f}-to-${t}.csv`,csv(c)); z.file(`claims-${f}-to-${t}.csv`,csv(cl)); z.file('README.txt',`BAS pack ${f} to ${t}. Costs: ex GST as entered, GST = 10%, inc = ×1.1 (check GST-free lines, e.g. council fees, insurance stamp duty). Claims: certified amounts ex GST.`);
   save(`mjgg-bas-pack-${f}-to-${t}.zip`,await z.generateAsync({type:'blob'})); $('msg').innerHTML='<span class="ok">BAS pack: '+c.length+' costs, '+cl.length+' claims.</span>'; }
 </script>
