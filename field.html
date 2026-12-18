@@ -117,7 +117,7 @@
   <div class="card">
     <h2>Pre-start / toolbox talk</h2>
     <div class="row"><div><label>Date</label><input id="pDate" type="date"></div><div><label>Type</label><select id="pKind"><option>Pre-start</option><option>Toolbox talk</option><option>Incident / near miss</option><option>Hazard</option><option>Inspection</option></select></div></div>
-    <label>Topic / title</label><input id="pTitle" type="text" placeholder="e.g. Working near excavator, heat, manual handling">
+    <label>Topic / title</label><input id="pTitle" type="text" list="pTopics" placeholder="e.g. Working near excavator, heat, manual handling"><datalist id="pTopics"><option value="Heat stress & hydration"><option value="Working near excavator / exclusion zone"><option value="Manual handling — pots, bags, rock"><option value="Sun protection / UV"><option value="Snakes, spiders, ants"><option value="Dial Before You Dig — services"><option value="Traffic & deliveries on site"><option value="Fire ant biosecurity — soil & plant movement"><option value="Dust, noise, PPE"><option value="Slips, trips, open trenches"><option value="Chainsaw / brushcutter use"><option value="Storm / lightning — stop work"><option value="Working alone / end-of-day check-in"></datalist>
     <label>Hazards discussed / controls / what happened</label><textarea id="pNote"></textarea>
     <label>Who attended (names)</label><input id="pSigned" type="text" placeholder="Hoy, Lionel, Jeff">
     <button class="btn" id="btnSavePre">Save record</button>
