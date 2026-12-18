@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MJGG Find</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="GreenGuard">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root{--g:#1f4e3d;--g2:#2e7d5b;--bg:#f4f6f3;--ink:#1a1f1c;--mut:#6b746f;--line:#dde3df;--yellow:#fff2cc;--red:#b91c1c;--ok:#15803d}
+  *{box-sizing:border-box} body{margin:0;font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:var(--g);color:#fff;padding:10px 16px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:5} header h1{font-size:16px;margin:0;flex:1;font-weight:600} header button,header a{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:8px;padding:7px 10px;font:inherit;cursor:pointer;text-decoration:none}
+  main{padding:12px;max-width:900px;margin:0 auto}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+  h2{font-size:13px;margin:0 0 8px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em} h2 span{color:var(--g);text-transform:none;font-weight:500}
+  label{display:block;font-size:12px;color:var(--mut);margin:0 0 3px} input,select{font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff;width:100%}
+  .q{display:flex;gap:8px} .q input{flex:1;font-size:17px;background:var(--yellow)} .q select{width:auto}
+  .btn{padding:10px 16px;border:0;border-radius:10px;background:var(--g2);color:#fff;font-weight:600;cursor:pointer;font:inherit}
+  .mut{color:var(--mut)} .hidden{display:none} .neg{color:var(--red)} .ok{color:var(--ok)}
+  .hit{padding:8px 0;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:flex-start} .hit:last-child{border-bottom:0} .hit .d{font-size:12px;color:var(--mut);white-space:nowrap;min-width:84px} .hit .b{flex:1} .hit .amt{font-weight:600;white-space:nowrap} .hit small{display:block;color:var(--mut);font-size:12px} mark{background:#fde68a;padding:0 1px;border-radius:2px}
+  .hit a{color:var(--g)}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px} .chip{font-size:12px;padding:3px 9px;border-radius:999px;border:1px solid var(--line);background:#f8faf8;cursor:pointer} .chip.on{background:var(--g);color:#fff;border-color:var(--g)}
+</style>
+</head>
+<body>
+<header><h1>Find</h1><a href="./hub.html">Hub</a><button id="btnOut" class="hidden">Sign out</button></header>
+<main>
+<section id="vLogin" class="card" style="max-width:420px;margin:40px auto"><h2>Sign in</h2><label>Email</label><input id="email" type="email"><label style="margin-top:8px">Password</label><input id="pw" type="password"><button class="btn" id="btnLogin" style="margin-top:12px;width:100%">Sign in</button><div id="loginMsg"></div></section>
+<section id="vF" class="hidden">
+  <div class="card">
+    <div class="q"><input id="q" placeholder="supplier, invoice number, docket, item, claim, variation, defect, address…" autofocus><select id="job"><option value="">All jobs</option></select><button class="btn" id="btnGo">Find</button></div>
+    <div class="chips" id="chips"></div>
+    <p class="mut" style="font-size:12px;margin:8px 0 0" id="hint">Searches invoices &amp; costs, purchase orders, claims, scope &amp; variations, deliveries, defects, plant hire, pipeline / quotes, areas, site records and compliance. Type at least 2 characters. Money results only show for owner / admin.</p>
+  </div>
+  <div id="res"></div>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+const CFG_KEY='mjgg:cfg'; let cfg=null; try{cfg=JSON.parse(localStorage.getItem(CFG_KEY)||'null')}catch(e){}
+if(!cfg||!cfg.url||!cfg.key){ const url=prompt('Supabase Project URL:','https://xlmfkmswvwwddtkiuccz.supabase.co'); const key=url?prompt('anon public key:'):null; if(url&&key){cfg={url:url.trim(),key:key.trim()};localStorage.setItem(CFG_KEY,JSON.stringify(cfg));} else { document.body.innerHTML='<main><div class="card">Open the MJGG platform (index.html) on this device first and connect it.</div></main>'; throw new Error('no cfg'); } }
+const sb=supabase.createClient(cfg.url,cfg.key); const $=id=>document.getElementById(id); const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const fmt=n=>'$'+(Math.round((+n||0)*100)/100).toLocaleString('en-AU',{minimumFractionDigits:2,maximumFractionDigits:2}); const fmtD=s=>s?new Date(String(s).slice(0,10)+'T00:00').toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'2-digit'}):'';
+let user=null,booted=false,prof=null,jobs=[],money=false,kinds=new Set();
+function show(v){['vLogin','vF'].forEach(x=>$(x).classList.toggle('hidden',x!==v)); $('btnOut').classList.toggle('hidden',v==='vLogin')}
+$('btnLogin').onclick=async()=>{const {error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('pw').value}); if(error) $('loginMsg').textContent=error.message};
+$('btnOut').onclick=async()=>{await sb.auth.signOut();location.reload()};
+sb.auth.onAuthStateChange((_e,s)=>{user=s?.user||null; if(user) start(); else show('vLogin')});
+const KINDS=['Costs','Purchase orders','Claims','Scope','Variations','Deliveries','Defects','Plant hire','Pipeline','Areas','Site records','Compliance'];
+async function start(){ if(booted) return; booted=true; const {data:p}=await sb.from('profiles').select('org_id,full_name,role').eq('id',user.id).maybeSingle(); if(!p){await sb.auth.signOut();show('vLogin');return} prof=p; money=['owner','admin'].includes(p.role);
+  const {data:j}=await sb.from('jobs').select('id,name').order('name'); jobs=j||[]; $('job').innerHTML='<option value="">All jobs</option>'+jobs.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('');
+  $('chips').innerHTML=KINDS.filter(k=>money||!['Costs','Purchase orders','Claims','Plant hire','Pipeline'].includes(k)).map(k=>`<span class="chip" data-k="${k}">${k}</span>`).join(''); $('chips').querySelectorAll('.chip').forEach(c=>c.onclick=()=>{ c.classList.toggle('on'); if(c.classList.contains('on')) kinds.add(c.dataset.k); else kinds.delete(c.dataset.k); go(); });
+  $('btnGo').onclick=go; $('q').onkeydown=e=>{ if(e.key==='Enter') go(); }; $('job').onchange=go; const u=new URLSearchParams(location.search).get('q'); if(u){ $('q').value=u; } show('vF'); if(u) go(); }
+const jn=id=>jobs.find(j=>j.id===id)?.name||''; const hl=(s,q)=>esc(s).replace(new RegExp('('+q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','ig'),'<mark>$1</mark>');
+const want=k=>!kinds.size||kinds.has(k);
+async function go(){ const q=$('q').value.trim(); if(q.length<2){ $('res').innerHTML=''; return; } const jid=$('job').value; const like=`%${q.replace(/[%_]/g,'\\$&')}%`; $('res').innerHTML='<div class="card mut">Searching…</div>';
+  const Q=[]; const add=(k,b)=>{ if(want(k)) Q.push([k,jid?b.eq('job_id',jid):b]); };
+  if(money){ add('Costs',sb.from('costs').select('id,job_id,cost_date,supplier,invoice_ref,description,note,amount,status,category').or(`supplier.ilike.${like},invoice_ref.ilike.${like},description.ilike.${like},note.ilike.${like}`).order('cost_date',{ascending:false}).limit(60));
+    add('Purchase orders',sb.from('purchase_orders').select('id,job_id,po_no,supplier,order_date,total,status,note,items').or(`po_no.ilike.${like},supplier.ilike.${like},note.ilike.${like}`).order('order_date',{ascending:false}).limit(30));
+    add('Claims',sb.from('claims').select('id,job_id,no,status,period_from,period_to,certified,received,due_date').or(`no.ilike.${like},status.ilike.${like}`).limit(30));
+    add('Plant hire',sb.from('plant_hire').select('id,job_id,item,supplier,ref,on_hire,off_hire,status,rate,rate_basis').or(`item.ilike.${like},supplier.ilike.${like},ref.ilike.${like},note.ilike.${like}`).limit(30));
+    if(want('Pipeline')) Q.push(['Pipeline',sb.from('pipeline').select('id,job_id,name,client,site,quote_no,stage,quote_ex,note').or(`name.ilike.${like},client.ilike.${like},site.ilike.${like},quote_no.ilike.${like},note.ilike.${like}`).limit(30)]); }
+  add('Scope',sb.from('scope_items').select('id,job_id,code,label,area,kind,variation_no,qty,unit,rate').or(`code.ilike.${like},label.ilike.${like},area.ilike.${like},variation_no.ilike.${like},description.ilike.${like}`).limit(60));
+  add('Variations',sb.from('variations').select('id,job_id,ref,title,reason,instructed_by,instruction_ref,status,date_raised').or(`ref.ilike.${like},title.ilike.${like},reason.ilike.${like},instructed_by.ilike.${like},instruction_ref.ilike.${like},note.ilike.${like}`).limit(30));
+  add('Deliveries',sb.from('deliveries').select('id,job_id,delivery_date,supplier,docket_no,product,qty,unit,note').or(`supplier.ilike.${like},docket_no.ilike.${like},product.ilike.${like},note.ilike.${like}`).order('delivery_date',{ascending:false}).limit(40));
+  add('Defects',sb.from('defects').select('id,job_id,kind,location,description,priority,status,raised_on,due_on').or(`location.ilike.${like},description.ilike.${like},raised_by.ilike.${like},note.ilike.${like}`).limit(40));
+  add('Areas',sb.from('areas').select('id,job_id,code,name').or(`code.ilike.${like},name.ilike.${like}`).limit(30));
+  add('Site records',sb.from('safety_records').select('id,job_id,rec_date,kind,title,note,signed').or(`title.ilike.${like},kind.ilike.${like},note.ilike.${like}`).order('rec_date',{ascending:false}).limit(30));
+  if(want('Compliance')) Q.push(['Compliance',sb.from('compliance_items').select('id,kind,name,holder,expires_on,status').or(`name.ilike.${like},kind.ilike.${like},holder.ilike.${like}`).limit(30)]);
+  const R=await Promise.all(Q.map(([k,b])=>b.then(r=>[k,r.data||[],r.error]).catch(e=>[k,[],e])));
+  const jobHit=jobs.filter(j=>j.name.toLowerCase().includes(q.toLowerCase())||String(j.ref||'').toLowerCase().includes(q.toLowerCase()));
+  let html=''; let total=0;
+  if(jobHit.length&&!jid) html+=`<div class="card"><h2>Jobs <span>${jobHit.length}</span></h2>${jobHit.map(j=>`<div class="hit"><div class="b">${hl(j.name,q)}<small><a href="./jobpl.html?job=${j.id}">Job P&amp;L</a> · <a href="./statement.html?job=${j.id}">Statement</a> · <a href="./defects.html?job=${j.id}">Defects</a> · <a href="./photos.html?job=${j.id}">Photos</a></small></div></div>`).join('')}</div>`;
+  for(const [k,rows,err] of R){ if(err&&!/permission|policy|does not exist|relation/i.test(err.message||'')) console.warn(k,err.message); if(!rows.length) continue; total+=rows.length; html+=`<div class="card"><h2>${k} <span>${rows.length}${rows.length>=30?'+':''}</span></h2>${rows.map(r=>row(k,r,q)).join('')}</div>`; }
+  $('res').innerHTML=html||`<div class="card mut">Nothing matches “${esc(q)}”${jid?' on this job':''}.</div>`; }
+function row(k,r,q){ const J=r.job_id?`<small>${esc(jn(r.job_id))}</small>`:''; const H=s=>hl(s||'',q);
+  switch(k){
+    case 'Costs': return `<div class="hit"><div class="d">${fmtD(r.cost_date)}</div><div class="b"><b>${H(r.supplier)}</b> ${r.invoice_ref?'· '+H(r.invoice_ref):''}<small>${H(r.description)}${r.note?' · '+H(r.note):''}</small>${J}<small><a href="./payables.html">Payables</a></small></div><div class="amt">${fmt(r.amount)}<small style="text-align:right">${esc(r.status)}</small></div></div>`;
+    case 'Purchase orders': return `<div class="hit"><div class="d">${fmtD(r.order_date)}</div><div class="b"><b>${H(r.po_no)}</b> · ${H(r.supplier)}<small>${H((r.items||[]).map(i=>i.desc).join(', '))}</small>${J}<small><a href="./po.html">Purchase orders</a></small></div><div class="amt">${fmt(r.total)}<small style="text-align:right">${esc(r.status)}</small></div></div>`;
+    case 'Claims': return `<div class="hit"><div class="d">${fmtD(r.period_to)}</div><div class="b"><b>${H(r.no)}</b> · ${esc(r.status)}<small>${fmtD(r.period_from)} → ${fmtD(r.period_to)}${r.due_date?' · due '+fmtD(r.due_date):''}</small>${J}<small><a href="./claim.html?job=${r.job_id}">Claims</a> · <a href="./statement.html?job=${r.job_id}">Statement</a></small></div><div class="amt">${fmt(r.certified)}<small style="text-align:right">received ${fmt(r.received)}</small></div></div>`;
+    case 'Scope': return `<div class="hit"><div class="d">${esc(r.code||'')}</div><div class="b">${H(r.label)}<small>${esc(r.kind||'')}${r.variation_no?' · '+H(r.variation_no):''}${r.area?' · '+H(r.area):''} · ${r.qty} ${esc(r.unit||'')} @ ${fmt(r.rate)}</small>${J}</div><div class="amt">${fmt((+r.qty||0)*(+r.rate||0))}</div></div>`;
+    case 'Variations': return `<div class="hit"><div class="d">${fmtD(r.date_raised)}</div><div class="b"><b>${H(r.ref)}</b> ${H(r.title)}<small>${esc(r.status)}${r.instructed_by?' · '+H(r.instructed_by):''}${r.instruction_ref?' · '+H(r.instruction_ref):''}</small>${J}<small><a href="./variation.html?job=${r.job_id}">Variations</a></small></div></div>`;
+    case 'Deliveries': return `<div class="hit"><div class="d">${fmtD(r.delivery_date)}</div><div class="b"><b>${H(r.supplier)}</b> ${r.docket_no?'· docket '+H(r.docket_no):''}<small>${r.qty} ${esc(r.unit||'')} ${H(r.product)}${r.note?' · '+H(r.note):''}</small>${J}</div></div>`;
+    case 'Defects': return `<div class="hit"><div class="d">${fmtD(r.raised_on)}</div><div class="b"><b>${H(r.location)}</b> · ${esc(r.kind||'')}<small>${H(r.description)} · ${esc(r.priority||'')} · ${esc(r.status)}${r.due_on?' · due '+fmtD(r.due_on):''}</small>${J}<small><a href="./defects.html?job=${r.job_id}">Defects</a></small></div></div>`;
+    case 'Plant hire': return `<div class="hit"><div class="d">${fmtD(r.on_hire)}</div><div class="b"><b>${H(r.item)}</b> · ${H(r.supplier)}<small>${esc(r.status)}${r.ref?' · '+H(r.ref):''} · ${fmt(r.rate)}/${esc(r.rate_basis||'')}${r.off_hire?' · off '+fmtD(r.off_hire):''}</small>${J}<small><a href="./plant.html">Plant &amp; hire</a></small></div></div>`;
+    case 'Pipeline': return `<div class="hit"><div class="d">${esc(r.stage||'')}</div><div class="b"><b>${H(r.name)}</b>${r.quote_no?' · '+H(r.quote_no):''}<small>${r.client?H(r.client)+' · ':''}${H(r.site)}${r.note?' · '+H(r.note):''}</small><small><a href="./pipeline.html">Pipeline</a> · <a href="./quote.html">Quote builder</a></small></div><div class="amt">${r.quote_ex?fmt(r.quote_ex):''}</div></div>`;
+    case 'Areas': return `<div class="hit"><div class="d">${esc(r.code||'')}</div><div class="b">${H(r.name)}${J}<small><a href="./field.html?job=${r.job_id}">Field</a></small></div></div>`;
+    case 'Site records': return `<div class="hit"><div class="d">${fmtD(r.rec_date)}</div><div class="b"><b>${H(r.title)}</b> · ${esc(r.kind||'')}<small>${H(r.note)}${r.signed?' · signed '+esc(r.signed):''}</small>${J}</div></div>`;
+    case 'Compliance': return `<div class="hit"><div class="d">${fmtD(r.expires_on)}</div><div class="b"><b>${H(r.name)}</b> · ${esc(r.kind||'')}<small>${H(r.holder)} · ${esc(r.status||'')}</small><small><a href="./compliance.html">Compliance</a></small></div></div>`;
+  } return ''; }
+</script>
+<script>if("serviceWorker" in navigator&&location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
+</body>
+</html>
