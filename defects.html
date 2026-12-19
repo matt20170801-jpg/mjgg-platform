@@ -47,6 +47,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>
 const CFG_KEY='mjgg:cfg'; let cfg=null; try{cfg=JSON.parse(localStorage.getItem(CFG_KEY)||'null')}catch(e){}
+if(!cfg||!cfg.url||!cfg.key){ cfg={url:'https://xlmfkmswvwwddtkiuccz.supabase.co',key:'sb_publishable_WY0kc0sjZjKOG8lFdgToxg_46TdAtW5'}; localStorage.setItem(CFG_KEY,JSON.stringify(cfg)); } // built-in publishable key (safe for client apps; RLS protects data)
 if(!cfg||!cfg.url||!cfg.key){ const url=prompt('Supabase Project URL:','https://xlmfkmswvwwddtkiuccz.supabase.co'); const key=url?prompt('anon public key:'):null; if(url&&key){cfg={url:url.trim(),key:key.trim()};localStorage.setItem(CFG_KEY,JSON.stringify(cfg));} else { document.body.innerHTML='<main><div class="card">Open the MJGG platform (index.html) on this device first and connect it.</div></main>'; throw new Error('no cfg'); } }
 const sb=supabase.createClient(cfg.url,cfg.key); const $=id=>document.getElementById(id); const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
 const iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10); const today=()=>iso(new Date()); const addDays=(s,n)=>{const d=new Date(s);d.setDate(d.getDate()+n);return iso(d)};
@@ -57,8 +58,8 @@ $('btnOut').onclick=async()=>{await sb.auth.signOut();location.reload()}; $('btn
 sb.auth.onAuthStateChange((_e,s)=>{user=s?.user||null; if(user) start(); else show('vLogin')});
 async function start(){ if(booted) return; booted=true; const {data:p}=await sb.from('profiles').select('org_id,full_name,role').eq('id',user.id).maybeSingle(); if(!p){await sb.auth.signOut();show('vLogin');return} prof=p;
   const [{data:j},{data:a}]=await Promise.all([sb.from('jobs').select('id,name,status,pc_date,dlp_weeks').order('name'),sb.from('areas').select('id,job_id,code,name').order('sort')]); jobs=(j||[]).filter(x=>!/admin|overhead/i.test(x.name)); areas=a||[];
-  $('job').innerHTML=jobs.map(x=>`<option value="${x.id}">${esc(x.name)}${x.status&&x.status!=='Active'?' ('+esc(x.status)+')':''}</option>`).join(''); const q=new URLSearchParams(location.search).get('job'); if(q&&jobs.find(x=>x.id===q)) $('job').value=q; else { const last=localStorage.getItem('mjgg:defjob'); if(last&&jobs.find(x=>x.id===last)) $('job').value=last; }
-  $('job').onchange=()=>{localStorage.setItem('mjgg:defjob',$('job').value);load()}; $('btnAdd').onclick=add; $('nDue').value=addDays(today(),14); show('vD'); await load(); }
+  $('job').innerHTML=jobs.map(x=>`<option value="${x.id}">${esc(x.name)}${x.status&&x.status!=='Active'?' ('+esc(x.status)+')':''}</option>`).join(''); const q=new URLSearchParams(location.search).get('job'); if(q&&jobs.find(x=>x.id===q)) $('job').value=q; else { const last=(localStorage.getItem('mjgg:defjob')||localStorage.getItem('mjgg:job')); if(last&&jobs.find(x=>x.id===last)) $('job').value=last; }
+  $('job').onchange=()=>{(localStorage.setItem('mjgg:defjob',$('job').value),localStorage.setItem('mjgg:job',$('job').value));load()}; $('btnAdd').onclick=add; $('nDue').value=addDays(today(),14); show('vD'); await load(); }
 async function shrink(file,max=1600){ const img=await createImageBitmap(file); const s=Math.min(1,max/Math.max(img.width,img.height)); const c=document.createElement('canvas'); c.width=Math.round(img.width*s); c.height=Math.round(img.height*s); c.getContext('2d').drawImage(img,0,0,c.width,c.height); return new Promise(r=>c.toBlob(b=>r(b),'image/jpeg',0.82)); }
 async function upload(file){ const blob=await shrink(file); const path=`${$('job').value}/defects/${Date.now()}_${Math.random().toString(36).slice(2,7)}.jpg`; const {error}=await sb.storage.from('site-photos').upload(path,blob,{contentType:'image/jpeg'}); if(error) throw error; return path; }
 async function url(path){ if(!path) return null; if(urls[path]) return urls[path]; const {data}=await sb.storage.from('site-photos').createSignedUrl(path,3600); urls[path]=data?.signedUrl||null; return urls[path]; }
@@ -87,5 +88,17 @@ async function add(){ const desc=$('nDesc').value.trim(); if(!desc) return alert
   catch(e){ alert(e.message); $('msg').textContent=''; } $('btnAdd').disabled=false; }
 </script>
 <script>if("serviceWorker" in navigator&&location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
+<nav id="tabbar" aria-label="Main">
+<a href="./field.html"><b>&#9201;</b>Field</a><a href="./photos.html"><b>&#128247;</b>Photos</a><a href="./diary.html"><b>&#128221;</b>Diary</a><a href="./defects.html"><b>&#9888;</b>Defects</a><a href="./hub.html"><b>&#8962;</b>Hub</a>
+</nav>
+<style>
+#tabbar{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;background:#fff;border-top:1px solid #dde3df;padding:6px 0 calc(6px + env(safe-area-inset-bottom))}
+#tabbar a{flex:1;text-align:center;text-decoration:none;color:#6b746f;font-size:11px;line-height:1.1;padding:4px 0;min-height:44px}
+#tabbar a b{display:block;font-size:22px;font-weight:400;margin-bottom:3px}
+#tabbar a.on{color:#1f4e3d;font-weight:700}
+body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+@media print{#tabbar{display:none}body{padding-bottom:0}}
+</style>
+<script>(function(){var p=(location.pathname.split('/').pop()||'index.html');document.querySelectorAll('#tabbar a').forEach(function(a){if(a.getAttribute('href')==='./'+p)a.classList.add('on');});})();</script>
 </body>
 </html>
