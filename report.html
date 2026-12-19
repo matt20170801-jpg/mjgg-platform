@@ -62,6 +62,8 @@
   <div class="card"><h2>Variations / claims status</h2><div id="rClaims"></div></div>
   <div class="card" id="rDefCard"><h2>Defects / maintenance items open</h2><div id="rDefs"></div></div>
   <div class="card" id="rPoCard"><h2>Materials on order (expected deliveries)</h2><div id="rPos"></div></div>
+  <div class="card" id="rDiaryCard"><h2>Site diary — weather, attendance, delays &amp; instructions</h2><div id="rDiary"></div></div>
+  <div class="card" id="rMaintCard"><h2>Maintenance visits this period</h2><div id="rMaint"></div></div>
 
   <div class="card pagebreak"><h2>Site photos</h2><div class="photos" id="photos"></div></div>
   <p class="mut" style="font-size:11px">Match International Pty Ltd T/A MJ GreenGuard Landscaping · QBCC 15471933 · 5/22 Magnolia Drive, Brookwater QLD 4300 · admin@mjgreenguardlandscaping.com.au</p>
@@ -71,7 +73,7 @@
 <script>
 const CFG_KEY='mjgg:cfg'; let cfg=null; try{cfg=JSON.parse(localStorage.getItem(CFG_KEY)||'null')}catch(e){}
 if(!cfg||!cfg.url||!cfg.key){ const url=prompt('Supabase Project URL:','https://xlmfkmswvwwddtkiuccz.supabase.co'); const key=url?prompt('anon public key:'):null; if(url&&key){cfg={url:url.trim(),key:key.trim()};localStorage.setItem(CFG_KEY,JSON.stringify(cfg));} else { document.body.innerHTML='<main><div class="card">Open the MJGG platform (index.html) on this device first and connect it.</div></main>'; throw new Error('no cfg'); } }
-const sb=supabase.createClient(cfg.url,cfg.key); const $=id=>document.getElementById(id);
+const sb=supabase.createClient(cfg.url,cfg.key); const $=id=>document.getElementById(id); const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
 const iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10); const addDays=(s,n)=>{const d=new Date(s);d.setDate(d.getDate()+n);return iso(d)}; const monday=s=>{const d=new Date(s);const k=(d.getDay()+6)%7;d.setDate(d.getDate()-k);return iso(d)};
 const dmy=s=>{const d=new Date(s);return d.getDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()]+' '+d.getFullYear()}; const fq=n=>{n=+n||0;return Number.isInteger(n)?n:Math.round(n*10)/10};
 const sizes=['140','200','300','100l','200l','400l','2000l']; let user=null,booted=false,prof=null,jobs=[],job=null;
@@ -89,7 +91,7 @@ async function start(){ if(booted) return; booted=true; const {data:p}=await sb.
 const key=id=>`mjgg:report:${$('job').value}:${$('from').value}:${id}`;
 async function render(){ job=jobs.find(x=>x.id===$('job').value); const from=$('from').value,to=$('to').value;
   ['tSummary','tIssues','tNext'].forEach(id=>$(id).value=localStorage.getItem(key(id))||'');
-  const [{data:areas},{data:ents},{data:allEnts},{data:dels},{data:claims},{data:scope},{data:defs},{data:pos}]=await Promise.all([
+  const [{data:areas},{data:ents},{data:allEnts},{data:dels},{data:claims},{data:scope},{data:defs},{data:pos},{data:diary},{data:mvis}]=await Promise.all([
     sb.from('areas').select('*').eq('job_id',job.id).order('sort'),
     sb.from('area_entries').select('*').eq('job_id',job.id).gte('entry_date',from).lte('entry_date',to).order('entry_date'),
     sb.from('area_entries').select('area_id,p_140,p_200,p_300,p_100l,p_200l,p_400l,p_2000l,soil_m3,mulch_m3,pct_complete,entry_date').eq('job_id',job.id).lte('entry_date',to).order('entry_date'),
@@ -97,7 +99,9 @@ async function render(){ job=jobs.find(x=>x.id===$('job').value); const from=$('
     sb.from('claims').select('no,status,certified,received,due_date,period_from,period_to').eq('job_id',job.id).order('no'),
     sb.from('scope_items').select('code,kind,variation_no,variation_status,description,qty,rate').eq('job_id',job.id).eq('kind','Variation'),
     sb.from('defects').select('kind,location,description,priority,raised_on,due_on,status,fixed_on,raised_by').eq('job_id',job.id).neq('status','Closed').order('status').order('due_on'),
-    sb.from('purchase_orders').select('po_no,supplier,items,delivery_date,status').eq('job_id',job.id).eq('status','Ordered').order('delivery_date')]);
+    sb.from('purchase_orders').select('po_no,supplier,items,delivery_date,status').eq('job_id',job.id).eq('status','Ordered').order('delivery_date'),
+    sb.from('site_diary').select('diary_date,weather,on_site,work,deliveries,issues').eq('job_id',job.id).gte('diary_date',from).lte('diary_date',to).order('diary_date'),
+    sb.from('maint_visits').select('visit_date,crew_names,hours,tasks,replacements,issues,watered').eq('job_id',job.id).gte('visit_date',from).lte('visit_date',to).order('visit_date')]);
   const A=areas||[], E=ents||[], ALL=allEnts||[], D=dels||[];
   $('rTitle').textContent=`Weekly Site Report — ${job.name}`; $('rSub').textContent=`Week ${dmy(from)} – ${dmy(to)} · Prepared for ${$('toWhom').value} · by ${prof.full_name||user.email} · ${dmy(iso(new Date()))}`;
   const sum=(arr,f)=>arr.reduce((a,x)=>a+(+f(x)||0),0); const plants=e=>sizes.reduce((a,k)=>a+(+e['p_'+k]||0),0);
@@ -111,6 +115,8 @@ async function render(){ job=jobs.find(x=>x.id===$('job').value); const from=$('
   $('dl').querySelector('tbody').innerHTML=D.map(d=>`<tr><td class="l">${dmy(d.delivery_date).slice(0,6)}</td><td class="l">${d.supplier||''}</td><td class="l">${d.docket_no||''}</td><td class="l">${d.product||''}</td><td>${fq(d.qty)} ${d.unit||''}</td><td class="l">${an[d.area_id]||''}</td></tr>`).join('')||'<tr><td colspan="6" class="l mut">None recorded.</td></tr>';
   const vars={}; (scope||[]).forEach(s=>{const k=s.variation_no||(s.code||'').split('-')[0]; vars[k]=vars[k]||{status:s.variation_status,val:0,n:0}; vars[k].val+=(+s.qty||0)*(+s.rate||0); vars[k].n++;});
   $('rClaims').innerHTML='<table><thead><tr><th class="l">Claim</th><th class="l">Period</th><th class="l">Status</th><th>Certified ex GST</th><th>Received</th></tr></thead><tbody>'+(claims||[]).map(c=>`<tr><td class="l"><b>${c.no}</b></td><td class="l">${c.period_from||''} – ${c.period_to||''}</td><td class="l">${c.status}${c.status!=='Paid'&&c.due_date&&c.due_date<iso(new Date())?' <b style="color:#b91c1c">(overdue '+c.due_date+')</b>':''}</td><td>${c.certified?'$'+Math.round(c.certified).toLocaleString():''}</td><td>${c.received?'$'+Math.round(c.received).toLocaleString():''}</td></tr>`).join('')+'</tbody></table>'+(Object.keys(vars).length?'<p style="margin:8px 0 0"><b>Variations:</b> '+Object.entries(vars).map(([k,v])=>`${k} ${v.status||''} $${Math.round(v.val).toLocaleString()}`).join(' · ')+' (ex GST)</p>':'');
+  const DY=diary||[]; $('rDiaryCard').style.display=DY.length?'':'none'; $('rDiary').innerHTML=DY.length?'<table><thead><tr><th class="l">Date</th><th class="l">Weather</th><th class="l">On site</th><th class="l">Work</th><th class="l">Issues / delays / instructions</th></tr></thead><tbody>'+DY.map(d=>`<tr><td class="l">${dmy(d.diary_date)}</td><td class="l">${esc(d.weather||'')}</td><td class="l">${esc(d.on_site||'')}</td><td class="l">${esc(d.work||'')}${d.deliveries?'<br><span class="mut">Deliveries: '+esc(d.deliveries)+'</span>':''}</td><td class="l">${esc(d.issues||'')}</td></tr>`).join('')+'</tbody></table>':'';
+  const MVr=mvis||[]; $('rMaintCard').style.display=MVr.length?'':'none'; $('rMaint').innerHTML=MVr.length?'<table><thead><tr><th class="l">Date</th><th class="l">Crew</th><th>Hrs</th><th class="l">Done</th><th class="l">Replacements</th><th class="l">Issues</th></tr></thead><tbody>'+MVr.map(v=>`<tr><td class="l">${dmy(v.visit_date)}</td><td class="l">${esc(v.crew_names||'')}</td><td>${v.hours??''}</td><td class="l">${esc(v.tasks||'')}${v.watered?' · watered':''}</td><td class="l">${esc(v.replacements||'')}</td><td class="l">${esc(v.issues||'')}</td></tr>`).join('')+'</tbody></table>':'';
   const PO=pos||[]; $('rPoCard').style.display=PO.length?'':'none'; $('rPos').innerHTML=PO.length?'<table><thead><tr><th class="l">PO</th><th class="l">Supplier</th><th class="l">Items</th><th class="l">Expected</th></tr></thead><tbody>'+PO.map(p=>`<tr><td class="l">${p.po_no||''}</td><td class="l">${p.supplier||''}</td><td class="l">${(p.items||[]).map(i=>`${i.qty} ${i.unit||''} ${i.desc}`).join('; ')}</td><td class="l">${p.delivery_date?dmy(p.delivery_date):'TBC'}${p.delivery_date&&p.delivery_date<iso(new Date())?' <b style="color:#b91c1c">late</b>':''}</td></tr>`).join('')+'</tbody></table>':'';
   const DF=defs||[]; $('rDefCard').style.display=DF.length?'':'none'; $('rDefs').innerHTML=DF.length?'<table><thead><tr><th class="l">Raised</th><th class="l">Item</th><th class="l">Status</th><th class="l">Due</th></tr></thead><tbody>'+DF.map(d=>`<tr><td class="l">${d.raised_on||''}${d.raised_by?' ('+d.raised_by+')':''}</td><td class="l">${d.location?'<b>'+d.location+'</b> ':''}${d.description}</td><td class="l">${d.status}${d.fixed_on?' '+d.fixed_on:''}${d.priority==='Urgent'?' <b style="color:#b91c1c">URGENT</b>':''}</td><td class="l">${d.due_on||''}</td></tr>`).join('')+'</tbody></table>':'';
   const ph=[]; E.forEach(e=>(e.photos||[]).forEach(p=>ph.push({path:p.path,cap:`${an[e.area_id]||''} · ${dmy(e.entry_date).slice(0,6)}`}))); if(!ph.length){$('photos').innerHTML='<span class="mut">No photos this week.</span>';return}
