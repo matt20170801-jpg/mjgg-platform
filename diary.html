@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MJGG Site diary</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="GreenGuard">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root{--g:#1f4e3d;--g2:#2e7d5b;--bg:#f4f6f3;--ink:#1a1f1c;--mut:#6b746f;--line:#dde3df;--yellow:#fff2cc;--red:#b91c1c;--ok:#15803d;--amber:#b45309}
+  *{box-sizing:border-box} body{margin:0;font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:var(--g);color:#fff;padding:10px 16px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:5} header h1{font-size:16px;margin:0;flex:1;font-weight:600} header button,header a{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:8px;padding:7px 10px;font:inherit;cursor:pointer;text-decoration:none}
+  main{padding:12px 14px;max-width:900px;margin:0 auto}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+  h2{font-size:13px;margin:0 0 10px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+  label{display:block;font-size:12px;color:var(--mut);margin:8px 0 3px} input,select,textarea{font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;width:100%} .y{background:var(--yellow)}
+  .row{display:flex;gap:10px;flex-wrap:wrap} .row>div{flex:1;min-width:140px}
+  .btn{padding:10px 16px;border:0;border-radius:8px;background:var(--g2);color:#fff;font-weight:600;cursor:pointer;font:inherit} .btn.secondary{background:#fff;color:var(--g);border:1.5px solid var(--g)} .btn.sm{padding:5px 9px;font-size:12px;font-weight:500} .btn:disabled{opacity:.5}
+  .mut{color:var(--mut)} .hidden{display:none} .neg{color:var(--red)} .ok{color:var(--ok)} .amb{color:var(--amber)}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px} .chip{border:1.5px solid var(--line);border-radius:999px;padding:5px 11px;font-size:13px;cursor:pointer;user-select:none} .chip.on{background:var(--g2);border-color:var(--g2);color:#fff}
+  .ent{padding:10px 0;border-bottom:1px solid var(--line)} .ent b{display:block} .ent .f{font-size:13px;margin-top:3px} .ent .f span{color:var(--mut)}
+  .hint{font-size:12px;color:var(--mut);margin:2px 0 0}
+  @media print{header,.noprint{display:none!important} body{background:#fff} .card{border:0;padding:0} .ent{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header><h1>Site diary</h1><a href="./hub.html">Hub</a><button id="btnOut" class="hidden">Sign out</button></header>
+<main>
+<section id="vLogin" class="card" style="max-width:420px;margin:40px auto"><h2>Sign in</h2><label>Email</label><input id="email" type="email"><label>Password</label><input id="pw" type="password"><button class="btn" id="btnLogin" style="margin-top:12px;width:100%">Sign in</button><div id="loginMsg"></div></section>
+<section id="vY" class="hidden">
+  <div class="card noprint"><div class="row"><div style="flex:2"><label>Job</label><select id="job"></select></div><div><label>Date</label><input id="d" type="date" class="y"></div></div>
+    <p class="hint">One entry per job per day. The grey hints are pulled from hours, site entries and deliveries already saved — tap <b>use</b> to copy them in, then add what the data can't know: who visited, instructions received, delays and why.</p></div>
+  <div class="card noprint" id="form">
+    <label>Weather</label><div class="chips" id="wx"></div><input id="fWx" placeholder="e.g. fine 31°, storm 2–4pm, site too wet after 1pm">
+    <label>Who was on site <span class="mut" id="hOn"></span></label><input id="fOn" placeholder="crew, subbies, visitors (super, client, inspector)">
+    <label>Work done <span class="mut" id="hWork"></span></label><textarea id="fWork" rows="3" placeholder="what, where (area), how much"></textarea>
+    <label>Deliveries / plant <span class="mut" id="hDel"></span></label><input id="fDel" placeholder="docket numbers, what arrived, plant on site">
+    <label>Issues · delays · instructions received</label><textarea id="fIss" rows="3" placeholder="DELAY: 3 h, site too wet (rain) · INSTRUCTION: super asked to hold planting in P3 until irrigation tested · VISITOR: …"></textarea>
+    <div style="margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn" id="btnSave">Save diary</button><a class="btn secondary" id="lnkPhotos" href="./photos.html">Photos for today</a><span id="msg" class="mut"></span></div></div>
+  <div class="card"><h2>Diary <span id="cnt" class="mut"></span></h2><div class="noprint" style="display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-bottom:8px"><div><label>From</label><input id="from" type="date"></div><div><label>To</label><input id="to" type="date"></div><button class="btn sm secondary" id="btnRange">Show</button><button class="btn sm secondary" id="btnPrint">Print range</button><button class="btn sm secondary" id="btnDelays">Delays only</button></div><div id="list"></div></div>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+const CFG_KEY='mjgg:cfg'; let cfg=null; try{cfg=JSON.parse(localStorage.getItem(CFG_KEY)||'null')}catch(e){}
+if(!cfg||!cfg.url||!cfg.key){ const url=prompt('Supabase Project URL:','https://xlmfkmswvwwddtkiuccz.supabase.co'); const key=url?prompt('anon public key:'):null; if(url&&key){cfg={url:url.trim(),key:key.trim()};localStorage.setItem(CFG_KEY,JSON.stringify(cfg));} else { document.body.innerHTML='<main><div class="card">Open the MJGG platform (index.html) on this device first and connect it.</div></main>'; throw new Error('no cfg'); } }
+const sb=supabase.createClient(cfg.url,cfg.key); const $=id=>document.getElementById(id); const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const iso=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')}; const today=()=>iso(new Date()); const addDays=(s,n)=>{const d=new Date(s+'T00:00');d.setDate(d.getDate()+n);return iso(d)};
+const fmtD=s=>s?new Date(String(s).slice(0,10)+'T00:00').toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short',year:'numeric'}):''; const monday=s=>{const d=new Date(s+'T00:00'); return addDays(s,-((d.getDay()+6)%7))};
+const WX=['Fine','Hot 30°+','Overcast','Showers','Rain – worked','Rain – stopped','Storm','Windy','Site wet'];
+let user=null,booted=false,prof=null,owner=false,jobs=[],crew=[],curRow=null,entries=[],onlyDelays=false;
+function show(v){['vLogin','vY'].forEach(x=>$(x).classList.toggle('hidden',x!==v)); $('btnOut').classList.toggle('hidden',v==='vLogin')}
+$('btnLogin').onclick=async()=>{const {error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('pw').value}); if(error) $('loginMsg').textContent=error.message};
+$('btnOut').onclick=async()=>{await sb.auth.signOut();location.reload()};
+sb.auth.onAuthStateChange((_e,s)=>{user=s?.user||null; if(user) start(); else show('vLogin')});
+async function start(){ if(booted) return; booted=true; const {data:p}=await sb.from('profiles').select('org_id,full_name,role').eq('id',user.id).maybeSingle(); if(!p){await sb.auth.signOut();show('vLogin');return} prof=p; owner=['owner','admin'].includes(p.role);
+  const [{data:j},{data:c}]=await Promise.all([sb.from('jobs').select('id,name,status').eq('status','Active').order('name'),sb.from('crew_public').select('id,name').eq('active',true)]); jobs=(j||[]).filter(x=>!/admin|overhead/i.test(x.name)); crew=c||[];
+  $('job').innerHTML=jobs.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join(''); const want=new URLSearchParams(location.search).get('job'); if(want&&jobs.some(x=>x.id===want)) $('job').value=want;
+  $('d').value=today(); $('from').value=addDays(today(),-14); $('to').value=today();
+  $('wx').innerHTML=WX.map(w=>`<span class="chip" data-w="${w}">${w}</span>`).join(''); $('wx').querySelectorAll('.chip').forEach(ch=>ch.onclick=()=>{ ch.classList.toggle('on'); const on=[...$('wx').querySelectorAll('.chip.on')].map(x=>x.dataset.w); $('fWx').value=on.join(', '); });
+  $('job').onchange=load; $('d').onchange=load; $('btnSave').onclick=save; $('btnRange').onclick=()=>{onlyDelays=false;list();}; $('btnPrint').onclick=()=>window.print(); $('btnDelays').onclick=()=>{onlyDelays=!onlyDelays; $('btnDelays').textContent=onlyDelays?'All entries':'Delays only'; list();};
+  show('vY'); await load(); }
+const jid=()=>$('job').value; const dd=()=>$('d').value;
+async function load(){ const d=dd(); if(!jid()||!d) return; $('lnkPhotos').href='./photos.html?job='+jid()+'&date='+d;
+  const ws=monday(d); const di=(new Date(d+'T00:00').getDay()+6)%7;
+  const [{data:row},{data:ts},{data:ae},{data:dl},{data:po},{data:mv}]=await Promise.all([
+    sb.from('site_diary').select('*').eq('job_id',jid()).eq('diary_date',d).maybeSingle(),
+    sb.from('timesheets').select('crew_id,d0,d1,d2,d3,d4,d5,d6').eq('job_id',jid()).eq('week_start',ws),
+    sb.from('area_entries').select('hours,p_140,p_200,p_300,p_100l,p_200l,p_400l,p_2000l,note,areas!inner(code,name,job_id)').eq('entry_date',d).eq('areas.job_id',jid()),
+    sb.from('deliveries').select('supplier,docket_no,product,qty,unit').eq('job_id',jid()).eq('delivery_date',d),
+    sb.from('purchase_orders').select('po_no,supplier,total').eq('job_id',jid()).eq('delivered_on',d),
+    sb.from('maint_visits').select('crew_names,hours,tasks').eq('job_id',jid()).eq('visit_date',d)]);
+  curRow=row||null; const S=(k,v)=>{$(k).value=v||'';}; S('fWx',row?.weather); S('fOn',row?.on_site); S('fWork',row?.work); S('fDel',row?.deliveries); S('fIss',row?.issues);
+  $('wx').querySelectorAll('.chip').forEach(ch=>ch.classList.toggle('on',(row?.weather||'').includes(ch.dataset.w)));
+  const names=(ts||[]).filter(t=>(+t['d'+di]||0)>0).map(t=>{ const c=crew.find(x=>x.id===t.crew_id); return (c?.name||'?')+' '+(+t['d'+di])+'h'; }); const onH=names.join(', ')+((mv||[]).length?' · maintenance: '+(mv||[]).map(v=>v.crew_names).join(', '):'');
+  const workH=(ae||[]).map(e=>{ const p=['p_140','p_200','p_300','p_100l','p_200l','p_400l','p_2000l'].reduce((a,f)=>a+(+e[f]||0),0); return `${e.areas?.code||''}: ${e.hours?e.hours+'h ':''}${p?p+' plants ':''}${e.note||''}`.trim(); }).concat((mv||[]).map(v=>'Maintenance: '+(v.tasks||''))).join(' · ');
+  const delH=(dl||[]).map(x=>`${x.supplier} ${x.docket_no||''} ${x.product||''} ${x.qty||''}${x.unit||''}`.trim()).concat((po||[]).map(p=>`${p.po_no} ${p.supplier} delivered`)).join(' · ');
+  hint('hOn','fOn',onH); hint('hWork','fWork',workH); hint('hDel','fDel',delH); $('msg').textContent=row?'Editing the saved entry for this day.':''; await list(); }
+function hint(hid,fid,txt){ const h=$(hid); if(!txt){ h.innerHTML=''; return; } h.innerHTML=`— from the data: <i>${esc(txt)}</i> <a href="#" data-use>use</a>`; h.querySelector('[data-use]').onclick=e=>{ e.preventDefault(); const f=$(fid); f.value=f.value?f.value+(f.value.endsWith('.')?' ':'; ')+txt:txt; }; }
+async function save(){ const d=dd(); const row={org_id:prof.org_id,job_id:jid(),diary_date:d,weather:$('fWx').value.trim()||null,on_site:$('fOn').value.trim()||null,work:$('fWork').value.trim()||null,deliveries:$('fDel').value.trim()||null,issues:$('fIss').value.trim()||null};
+  if(!row.work&&!row.issues&&!row.on_site) return alert('Write something first — who was there, what was done, or what went wrong.');
+  $('btnSave').disabled=true; const r=curRow?await sb.from('site_diary').update(row).eq('id',curRow.id):await sb.from('site_diary').insert({...row,created_by:user.id}); $('btnSave').disabled=false;
+  if(r.error){ $('msg').innerHTML='<span class="neg">'+esc(r.error.message)+'</span>'; return; } $('msg').innerHTML='<span class="ok">Saved.</span>'; await load(); }
+async function list(){ const from=$('from').value, to=$('to').value; const {data}=await sb.from('site_diary').select('*').eq('job_id',jid()).gte('diary_date',from).lte('diary_date',to).order('diary_date',{ascending:false}); entries=data||[]; let L=entries; if(onlyDelays) L=L.filter(e=>/delay|stopped|wet|rain|storm|hold|instruct/i.test((e.issues||'')+' '+(e.weather||'')));
+  $('cnt').textContent=`(${L.length})`; const jn=jobs.find(j=>j.id===jid())?.name||'';
+  $('list').innerHTML=(L.length?`<div class="mut" style="font-size:12px;margin-bottom:6px">${esc(jn)} · ${fmtD(from)} – ${fmtD(to)}</div>`:'')+(L.length?L.map(e=>`<div class="ent"><b>${fmtD(e.diary_date)} <span class="mut" style="font-weight:400">${esc(e.weather||'')}</span> <a href="#" class="noprint" data-open="${e.diary_date}" style="font-size:12px">edit</a></b>${e.on_site?'<div class="f"><span>On site:</span> '+esc(e.on_site)+'</div>':''}${e.work?'<div class="f"><span>Work:</span> '+esc(e.work)+'</div>':''}${e.deliveries?'<div class="f"><span>Deliveries:</span> '+esc(e.deliveries)+'</div>':''}${e.issues?'<div class="f '+(/delay/i.test(e.issues)?'amb':'')+'"><span>Issues:</span> '+esc(e.issues)+'</div>':''}</div>`).join(''):'<p class="mut">No diary entries in this range.</p>');
+  $('list').querySelectorAll('[data-open]').forEach(a=>a.onclick=e=>{ e.preventDefault(); $('d').value=a.dataset.open; load(); window.scrollTo({top:0,behavior:'smooth'}); }); }
+</script>
+<script>if("serviceWorker" in navigator&&location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
+</body>
+</html>
