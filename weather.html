@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#1f4e3d">
+<title>MJGG Weather radar</title>
+<link rel="manifest" href="field.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  :root{--g:#1f4e3d;--g2:#2e7d5b;--bg:#f4f6f3;--card:#fff;--ink:#1a1f1c;--mut:#6b746f;--line:#dde3df}
+  *{box-sizing:border-box}
+  body{margin:0;font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);-webkit-tap-highlight-color:transparent}
+  header{background:var(--g);color:#fff;padding:14px 16px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:5}
+  header h1{font-size:17px;margin:0;flex:1;font-weight:600}
+  header a{background:rgba(255,255,255,.15);color:#fff;border-radius:8px;padding:8px 10px;font-size:14px;text-decoration:none}
+  main{padding:14px;max-width:560px;margin:0 auto}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+  h2{font-size:15px;margin:0 0 10px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+  select{width:100%;font:inherit;padding:12px;border:1px solid var(--line);border-radius:10px;background:#fff}
+  #map{height:60vh;min-height:320px;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+  .ctl{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px}
+  .ctl button{flex:0 0 auto;padding:10px 14px;border:1.5px solid var(--g);border-radius:10px;background:#fff;color:var(--g);font-size:15px;font-weight:600}
+  .ctl input[type=range]{flex:1}
+  .ctl .t{min-width:62px;text-align:right;font-weight:600}
+  .hours{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+  .hours div{flex:0 0 58px;text-align:center;background:#f8faf8;border:1px solid var(--line);border-radius:8px;padding:6px 2px;font-size:12px}
+  .hours b{display:block;font-size:15px}
+  .hours .wet{background:#e0f2fe}
+  .mut{color:var(--mut);font-size:13px}
+  .btn{display:block;width:100%;padding:14px;border:0;border-radius:12px;background:var(--g2);color:#fff;font-size:16px;font-weight:600;text-align:center;text-decoration:none;margin-top:8px}
+  .btn.secondary{background:#fff;color:var(--g);border:1.5px solid var(--g)}
+  .leaflet-control-attribution{font-size:9px}
+</style>
+</head>
+<body>
+<header><h1>Weather radar</h1><a href="./field.html">Field</a></header>
+<main>
+  <div class="card">
+    <select id="job"></select>
+    <div class="mut" id="loc" style="margin-top:6px"></div>
+  </div>
+  <div class="card">
+    <h2>Live rain radar</h2>
+    <div id="map"></div>
+    <div class="ctl"><button id="play">▶</button><input type="range" id="frame" min="0" max="0" value="0"><span class="t" id="ft">–</span></div>
+    <div class="mut" style="margin-top:6px">Radar: RainViewer composite, updates every 10 min. Blue = light, green/yellow = moderate, red = heavy. Pin = job site. Pinch to zoom.</div>
+  </div>
+  <div class="card">
+    <h2>Next 12 hours at site</h2>
+    <div class="hours" id="hours"></div>
+    <div id="wxNote" class="mut" style="margin-top:8px"></div>
+  </div>
+  <div class="card">
+    <h2>Official warnings</h2>
+    <a class="btn secondary" id="bom" href="https://www.bom.gov.au/qld/warnings/" target="_blank" rel="noopener">Open BOM — QLD warnings</a>
+    <a class="btn secondary" href="https://www.bom.gov.au/products/IDR663.loop.shtml" target="_blank" rel="noopener">Open BOM — Brisbane (Mt Stapylton) radar</a>
+    <div class="mut" style="margin-top:8px">BOM doesn't allow its radar inside other apps, so these open the official pages in Safari.</div>
+  </div>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+const CFG_KEY='mjgg:cfg'; let cfg=null; try{cfg=JSON.parse(localStorage.getItem(CFG_KEY)||'null')}catch(e){}
+if(!cfg||!cfg.url||!cfg.key){ cfg={url:'https://xlmfkmswvwwddtkiuccz.supabase.co',key:'sb_publishable_WY0kc0sjZjKOG8lFdgToxg_46TdAtW5'}; localStorage.setItem(CFG_KEY,JSON.stringify(cfg)); } // built-in publishable key (safe for client apps; RLS protects data)
+const sb=supabase.createClient(cfg.url,cfg.key); const $=id=>document.getElementById(id); const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let map, marker, radarLayers=[], frames=[], cur=0, timer=null, jobs=[];
+const DEF={lat:-27.47,lng:153.03,name:'Brisbane'};
+function initMap(){ map=L.map('map',{zoomControl:false}).setView([DEF.lat,DEF.lng],9); L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{attribution:'© OpenStreetMap © CARTO',maxZoom:18}).addTo(map); L.control.zoom({position:'bottomright'}).addTo(map); marker=L.marker([DEF.lat,DEF.lng]).addTo(map); }
+async function loadRadar(){ try{ const r=await fetch('https://api.rainviewer.com/public/weather-maps.json',{cache:'no-store'}); const j=await r.json(); const host=j.host; frames=[...(j.radar.past||[]),...(j.radar.nowcast||[])]; radarLayers.forEach(l=>map.removeLayer(l)); radarLayers=frames.map(f=>L.tileLayer(host+f.path+'/256/{z}/{x}/{y}/2/1_1.png',{opacity:0,zIndex:5,tileSize:256}).addTo(map)); $('frame').max=Math.max(0,frames.length-1); const lastPast=(j.radar.past||[]).length-1; show(lastPast<0?0:lastPast); }catch(e){ $('ft').textContent='radar offline'; } }
+function show(i){ cur=i; radarLayers.forEach((l,k)=>l.setOpacity(k===i?0.75:0)); $('frame').value=i; const f=frames[i]; if(f){ const d=new Date(f.time*1000); const now=Date.now()/1000; $('ft').textContent=(f.time>now?'+':'')+d.toLocaleTimeString('en-AU',{hour:'2-digit',minute:'2-digit'}); } }
+function play(){ if(timer){ clearInterval(timer); timer=null; $('play').textContent='▶'; return; } $('play').textContent='❚❚'; timer=setInterval(()=>show((cur+1)%frames.length),600); }
+$('play').onclick=play; $('frame').oninput=e=>{ if(timer) play(); show(+e.target.value); };
+async function loadHours(lat,lng){ try{ const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&hourly=temperature_2m,precipitation,precipitation_probability,wind_speed_10m,wind_gusts_10m&timezone=Australia%2FBrisbane&forecast_hours=12`); const h=(await r.json()).hourly; $('hours').innerHTML=h.time.map((t,i)=>`<div class="${h.precipitation[i]>=0.5?'wet':''}"><div>${new Date(t).toLocaleTimeString('en-AU',{hour:'numeric'}).replace(' ','')}</div><b>${Math.round(h.temperature_2m[i])}°</b><div>${h.precipitation_probability[i]}%${h.precipitation[i]>=0.5?' '+h.precipitation[i].toFixed(1)+'mm':''}</div><div class="mut">${Math.round(h.wind_gusts_10m[i])}km/h</div></div>`).join(''); const rain=h.precipitation.reduce((a,b)=>a+b,0), gust=Math.max(...h.wind_gusts_10m); const notes=[]; if(rain>=5) notes.push(`🌧 ${rain.toFixed(0)} mm expected in the next 12 h — hold cultivation and planting in wet beds, check site drainage and stockpiles.`); if(gust>=45) notes.push(`💨 Gusts to ${Math.round(gust)} km/h — no spraying, stake new trees, secure fencing/signage.`); if(!notes.length) notes.push('No rain or wind concerns in the next 12 hours.'); $('wxNote').innerHTML=notes.join('<br>'); }catch(e){ $('hours').innerHTML='<div class="mut">Forecast unavailable.</div>'; } }
+function pick(){ const j=jobs.find(x=>x.id===$('job').value); const lat=j?.site_lat??DEF.lat, lng=j?.site_lng??DEF.lng; marker.setLatLng([lat,lng]); map.setView([lat,lng],j?.site_lat?10:9); $('loc').textContent=j?(j.site_address||j.name)+(j.site_lat?'':' — no site pin saved; showing Brisbane. Add the site address on Jobs to centre the radar.'):''; loadHours(lat,lng); if(j) localStorage.setItem('mjgg:job',j.id); }
+(async()=>{ initMap(); loadRadar(); setInterval(loadRadar,600000);
+  const {data:{session}}=await sb.auth.getSession();
+  if(session){ const {data:j}=await sb.from('jobs').select('id,name,status,site_address,site_lat,site_lng').order('name'); jobs=(j||[]).filter(x=>x.status!=='Complete'); }
+  $('job').innerHTML=jobs.length?jobs.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join(''):'<option value="">Sign in on Field to pick a job — showing Brisbane</option>';
+  const last=new URLSearchParams(location.search).get('job')||localStorage.getItem('mjgg:job'); if(last&&jobs.some(x=>x.id===last)) $('job').value=last;
+  $('job').onchange=pick; pick();
+})();
+</script>
+<nav id="tabbar" aria-label="Main">
+<a href="./field.html"><b>&#9201;</b>Field</a><a href="./photos.html"><b>&#128247;</b>Photos</a><a href="./diary.html"><b>&#128221;</b>Diary</a><a href="./defects.html"><b>&#9888;</b>Defects</a><a href="./hub.html"><b>&#8962;</b>Hub</a>
+</nav>
+<style>
+#tabbar{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;background:#fff;border-top:1px solid #dde3df;padding:6px 0 calc(6px + env(safe-area-inset-bottom))}
+#tabbar a{flex:1;text-align:center;text-decoration:none;color:#6b746f;font-size:11px;line-height:1.1;padding:4px 0;min-height:44px}
+#tabbar a b{display:block;font-size:22px;font-weight:400;margin-bottom:3px}
+#tabbar a.on{color:#1f4e3d;font-weight:700}
+body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+@media print{#tabbar{display:none}body{padding-bottom:0}}
+</style>
+<script>(function(){var p=(location.pathname.split('/').pop()||'index.html');document.querySelectorAll('#tabbar a').forEach(function(a){if(a.getAttribute('href')==='./'+p)a.classList.add('on');});})();</script>
+</body>
+</html>
