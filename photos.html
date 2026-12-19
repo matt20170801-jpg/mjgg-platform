@@ -75,6 +75,7 @@ async function start(){ if(booted) return; booted=true; const {data:p}=await sb.
   $('job').innerHTML=jobs.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('');
   const last=localStorage.getItem('mjgg:photos:job'); if(last&&jobs.find(x=>x.id===last)) $('job').value=last;
   $('to').value=iso(new Date()); $('from').value=addDays($('to').value,-27);
+  { const u=new URLSearchParams(location.search); const uj=u.get('job'), ud=u.get('date'); if(uj&&jobs.find(x=>x.id===uj)) $('job').value=uj; if(ud&&/^\d{4}-\d{2}-\d{2}$/.test(ud)){ $('from').value=ud; $('to').value=ud; } }
   $('job').onchange=()=>{localStorage.setItem('mjgg:photos:job',$('job').value); loadAreas().then(load)};
   $('btnGo').onclick=load; $('btnAll').onclick=()=>{ const all=items.every(i=>sel.has(i.key)); sel=new Set(all?[]:items.map(i=>i.key)); paintSel(); };
   $('btnDl').onclick=downloadSel; $('kind').onchange=load; $('area').onchange=load;
