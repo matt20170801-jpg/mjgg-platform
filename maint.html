@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MJGG Maintenance visits</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="GreenGuard">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root{--g:#1f4e3d;--g2:#2e7d5b;--bg:#f4f6f3;--ink:#1a1f1c;--mut:#6b746f;--line:#dde3df;--yellow:#fff2cc;--red:#b91c1c;--ok:#15803d;--amber:#b45309}
+  *{box-sizing:border-box} body{margin:0;font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:var(--g);color:#fff;padding:10px 16px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:5} header h1{font-size:16px;margin:0;flex:1;font-weight:600} header button,header a{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:8px;padding:7px 10px;font:inherit;cursor:pointer;text-decoration:none}
+  main{padding:12px 14px;max-width:900px;margin:0 auto}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+  h2{font-size:13px;margin:0 0 10px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+  label{display:block;font-size:12px;color:var(--mut);margin:8px 0 3px} input,select,textarea{font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;width:100%} .y{background:var(--yellow)}
+  .row{display:flex;gap:10px;flex-wrap:wrap} .row>div{flex:1;min-width:140px}
+  .btn{padding:10px 16px;border:0;border-radius:8px;background:var(--g2);color:#fff;font-weight:600;cursor:pointer;font:inherit} .btn.secondary{background:#fff;color:var(--g);border:1.5px solid var(--g)} .btn.sm{padding:5px 9px;font-size:12px;font-weight:500} .btn:disabled{opacity:.5}
+  .mut{color:var(--mut)} .hidden{display:none} .neg{color:var(--red)} .ok{color:var(--ok)} .amb{color:var(--amber)}
+  table{width:100%;border-collapse:collapse;font-size:13px} th,td{padding:6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top} th{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.03em}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px} .chip{border:1.5px solid var(--line);border-radius:999px;padding:5px 11px;font-size:13px;cursor:pointer;user-select:none} .chip.on{background:var(--g2);border-color:var(--g2);color:#fff}
+  .sched{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px} .sv{border:1px solid var(--line);border-radius:8px;padding:6px;font-size:12px;text-align:center} .sv.done{background:#e8f5ee;border-color:#bfe3cf} .sv.late{background:#fdecec;border-color:#f5bcbc} .sv.next{outline:2px solid var(--g2)}
+  .kpi{display:flex;gap:10px;flex-wrap:wrap} .kpi>div{flex:1;min-width:110px;background:#f7faf8;border-radius:10px;padding:10px} .kpi b{display:block;font-size:20px}
+  .thumbs img{width:64px;height:64px;object-fit:cover;border-radius:6px;margin:2px;border:1px solid var(--line)}
+  @media print{header,.noprint{display:none!important} body{background:#fff} .card{border:0;padding:0}}
+</style>
+</head>
+<body>
+<header><h1>Maintenance visits</h1><a href="./hub.html">Hub</a><button id="btnOut" class="hidden">Sign out</button></header>
+<main>
+<section id="vLogin" class="card" style="max-width:420px;margin:40px auto"><h2>Sign in</h2><label>Email</label><input id="email" type="email"><label>Password</label><input id="pw" type="password"><button class="btn" id="btnLogin" style="margin-top:12px;width:100%">Sign in</button><div id="loginMsg"></div></section>
+<section id="vM" class="hidden">
+  <div class="card noprint"><label>Job</label><select id="job"></select><div id="plan" class="mut" style="font-size:13px;margin-top:8px"></div></div>
+  <div class="card" id="schedCard"><h2>Schedule</h2><div class="kpi" id="kpi"></div><div class="sched" id="sched" style="margin-top:10px"></div><p class="mut" style="font-size:12px;margin:8px 0 0" id="schedNote"></p></div>
+  <div class="card noprint" id="logCard"><h2>Log a visit</h2>
+    <div class="row"><div><label>Date</label><input id="vDate" type="date" class="y"></div><div><label>Hours on site (total crew)</label><input id="vHours" type="number" step="0.5" inputmode="decimal"></div></div>
+    <label>Who was there</label><div class="chips" id="crewChips"></div>
+    <label>Done today</label><div class="chips" id="taskChips"></div><input id="vTasks" placeholder="anything else done…" style="margin-top:6px">
+    <div class="row"><div><label>Watered?</label><select id="vWater"><option value="1">Yes</option><option value="0">No</option></select></div><div style="flex:2"><label>Replacements (qty + species)</label><input id="vRepl" placeholder="e.g. 6 × Lomandra 140mm, 1 × Tuckeroo 100L"></div></div>
+    <label>Issues found / to raise with client</label><textarea id="vIssues" rows="2" placeholder="dead patches, irrigation, vandalism, pests…"></textarea>
+    <div class="row"><div><label>Photos</label><input id="vPhotos" type="file" accept="image/*" multiple></div><div><label>Sighted by (client / super, optional)</label><input id="vSigned"></div></div>
+    <div style="margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn" id="btnSave">Save visit</button><a class="btn secondary" id="lnkDefect" href="./defects.html">Raise a defect</a><span id="msg" class="mut"></span></div></div>
+  <div class="card"><h2>Visits <span id="vCount" class="mut"></span></h2><div class="noprint" id="ownerBar" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"></div><div style="overflow-x:auto"><table id="tv"></table></div></div>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+const CFG_KEY='mjgg:cfg'; let cfg=null; try{cfg=JSON.parse(localStorage.getItem(CFG_KEY)||'null')}catch(e){}
+if(!cfg||!cfg.url||!cfg.key){ const url=prompt('Supabase Project URL:','https://xlmfkmswvwwddtkiuccz.supabase.co'); const key=url?prompt('anon public key:'):null; if(url&&key){cfg={url:url.trim(),key:key.trim()};localStorage.setItem(CFG_KEY,JSON.stringify(cfg));} else { document.body.innerHTML='<main><div class="card">Open the MJGG platform (index.html) on this device first and connect it.</div></main>'; throw new Error('no cfg'); } }
+const sb=supabase.createClient(cfg.url,cfg.key); const $=id=>document.getElementById(id); const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const iso=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')}; const today=()=>iso(new Date()); const addDays=(s,n)=>{const d=new Date(s+'T00:00');d.setDate(d.getDate()+n);return iso(d)};
+const fmtD=s=>s?new Date(String(s).slice(0,10)+'T00:00').toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short'}):''; const fmtDY=s=>s?new Date(String(s).slice(0,10)+'T00:00').toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'}):'';
+let user=null,booted=false,prof=null,owner=false,jobs=[],crew=[],visits=[],cur=null,selCrew=new Set(),selTasks=new Set();
+function show(v){['vLogin','vM'].forEach(x=>$(x).classList.toggle('hidden',x!==v)); $('btnOut').classList.toggle('hidden',v==='vLogin')}
+$('btnLogin').onclick=async()=>{const {error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('pw').value}); if(error) $('loginMsg').textContent=error.message};
+$('btnOut').onclick=async()=>{await sb.auth.signOut();location.reload()};
+sb.auth.onAuthStateChange((_e,s)=>{user=s?.user||null; if(user) start(); else show('vLogin')});
+async function start(){ if(booted) return; booted=true; const {data:p}=await sb.from('profiles').select('org_id,full_name,role').eq('id',user.id).maybeSingle(); if(!p){await sb.auth.signOut();show('vLogin');return} prof=p; owner=['owner','admin'].includes(p.role);
+  const [{data:j},{data:c}]=await Promise.all([sb.from('jobs').select('id,name,status,maint_start,maint_weeks,maint_freq,maint_scope,pc_date,dlp_weeks,site_address').in('status',['Active','Complete']).order('name'),sb.from('crew_public').select('id,name,active').eq('active',true).order('name')]);
+  jobs=(j||[]).filter(x=>!/admin|overhead/i.test(x.name)).sort((a,b)=>(b.maint_start?1:0)-(a.maint_start?1:0)); crew=c||[];
+  $('job').innerHTML=jobs.map(x=>`<option value="${x.id}">${esc(x.name)}${x.maint_start?'':' (no maintenance plan)'}</option>`).join(''); const want=new URLSearchParams(location.search).get('job'); if(want&&jobs.some(x=>x.id===want)) $('job').value=want;
+  $('job').onchange=load; $('vDate').value=today(); $('btnSave').onclick=save;
+  $('crewChips').innerHTML=crew.map(c=>`<span class="chip" data-n="${esc(c.name)}">${esc(c.name)}</span>`).join('')+(prof.full_name&&!crew.some(c=>c.name===prof.full_name)?`<span class="chip" data-n="${esc(prof.full_name)}">${esc(prof.full_name)}</span>`:'');
+  $('crewChips').querySelectorAll('.chip').forEach(ch=>ch.onclick=()=>{ ch.classList.toggle('on'); const n=ch.dataset.n; ch.classList.contains('on')?selCrew.add(n):selCrew.delete(n); });
+  show('vM'); await load(); }
+const FREQ={Weekly:7,Fortnightly:14,Monthly:30};
+function schedule(j){ if(!j.maint_start) return []; const step=FREQ[j.maint_freq]||7; const end=j.maint_weeks?addDays(j.maint_start,j.maint_weeks*7):addDays(j.maint_start,13*7); const out=[]; let d=j.maint_start; let n=0; while(d<=end&&n<120){ out.push(d); d=addDays(d,step); n++; } return out; }
+async function load(){ cur=jobs.find(x=>x.id===$('job').value); if(!cur) return; $('lnkDefect').href='./defects.html?job='+cur.id;
+  const {data:v}=await sb.from('maint_visits').select('*').eq('job_id',cur.id).order('visit_date',{ascending:false}); visits=v||[];
+  const scope=(cur.maint_scope||'watering, weeding, mowing, pruning, mulch top-up, replacements, litter').split(/[,;\n]/).map(s=>s.trim()).filter(Boolean); selTasks=new Set();
+  $('taskChips').innerHTML=scope.map(s=>`<span class="chip" data-t="${esc(s)}">${esc(s)}</span>`).join(''); $('taskChips').querySelectorAll('.chip').forEach(ch=>ch.onclick=()=>{ ch.classList.toggle('on'); ch.classList.contains('on')?selTasks.add(ch.dataset.t):selTasks.delete(ch.dataset.t); });
+  $('plan').innerHTML=cur.maint_start?`Plan: <b>${esc(cur.maint_freq||'Weekly')}</b> visits from <b>${fmtDY(cur.maint_start)}</b> for <b>${cur.maint_weeks||13} weeks</b>${cur.maint_scope?' — '+esc(cur.maint_scope):''}.${owner?' <a href="./jobs.html?job='+cur.id+'">Edit plan</a>':''}`:`No maintenance plan on this job yet${owner?' — <a href="./jobs.html?job='+cur.id+'">set start, weeks and frequency on Jobs &amp; clients</a>':''}. Visits can still be logged.`;
+  renderSched(); renderVisits(); }
+function renderSched(){ const S=schedule(cur); const t=today(); const step=FREQ[cur.maint_freq]||7; const tol=Math.max(2,Math.floor(step/3)); const done=new Set(); const doneDates=visits.map(v=>v.visit_date);
+  const cells=S.map(d=>{ const hit=doneDates.find(x=>Math.abs((new Date(x)-new Date(d))/864e5)<=tol); if(hit) done.add(d); const late=!hit&&d<t; return {d,hit,late}; }); const next=cells.find(c=>!c.hit&&c.d>=t)||null; const overdue=cells.filter(c=>c.late);
+  const hrs=visits.reduce((a,v)=>a+(+v.hours||0),0); const end=S.length?S[S.length-1]:null;
+  $('kpi').innerHTML=S.length?`<div><span class="mut">Visits done</span><b>${done.size} / ${S.length}</b></div><div><span class="mut">Overdue</span><b class="${overdue.length?'neg':'ok'}">${overdue.length}</b></div><div><span class="mut">Next due</span><b style="font-size:15px">${next?fmtD(next.d):'—'}</b></div><div><span class="mut">Hours logged</span><b>${hrs.toFixed(1)}</b></div><div><span class="mut">Period ends</span><b style="font-size:15px">${end?fmtD(end):'—'}</b></div>`:`<div><span class="mut">Visits logged</span><b>${visits.length}</b></div><div><span class="mut">Hours logged</span><b>${hrs.toFixed(1)}</b></div>`;
+  $('sched').innerHTML=cells.map(c=>`<div class="sv ${c.hit?'done':c.late?'late':''} ${next&&c.d===next.d?'next':''}">${fmtD(c.d)}<br><span class="mut">${c.hit?'✓ done':c.late?'missed':'due'}</span></div>`).join('');
+  $('schedNote').textContent=S.length?`A visit counts for a due date if logged within ${tol} day${tol>1?'s':''} of it. Missed visits show red — log them late if they happened, or tell the client why not.`:''; }
+async function renderVisits(){ $('vCount').textContent=visits.length?`(${visits.length})`:''; $('ownerBar').innerHTML=owner&&visits.length?`<button class="btn sm secondary" id="btnCopy">Copy maintenance report</button><button class="btn sm secondary" id="btnPrint">Print</button>`:'';
+  if(owner&&visits.length){ $('btnCopy').onclick=copyReport; $('btnPrint').onclick=()=>window.print(); }
+  const paths=visits.flatMap(v=>v.photo_paths||[]); let urls={}; if(paths.length){ const {data}=await sb.storage.from('site-photos').createSignedUrls(paths.slice(0,200),3600); (data||[]).forEach((u,i)=>{ if(u.signedUrl) urls[paths[i]]=u.signedUrl; }); }
+  $('tv').innerHTML=`<thead><tr><th>Date</th><th>Crew</th><th>Hrs</th><th>Done</th><th>Replacements</th><th>Issues</th><th>Photos</th>${owner?'<th class="noprint"></th>':''}</tr></thead><tbody>${visits.length?visits.map(v=>`<tr><td style="white-space:nowrap">${fmtD(v.visit_date)}${v.signed_by?'<div class="mut" style="font-size:11px">sighted: '+esc(v.signed_by)+'</div>':''}</td><td>${esc(v.crew_names||'')}</td><td>${v.hours??''}</td><td>${esc(v.tasks||'')}${v.watered?'<div class="mut" style="font-size:11px">watered</div>':''}</td><td>${esc(v.replacements||'')}</td><td class="${v.issues?'amb':''}">${esc(v.issues||'')}</td><td class="thumbs">${(v.photo_paths||[]).map(p=>urls[p]?`<a href="${urls[p]}" target="_blank"><img src="${urls[p]}" alt=""></a>`:'').join('')}</td>${owner?`<td class="noprint"><button class="btn sm secondary" data-del="${v.id}">Delete</button></td>`:''}</tr>`).join(''):'<tr><td colspan="8" class="mut">No visits logged yet.</td></tr>'}</tbody>`;
+  $('tv').querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{ if(!confirm('Delete this visit record?')) return; const {error}=await sb.from('maint_visits').delete().eq('id',b.dataset.del); if(error) return alert(error.message); await load(); }); }
+async function shrink(f,max=1600){ const img=await createImageBitmap(f); const s=Math.min(1,max/Math.max(img.width,img.height)); const c=document.createElement('canvas'); c.width=Math.round(img.width*s); c.height=Math.round(img.height*s); c.getContext('2d').drawImage(img,0,0,c.width,c.height); return new Promise(r=>c.toBlob(b=>r(b),'image/jpeg',0.85)); }
+async function save(){ if(!cur) return; const d=$('vDate').value; if(!d) return alert('Date?'); const tasks=[...selTasks].concat($('vTasks').value.trim()?[$('vTasks').value.trim()]:[]).join(', '); if(!tasks&&!$('vIssues').value.trim()) return alert('Tick what was done (or note an issue).');
+  $('btnSave').disabled=true; $('msg').textContent='Saving…'; try{ const files=[...$('vPhotos').files]; const paths=[]; for(const f of files.slice(0,8)){ const blob=await shrink(f); const path=`${cur.id}/maint/${Date.now()}_${Math.random().toString(36).slice(2,7)}.jpg`; const {error}=await sb.storage.from('site-photos').upload(path,blob,{contentType:'image/jpeg'}); if(error) throw error; paths.push(path); $('msg').textContent=`Uploaded ${paths.length}/${files.length}…`; }
+    const row={org_id:prof.org_id,job_id:cur.id,visit_date:d,crew_names:[...selCrew].join(', ')||prof.full_name||null,hours:$('vHours').value===''?null:+$('vHours').value,tasks:tasks||null,issues:$('vIssues').value.trim()||null,replacements:$('vRepl').value.trim()||null,watered:$('vWater').value==='1',photo_paths:paths.length?paths:null,signed_by:$('vSigned').value.trim()||null};
+    const {error}=await sb.from('maint_visits').insert(row); if(error) throw error; $('msg').innerHTML='<span class="ok">Saved.</span>'; ['vHours','vTasks','vRepl','vIssues','vSigned'].forEach(k=>$(k).value=''); $('vPhotos').value=''; selTasks.clear(); $('taskChips').querySelectorAll('.chip').forEach(c=>c.classList.remove('on')); await load(); }
+  catch(e){ $('msg').innerHTML='<span class="neg">'+esc(e.message||e)+'</span>'; } $('btnSave').disabled=false; }
+function copyReport(){ const S=schedule(cur); const vs=[...visits].sort((a,b)=>a.visit_date<b.visit_date?-1:1); const hrs=vs.reduce((a,v)=>a+(+v.hours||0),0); const repl=vs.filter(v=>v.replacements).map(v=>fmtDY(v.visit_date)+': '+v.replacements); const iss=vs.filter(v=>v.issues).map(v=>fmtDY(v.visit_date)+': '+v.issues);
+  const txt=`MAINTENANCE REPORT — ${cur.name}\nMJ GreenGuard Landscaping (Match International Pty Ltd) · QBCC 15471933\n${cur.site_address?'Site: '+cur.site_address+'\n':''}Period: ${cur.maint_start?fmtDY(cur.maint_start)+' to '+fmtDY(S[S.length-1]):'ongoing'} (${cur.maint_freq||'weekly'} visits)\nVisits completed: ${vs.length}${S.length?' of '+S.length+' scheduled':''} · Hours on site: ${hrs.toFixed(1)}\n\nVISITS\n${vs.map(v=>`${fmtDY(v.visit_date)} — ${v.crew_names||''}${v.hours?' · '+v.hours+' h':''}\n   ${v.tasks||''}${v.watered?' · watered':''}`).join('\n')}\n\nREPLACEMENTS\n${repl.length?repl.join('\n'):'None'}\n\nISSUES RAISED\n${iss.length?iss.join('\n'):'None'}\n\nPhotos of each visit are held on file and available on request.\n`;
+  navigator.clipboard.writeText(txt).then(()=>{ $('msg').innerHTML='<span class="ok">Report copied — paste into an email to the client.</span>'; }); }
+</script>
+<script>if("serviceWorker" in navigator&&location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
+</body>
+</html>
