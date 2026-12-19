@@ -10,7 +10,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="GG Field">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" href="icon-192.png">
 <style>
   :root{--g:#1f4e3d;--g2:#2e7d5b;--bg:#f4f6f3;--card:#fff;--ink:#1a1f1c;--mut:#6b746f;--line:#dde3df;--warn:#b45309;--ok:#15803d;--yellow:#fff2cc}
@@ -208,6 +208,7 @@
 // First time on a new phone: open index.html once and enter Project URL + anon key there, or fill it below.
 const CFG_KEY='mjgg:cfg';
 let cfg=null; try{ cfg=JSON.parse(localStorage.getItem(CFG_KEY)||'null'); }catch(e){}
+if(!cfg||!cfg.url||!cfg.key){ cfg={url:'https://xlmfkmswvwwddtkiuccz.supabase.co',key:'sb_publishable_WY0kc0sjZjKOG8lFdgToxg_46TdAtW5'}; localStorage.setItem(CFG_KEY,JSON.stringify(cfg)); } // built-in publishable key (safe for client apps; RLS protects data)
 if(!cfg||!cfg.url||!cfg.key){
   const url=prompt('One-time setup. Supabase Project URL (from Matt):','https://xlmfkmswvwwddtkiuccz.supabase.co');
   const key=url?prompt('anon public key (from Matt):'):null;
