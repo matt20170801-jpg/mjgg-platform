@@ -95,7 +95,7 @@ async function run(){ $('out').innerHTML='<div class="card mut">Checking…</div
   sec('Purchase orders stuck',po.map(p=>({PO:p.po_no,Supplier:p.supplier,Status:p.status,'Deliver by':p.delivery_date||'—',Delivered:p.delivered_on||'—',Total:fmt(p.total)})),['PO','Supplier','Status','Deliver by','Delivered','Total'],'warn','Mark delivered / book the invoice in Purchase orders.');
   // 16 untagged costs on jobs that use areas
   const areaJobs=new Set(ARS.map(a=>a.job_id)); const untag=K.filter(c=>areaJobs.has(c.job_id)&&!c.area&&(+c.amount||0)>0); const untagAmt=untag.reduce((a,c)=>a+(+c.amount||0),0);
-  sec(`Costs with no area tag on jobs that have areas (${fmt(untagAmt)})`,untag.slice(0,200).map(c=>({Date:c.cost_date,Supplier:c.supplier,Description:c.description,Amount:fmt(c.amount),Job:jn(c.job_id)})),['Date','Supplier','Description','Amount','Job'],'warn','Job P&L "By area" can only split what is tagged. Set the area on these in the Platform costs tab (bulk: filter by supplier, then edit).');
+  sec(`Costs with no area tag on jobs that have areas (${fmt(untagAmt)})`,untag.slice(0,200).map(c=>({Date:c.cost_date,Supplier:c.supplier,Description:c.description,Amount:fmt(c.amount),Job:jn(c.job_id)})),['Date','Supplier','Description','Amount','Job'],'warn','Job P&L "By area" can only split what is tagged. Set the area on these in the Platform costs tab (bulk: filter by supplier, then edit). Bulk-tag them on <a href="./tag.html">Tag costs to areas</a>.');
   // 15 compliance with no date
   const ci=CI.filter(c=>!c.expires_on&&c.status!=='N/A');
   sec('Compliance items with no expiry date',ci.map(c=>({Item:c.name,Status:c.status})),['Item','Status'],'warn','No date = no reminder. Fill them in on the Compliance page.');
