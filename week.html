@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MJGG Week review</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="GreenGuard">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root{--g:#1f4e3d;--g2:#2e7d5b;--bg:#f4f6f3;--ink:#1a1f1c;--mut:#6b746f;--line:#dde3df;--red:#b91c1c;--ok:#15803d;--amber:#b45309}
+  *{box-sizing:border-box} body{margin:0;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:var(--g);color:#fff;padding:10px 18px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:5} header h1{font-size:16px;margin:0;flex:1;font-weight:600} header button,header a{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:8px;padding:7px 10px;font:inherit;cursor:pointer;text-decoration:none}
+  main{padding:14px 18px;max-width:1000px;margin:0 auto}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+  h2{font-size:13px;margin:0 0 10px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+  label{display:block;font-size:12px;color:var(--mut);margin:0 0 3px} input,select{font:inherit;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:#fff}
+  .btn{padding:8px 14px;border:0;border-radius:8px;background:var(--g2);color:#fff;font-weight:600;cursor:pointer;font:inherit} .btn.secondary{background:#fff;color:var(--g);border:1.5px solid var(--g)} .btn.sm{padding:4px 8px;font-size:12px;font-weight:500}
+  .mut{color:var(--mut)} .hidden{display:none} .neg{color:var(--red)} .ok{color:var(--ok)} .amb{color:var(--amber)}
+  table{width:100%;border-collapse:collapse;font-size:13px} th,td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top} th{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.03em} td.n,th.n{text-align:right;white-space:nowrap}
+  .kpi{display:flex;gap:10px;flex-wrap:wrap} .kpi>div{flex:1;min-width:120px;background:#f7faf8;border-radius:10px;padding:10px} .kpi b{display:block;font-size:20px} .kpi small{color:var(--mut)}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:12px} @media(max-width:760px){.two{grid-template-columns:1fr}}
+  .bar{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
+  ul{margin:0;padding-left:18px} li{margin:3px 0}
+  @media print{header,.noprint{display:none!important} body{background:#fff} .card{border:0;padding:0;break-inside:avoid}}
+</style>
+</head>
+<body>
+<header><h1>Week review</h1><a href="./hub.html">Hub</a><button id="btnOut" class="hidden">Sign out</button></header>
+<main>
+<section id="vLogin" class="card" style="max-width:420px;margin:40px auto"><h2>Sign in</h2><label>Email</label><input id="email" type="email" style="width:100%"><label style="margin-top:8px">Password</label><input id="pw" type="password" style="width:100%"><button class="btn" id="btnLogin" style="margin-top:12px;width:100%">Sign in</button><div id="loginMsg"></div></section>
+<section id="vW" class="hidden">
+  <div class="card noprint"><div class="bar"><div><label>Week starting (Mon)</label><input id="ws" type="date"></div><button class="btn secondary sm" id="prev">◀ prev</button><button class="btn secondary sm" id="next">next ▶</button><button class="btn secondary sm" id="thisWk">this week</button><span style="flex:1"></span><button class="btn secondary" id="btnCopy">Copy summary</button><button class="btn" id="btnPrint">Print</button><span id="msg" class="mut"></span></div>
+    <p class="mut" style="font-size:12px;margin:8px 0 0">Monday-morning page: what the crew did, what it cost, what came in, what's due this week. Read-only — fix things on the pages it links to.</p></div>
+  <div class="card"><h2 id="hTitle">Week</h2><div class="kpi" id="kpi"></div></div>
+  <div class="two">
+    <div class="card"><h2>Crew hours <span class="mut" id="hrsNote"></span></h2><table id="tHrs"></table></div>
+    <div class="card"><h2>Site progress (area entries)</h2><table id="tSite"></table></div>
+  </div>
+  <div class="two">
+    <div class="card"><h2>Costs booked this week</h2><table id="tCost"></table></div>
+    <div class="card"><h2>Money in / claims</h2><div id="claims"></div></div>
+  </div>
+  <div class="two">
+    <div class="card"><h2>Coming up (this &amp; next week)</h2><ul id="coming"></ul></div>
+    <div class="card"><h2>Open items</h2><ul id="open"></ul></div>
+  </div>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+const CFG_KEY='mjgg:cfg'; let cfg=null; try{cfg=JSON.parse(localStorage.getItem(CFG_KEY)||'null')}catch(e){}
+if(!cfg||!cfg.url||!cfg.key){ const url=prompt('Supabase Project URL:','https://xlmfkmswvwwddtkiuccz.supabase.co'); const key=url?prompt('anon public key:'):null; if(url&&key){cfg={url:url.trim(),key:key.trim()};localStorage.setItem(CFG_KEY,JSON.stringify(cfg));} else { document.body.innerHTML='<main><div class="card">Open the MJGG platform (index.html) on this device first and connect it.</div></main>'; throw new Error('no cfg'); } }
+const sb=supabase.createClient(cfg.url,cfg.key); const $=id=>document.getElementById(id); const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const iso=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')}; const today=()=>iso(new Date()); const addDays=(s,n)=>{const d=new Date(s+'T00:00');d.setDate(d.getDate()+n);return iso(d)};
+const monday=s=>{const d=new Date(s+'T00:00'); const wk=(d.getDay()+6)%7; return addDays(s,-wk)}; const fmt=n=>'$'+Math.round(+n||0).toLocaleString('en-AU'); const fmtD=s=>s?new Date(String(s).slice(0,10)+'T00:00').toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short'}):'';
+const HOL={'2026-12-25':'Christmas Day','2026-12-26':'Boxing Day','2026-12-28':'Boxing Day holiday','2027-01-01':"New Year's Day",'2027-01-26':'Australia Day','2027-03-26':'Good Friday','2027-03-27':'Easter Saturday','2027-03-28':'Easter Sunday','2027-03-29':'Easter Monday','2027-04-25':'Anzac Day','2027-05-03':'Labour Day','2027-08-11':'Ekka (Brisbane)','2027-10-04':"King's Birthday",'2027-12-25':'Christmas Day','2027-12-27':'Christmas holiday','2027-12-28':'Boxing Day holiday'};
+const short=n=>String(n||'').split(/[—-]/)[0].trim();
+let user=null,booted=false,prof=null,jobs=[],crew=[],summaryText='';
+function show(v){['vLogin','vW'].forEach(x=>$(x).classList.toggle('hidden',x!==v)); $('btnOut').classList.toggle('hidden',v==='vLogin')}
+$('btnLogin').onclick=async()=>{const {error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('pw').value}); if(error) $('loginMsg').textContent=error.message};
+$('btnOut').onclick=async()=>{await sb.auth.signOut();location.reload()};
+sb.auth.onAuthStateChange((_e,s)=>{user=s?.user||null; if(user) start(); else show('vLogin')});
+async function start(){ if(booted) return; booted=true; const {data:p}=await sb.from('profiles').select('org_id,full_name,role').eq('id',user.id).maybeSingle(); if(!p){await sb.auth.signOut();show('vLogin');return} prof=p;
+  if(!['owner','admin'].includes(p.role)){ document.querySelector('main').innerHTML='<div class="card">Owner / admin only.</div>'; return; }
+  const [{data:j},{data:c}]=await Promise.all([sb.from('jobs').select('id,name,status,claim_day,maint_start,maint_weeks,maint_freq').order('name'),sb.from('crew').select('id,name,basis,rate,active')]); jobs=j||[]; crew=c||[];
+  $('ws').value=monday(today()); $('ws').onchange=()=>{ $('ws').value=monday($('ws').value); load(); }; $('prev').onclick=()=>{ $('ws').value=addDays($('ws').value,-7); load(); }; $('next').onclick=()=>{ $('ws').value=addDays($('ws').value,7); load(); }; $('thisWk').onclick=()=>{ $('ws').value=monday(today()); load(); };
+  $('btnPrint').onclick=()=>window.print(); $('btnCopy').onclick=()=>navigator.clipboard.writeText(summaryText).then(()=>{ $('msg').textContent='Copied'; setTimeout(()=>$('msg').textContent='',2000); });
+  show('vW'); await load(); }
+const jn=id=>jobs.find(j=>j.id===id)?.name||'?';
+async function load(){ const ws=$('ws').value; const we=addDays(ws,6); const nx=addDays(ws,13); const t=today();
+  $('hTitle').textContent=`Week ${fmtD(ws)} – ${fmtD(we)}`;
+  const q=await Promise.all([
+    sb.from('timesheets').select('job_id,crew_id,d0,d1,d2,d3,d4,d5,d6,override_amount,area').eq('week_start',ws),
+    sb.from('area_entries').select('entry_date,hours,p_140,p_200,p_300,p_100l,p_200l,p_400l,p_2000l,note,areas(code,name,job_id)').gte('entry_date',ws).lte('entry_date',we),
+    sb.from('costs').select('job_id,cost_date,category,supplier,amount,status,description').gte('cost_date',ws).lte('cost_date',we).order('amount',{ascending:false}),
+    sb.from('claims').select('id,job_id,no,status,certified,received,received_on,due_date,period_to').neq('status','Draft'),
+    sb.from('purchase_orders').select('po_no,supplier,total,status,delivery_date,job_id').in('status',['Ordered','Delivered']),
+    sb.from('defects').select('job_id,priority,due_on,status,location').in('status',['Open','In progress']),
+    sb.from('variations').select('ref,title,status,date_submitted,job_id').in('status',['Proposed','Submitted']),
+    sb.from('pipeline').select('name,stage,follow_up,quote_ex').in('stage',['Lead','Quoting','Quoted']),
+    sb.from('maint_visits').select('job_id,visit_date,hours').gte('visit_date',ws).lte('visit_date',we),
+    sb.from('safety_records').select('rec_date,kind,title').gte('rec_date',ws).lte('rec_date',we),
+    sb.from('compliance_items').select('name,expires_on,status').neq('status','N/A').not('expires_on','is',null),
+    sb.from('plant_hire').select('item,supplier,on_hire,rate,rate_basis').eq('status','On hire')
+  ]); const [TS,AE,CO,CL,PO,DF,VN,PL,MV,SR,CP,PH]=q.map(x=>x.data||[]);
+  // crew hours
+  const by={}; TS.forEach(x=>{ const cr=crew.find(c=>c.id===x.crew_id)||{name:'?',basis:'Hourly',rate:0}; const hs=[0,1,2,3,4,5,6].map(i=>+x['d'+i]||0); const h=hs.reduce((a,b)=>a+b,0); const amt=x.override_amount!=null?+x.override_amount:(cr.basis==='Daily'?hs.filter(v=>v>0).length*(+cr.rate||0):h*(+cr.rate||0)); const k=x.crew_id; by[k]=by[k]||{name:cr.name,h:0,days:0,amt:0,jobs:new Set()}; by[k].h+=h; by[k].days+=hs.filter(v=>v>0).length; by[k].amt+=amt; by[k].jobs.add(short(jn(x.job_id))); });
+  const rows=Object.values(by).sort((a,b)=>a.name.localeCompare(b.name)); const totH=rows.reduce((a,r)=>a+r.h,0), totW=rows.reduce((a,r)=>a+r.amt,0);
+  $('tHrs').innerHTML=rows.length?`<thead><tr><th>Crew</th><th class="n">Days</th><th class="n">Hours</th><th class="n">Wages</th><th>Jobs</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.name)}</td><td class="n">${r.days}</td><td class="n">${r.h.toFixed(1)}</td><td class="n">${fmt(r.amt)}</td><td class="mut">${esc([...r.jobs].join(', '))}</td></tr>`).join('')}<tr><td><b>Total</b></td><td></td><td class="n"><b>${totH.toFixed(1)}</b></td><td class="n"><b>${fmt(totW)}</b></td><td class="mut">+25% on-costs ≈ ${fmt(totW*1.25)}</td></tr></tbody>`:'<tr><td class="mut">No hours saved for this week'+(ws<=t?' — <a href="./field.html">Field → Crew hours</a>':'')+'.</td></tr>'; $('hrsNote').textContent=rows.length?`(${totH.toFixed(0)} h)`:'';
+  // site progress
+  const byArea={}; AE.forEach(e=>{ const k=e.areas?.code||'—'; byArea[k]=byArea[k]||{name:e.areas?.name||'',h:0,p:0,n:0,notes:[]}; byArea[k].h+=+e.hours||0; byArea[k].p+=['p_140','p_200','p_300','p_100l','p_200l','p_400l','p_2000l'].reduce((a,f)=>a+(+e[f]||0),0); byArea[k].n++; if(e.note) byArea[k].notes.push(e.note); });
+  const ak=Object.keys(byArea).sort(); $('tSite').innerHTML=ak.length?`<thead><tr><th>Area</th><th class="n">Entries</th><th class="n">Hours</th><th class="n">Plants</th><th>Notes</th></tr></thead><tbody>${ak.map(k=>`<tr><td><b>${esc(k)}</b> <span class="mut">${esc(byArea[k].name)}</span></td><td class="n">${byArea[k].n}</td><td class="n">${byArea[k].h.toFixed(1)}</td><td class="n">${byArea[k].p}</td><td class="mut" style="font-size:12px">${esc(byArea[k].notes.slice(0,2).join(' · '))}</td></tr>`).join('')}</tbody>`:'<tr><td class="mut">No site entries this week.</td></tr>';
+  // costs
+  const byCat={}; CO.forEach(c=>{ const k=c.category||'Other'; byCat[k]=(byCat[k]||0)+(+c.amount||0); }); const totC=CO.reduce((a,c)=>a+(+c.amount||0),0);
+  $('tCost').innerHTML=CO.length?`<thead><tr><th>Category</th><th class="n">Ex GST</th></tr></thead><tbody>${Object.entries(byCat).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="n">${fmt(v)}</td></tr>`).join('')}<tr><td><b>Total booked</b> <span class="mut">(${CO.length} lines)</span></td><td class="n"><b>${fmt(totC)}</b></td></tr><tr><td colspan="2" class="mut" style="font-size:12px">Biggest: ${CO.slice(0,4).map(c=>esc(c.supplier)+' '+fmt(c.amount)).join(' · ')} · <a href="./payables.html">payables</a></td></tr></tbody>`:'<tr><td class="mut">No costs dated this week.</td></tr>';
+  // claims / money in
+  const recvd=CL.filter(c=>c.received_on&&c.received_on>=ws&&c.received_on<=we); const dueNow=CL.filter(c=>c.status!=='Paid'&&c.due_date&&c.due_date<=nx); const overdue=CL.filter(c=>c.status!=='Paid'&&c.due_date&&c.due_date<t&&(+c.certified||0)-(+c.received||0)>0.5);
+  const claimDays=jobs.filter(j=>j.status==='Active'&&j.claim_day&&!/admin|overhead/i.test(j.name)).map(j=>{ const d=new Date(ws+'T00:00'); const cand=[new Date(d.getFullYear(),d.getMonth(),j.claim_day),new Date(d.getFullYear(),d.getMonth()+1,j.claim_day)].map(iso).find(x=>x>=ws&&x<=nx); return cand?{j,d:cand}:null; }).filter(Boolean);
+  $('claims').innerHTML=`<ul>${recvd.length?recvd.map(c=>`<li class="ok">Received ${fmt((+c.received||0)*1.1)} inc — ${esc(short(jn(c.job_id)))} ${esc(c.no)} (${fmtD(c.received_on)})</li>`).join(''):'<li class="mut">No payments recorded this week.</li>'}${overdue.map(c=>`<li class="neg">Overdue: ${esc(short(jn(c.job_id)))} ${esc(c.no)} — ${fmt(((+c.certified||0)-(+c.received||0))*1.1)} inc, due ${fmtD(c.due_date)} <a href="./statement.html?job=${c.job_id}">statement</a></li>`).join('')}${dueNow.filter(c=>!overdue.includes(c)).map(c=>`<li>Due ${fmtD(c.due_date)}: ${esc(short(jn(c.job_id)))} ${esc(c.no)} — ${fmt(Math.max(0,(+c.certified||0)-(+c.received||0))*1.1)} inc</li>`).join('')}${claimDays.map(x=>`<li>Claim day ${fmtD(x.d)} — ${esc(short(x.j.name))} <a href="./claim.html">build claim</a></li>`).join('')}</ul>`;
+  // coming up
+  const coming=[]; for(let i=0;i<14;i++){ const d=addDays(ws,i); if(HOL[d]) coming.push(`<li>${fmtD(d)} — <b>${HOL[d]}</b> (public holiday)</li>`); } if(ws<='2027-01-03'&&nx>='2026-12-23') coming.push('<li class="mut">Christmas shutdown 23 Dec – 3 Jan</li>');
+  PO.filter(p=>p.status==='Ordered'&&p.delivery_date&&p.delivery_date<=nx).forEach(p=>coming.push(`<li>${fmtD(p.delivery_date)} — delivery ${esc(p.po_no)} ${esc(p.supplier)} ${fmt(p.total)}${p.delivery_date<t?' <span class="neg">late</span>':''} <a href="./po.html">POs</a></li>`));
+  PL.filter(p=>p.follow_up&&p.follow_up<=nx).forEach(p=>coming.push(`<li>${fmtD(p.follow_up)} — follow up ${esc(p.name)} (${esc(p.stage)}${p.quote_ex?', '+fmt(p.quote_ex):''})${p.follow_up<t?' <span class="neg">overdue</span>':''}</li>`));
+  jobs.filter(j=>j.maint_start).forEach(j=>{ const step={Weekly:7,Fortnightly:14,Monthly:30}[j.maint_freq]||7; const end=addDays(j.maint_start,(j.maint_weeks||13)*7); let d=j.maint_start; let n=0; while(d<=end&&n<200){ if(d>=ws&&d<=nx) coming.push(`<li>${fmtD(d)} — maintenance visit ${esc(short(j.name))} <a href="./maint.html?job=${j.id}">log</a></li>`); d=addDays(d,step); n++; } });
+  CP.filter(c=>c.expires_on<=addDays(nx,16)).forEach(c=>coming.push(`<li class="${c.expires_on<t?'neg':'amb'}">${fmtD(c.expires_on)} — ${esc(c.name)} expires <a href="./compliance.html">compliance</a></li>`));
+  DF.filter(d=>d.due_on&&d.due_on<=nx).forEach(d=>coming.push(`<li class="${d.due_on<t?'neg':''}">${fmtD(d.due_on)} — defect ${esc(short(jn(d.job_id)))}: ${esc(d.location||'')}${d.priority==='Urgent'?' <b>URGENT</b>':''}</li>`));
+  $('coming').innerHTML=coming.length?coming.sort().join(''):'<li class="mut">Nothing dated in the next two weeks.</li>';
+  // open items
+  const open=[]; open.push(`<li>${DF.length} open defect${DF.length===1?'':'s'}${DF.filter(d=>d.priority==='Urgent').length?' ('+DF.filter(d=>d.priority==='Urgent').length+' urgent)':''} <a href="./defects.html">defects</a></li>`);
+  if(VN.length) open.push(`<li>${VN.length} variation${VN.length===1?'':'s'} pending: ${VN.map(v=>esc(v.ref)+' '+esc(v.status)).join(', ')} <a href="./variation.html">variations</a></li>`);
+  const poOpen=PO.filter(p=>p.status==='Ordered'); const poInv=PO.filter(p=>p.status==='Delivered'); if(poOpen.length||poInv.length) open.push(`<li>POs: ${poOpen.length} ordered (${fmt(poOpen.reduce((a,p)=>a+(+p.total||0),0))}), ${poInv.length} delivered awaiting invoice <a href="./po.html">POs</a></li>`);
+  if(PH.length) open.push(`<li>${PH.length} item${PH.length===1?'':'s'} on hire: ${PH.map(p=>esc(p.item)+' ('+esc(p.supplier)+', since '+fmtD(p.on_hire)+')').join('; ')} <a href="./plant.html">plant</a></li>`);
+  const toConfirm=CO.filter(c=>c.status==='To Confirm').length; if(toConfirm) open.push(`<li class="amb">${toConfirm} crew receipt${toConfirm===1?'':'s'} to confirm <a href="./payables.html">payables</a></li>`);
+  open.push(`<li>${SR.length} safety record${SR.length===1?'':'s'} this week${SR.length?' ('+[...new Set(SR.map(s=>s.kind))].join(', ')+')':' — <span class="amb">no pre-start saved</span>'}</li>`);
+  if(MV.length) open.push(`<li class="ok">${MV.length} maintenance visit${MV.length===1?'':'s'} logged this week (${MV.reduce((a,v)=>a+(+v.hours||0),0).toFixed(1)} h)</li>`);
+  $('open').innerHTML=open.join('');
+  // kpis
+  $('kpi').innerHTML=[['Crew hours',totH.toFixed(0)+' h',rows.length+' people'],['Wages',fmt(totW),'ex on-costs'],['Costs booked',fmt(totC),CO.length+' lines'],['Received',fmt(recvd.reduce((a,c)=>a+(+c.received||0),0)*1.1),'inc GST'],['Site entries',String(AE.length),ak.length+' areas'],['Overdue claims',String(overdue.length),overdue.length?fmt(overdue.reduce((a,c)=>a+((+c.certified||0)-(+c.received||0)),0)*1.1)+' inc':'']].map(([k,v,s])=>`<div><small>${k}</small><b class="${/Overdue/.test(k)&&overdue.length?'neg':''}">${v}</b><small>${s}</small></div>`).join('');
+  summaryText=`MJGG week ${fmtD(ws)} – ${fmtD(we)}\nCrew: ${totH.toFixed(0)} h, wages ${fmt(totW)} (${rows.map(r=>r.name+' '+r.h.toFixed(0)+'h').join(', ')||'none saved'})\nSite: ${AE.length} entries across ${ak.join(', ')||'—'}\nCosts booked: ${fmt(totC)} (${Object.entries(byCat).sort((a,b)=>b[1]-a[1]).map(([k,v])=>k+' '+fmt(v)).join(', ')||'none'})\nMoney in: ${recvd.length?recvd.map(c=>short(jn(c.job_id))+' '+c.no+' '+fmt((+c.received||0)*1.1)).join(', '):'none'}${overdue.length?'\nOVERDUE: '+overdue.map(c=>short(jn(c.job_id))+' '+c.no).join(', '):''}\nOpen: ${DF.length} defects, ${VN.length} variations pending, ${poOpen.length} POs ordered, ${PH.length} on hire\nComing up:\n${coming.map(x=>' - '+x.replace(/<[^>]+>/g,'')).join('\n')}`; }
+</script>
+<script>if("serviceWorker" in navigator&&location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
+</body>
+</html>
