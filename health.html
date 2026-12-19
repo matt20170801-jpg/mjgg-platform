@@ -80,7 +80,7 @@ async function run(){ $('out').innerHTML='<div class="card mut">Checking…</div
   sec('Plant on hire more than 8 weeks',ph.map(h=>({Item:h.item,Supplier:h.supplier,'On hire since':h.on_hire,Rate:`${fmt(h.rate)}/${h.rate_basis}`})),['Item','Supplier','On hire since','Rate'],'warn','Still needed? Off-hire or check the long-term rate.');
   // 10 jobs without client / site / PC date
   const jb=J.filter(j=>j.status==='Active'&&!/admin|overhead/i.test(j.name)&&(!j.client_id||!j.site_address));
-  sec('Active jobs missing client or site address',jb.map(j=>({Job:j.name,Client:j.client_id?'✓':'— link a client (Platform → Jobs)',Site:j.site_address||'— set in Platform → Jobs (weather, PO deliver-to)'})),['Job','Client','Site'],'warn','Statements and variation notices print "Client" without one.');
+  sec('Active jobs missing client or site address',jb.map(j=>({Job:j.name,Client:j.client_id?'✓':'— link a client',Site:j.site_address||'— set the site address (weather, PO deliver-to)'})),['Job','Client','Site'],'warn','Statements and variation notices print "Client" without one. Fix both on <a href="./jobs.html">Jobs &amp; clients</a>.');
   // 11 crew with hours but inactive/no rate
   const tsBy={}; TS.forEach(x=>{ const h=[x.d0,x.d1,x.d2,x.d3,x.d4,x.d5,x.d6].reduce((a,b)=>a+(+b||0),0); tsBy[x.crew_id]=(tsBy[x.crew_id]||0)+h; }); const cr=CR.filter(c=>(tsBy[c.id]||0)>0&&(!(+c.rate>0)||c.active===false));
   sec('Crew with hours logged but no rate (or inactive)',cr.map(c=>({Name:c.name,Basis:c.basis,Rate:fmt(c.rate),Active:c.active===false?'no':'yes','Hours logged':tsBy[c.id]})),['Name','Basis','Rate','Active','Hours logged'],'bad','Their hours cost $0 in Job P&L and Payroll.');
