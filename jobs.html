@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MJGG Jobs & clients</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="GreenGuard">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root{--g:#1f4e3d;--g2:#2e7d5b;--bg:#f4f6f3;--ink:#1a1f1c;--mut:#6b746f;--line:#dde3df;--yellow:#fff2cc;--red:#b91c1c;--ok:#15803d;--amber:#b45309}
+  *{box-sizing:border-box} body{margin:0;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:var(--g);color:#fff;padding:10px 18px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:5} header h1{font-size:16px;margin:0;flex:1;font-weight:600} header button,header a{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:8px;padding:7px 10px;font:inherit;cursor:pointer;text-decoration:none}
+  main{padding:14px 18px;max-width:1000px;margin:0 auto}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+  h2{font-size:13px;margin:0 0 10px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+  label{display:block;font-size:12px;color:var(--mut);margin:8px 0 3px} input,select,textarea{font:inherit;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:#fff;width:100%} .y{background:var(--yellow)}
+  .row{display:flex;gap:10px;flex-wrap:wrap} .row>div{flex:1;min-width:160px}
+  .btn{padding:8px 14px;border:0;border-radius:8px;background:var(--g2);color:#fff;font-weight:600;cursor:pointer;font:inherit} .btn.secondary{background:#fff;color:var(--g);border:1.5px solid var(--g)} .btn.sm{padding:4px 8px;font-size:12px;font-weight:500}
+  .mut{color:var(--mut)} .hidden{display:none} .neg{color:var(--red)} .ok{color:var(--ok)} .amb{color:var(--amber)}
+  table{width:100%;border-collapse:collapse;font-size:13px} th,td{padding:6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top} th{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.03em} tr.sel td{background:#eef6f1}
+  .pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:600;background:#eef3ef;color:var(--g)}
+</style>
+</head>
+<body>
+<header><h1>Jobs &amp; clients</h1><a href="./hub.html">Hub</a><button id="btnOut" class="hidden">Sign out</button></header>
+<main>
+<section id="vLogin" class="card" style="max-width:420px;margin:40px auto"><h2>Sign in</h2><label>Email</label><input id="email" type="email"><label>Password</label><input id="pw" type="password"><button class="btn" id="btnLogin" style="margin-top:12px;width:100%">Sign in</button><div id="loginMsg"></div></section>
+<section id="vJ" class="hidden">
+  <div class="card"><h2>Jobs</h2><table id="tj"></table><p class="mut" style="font-size:12px;margin:8px 0 0">Tap a job to edit its settings. These fields drive the Statement (client), weather &amp; PO deliver-to (site address), retention releases and DLP reminders (PC date, DLP weeks), the claim nudge (claim day) and maintenance visits. Nothing here deletes anything.</p></div>
+  <div class="card hidden" id="edit"><h2 id="eTitle">Job</h2>
+    <div class="row"><div><label>Name</label><input id="jName" class="y"></div><div><label>Reference (contract / PO no)</label><input id="jRef"></div><div><label>Status</label><select id="jStatus"><option>Active</option><option>Quoting</option><option>On hold</option><option>Complete</option><option>Archived</option></select></div></div>
+    <div class="row"><div style="flex:2"><label>Client</label><div style="display:flex;gap:6px"><select id="jClient"><option value="">— none —</option></select><button class="btn sm secondary" id="btnNewClient" type="button">+ new</button></div></div><div style="flex:2"><label>Site address</label><input id="jSite" placeholder="street, suburb, QLD postcode"></div></div>
+    <div class="row"><div><label>Claim day (of month)</label><input id="jClaimDay" type="number" min="1" max="31"></div><div><label>Retention %</label><input id="jRet" type="number" step="0.5"></div><div><label>Retention cap % of contract</label><input id="jRetCap" type="number" step="0.5"></div><div><label>Practical completion date</label><input id="jPC" type="date"></div><div><label>DLP (weeks)</label><input id="jDLP" type="number"></div></div>
+    <div class="row"><div><label>Retention release 1 ($ ex)</label><input id="jR1" type="number" step="0.01"></div><div><label>Release 1 due</label><input id="jR1on" type="date"></div><div><label>Retention release 2 ($ ex)</label><input id="jR2" type="number" step="0.01"></div><div><label>Release 2 due</label><input id="jR2on" type="date"></div></div>
+    <div class="row"><div><label>Maintenance start</label><input id="jMS" type="date"></div><div><label>Maintenance weeks</label><input id="jMW" type="number"></div><div><label>Visit frequency</label><select id="jMF"><option value="">—</option><option>Weekly</option><option>Fortnightly</option><option>Monthly</option></select></div></div>
+    <label>Maintenance scope</label><input id="jMScope" placeholder="watering, weeding, mowing, replacements…"><label>Site notes (gate codes, access, contacts)</label><textarea id="jNotes" rows="2"></textarea><label>Retention note</label><input id="jRetNote">
+    <div style="margin-top:12px;display:flex;gap:10px;align-items:center"><button class="btn" id="btnSave">Save job</button><button class="btn secondary" id="btnClose">Close</button><span id="msg" class="mut"></span></div></div>
+  <div class="card"><h2>Clients</h2><table id="tc"></table>
+    <div id="cForm" style="margin-top:10px"><div class="row"><div><label>Name</label><input id="cName" class="y" placeholder="GemLife Communities / QA Build"></div><div><label>Contact</label><input id="cContact"></div><div><label>Phone</label><input id="cPhone"></div><div><label>Email</label><input id="cEmail"></div></div>
+    <div class="row"><div style="flex:2"><label>Address</label><input id="cAddr"></div><div><label>ABN</label><input id="cAbn"></div></div><label>Notes (payment terms, who certifies claims, portal)</label><input id="cNotes">
+    <div style="margin-top:10px;display:flex;gap:10px;align-items:center"><button class="btn secondary" id="btnSaveClient">Save client</button><button class="btn sm secondary hidden" id="btnCancelClient">Cancel edit</button><span id="cMsg" class="mut"></span></div></div></div>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+const CFG_KEY='mjgg:cfg'; let cfg=null; try{cfg=JSON.parse(localStorage.getItem(CFG_KEY)||'null')}catch(e){}
+if(!cfg||!cfg.url||!cfg.key){ const url=prompt('Supabase Project URL:','https://xlmfkmswvwwddtkiuccz.supabase.co'); const key=url?prompt('anon public key:'):null; if(url&&key){cfg={url:url.trim(),key:key.trim()};localStorage.setItem(CFG_KEY,JSON.stringify(cfg));} else { document.body.innerHTML='<main><div class="card">Open the MJGG platform (index.html) on this device first and connect it.</div></main>'; throw new Error('no cfg'); } }
+const sb=supabase.createClient(cfg.url,cfg.key); const $=id=>document.getElementById(id); const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const fmtD=s=>s?new Date(String(s).slice(0,10)+'T00:00').toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'2-digit'}):'';
+let user=null,booted=false,prof=null,jobs=[],clients=[],cur=null,curClient=null;
+function show(v){['vLogin','vJ'].forEach(x=>$(x).classList.toggle('hidden',x!==v)); $('btnOut').classList.toggle('hidden',v==='vLogin')}
+$('btnLogin').onclick=async()=>{const {error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('pw').value}); if(error) $('loginMsg').textContent=error.message};
+$('btnOut').onclick=async()=>{await sb.auth.signOut();location.reload()};
+sb.auth.onAuthStateChange((_e,s)=>{user=s?.user||null; if(user) start(); else show('vLogin')});
+async function start(){ if(booted) return; booted=true; const {data:p}=await sb.from('profiles').select('org_id,full_name,role').eq('id',user.id).maybeSingle(); if(!p){await sb.auth.signOut();show('vLogin');return} prof=p;
+  if(!['owner','admin'].includes(p.role)){ document.querySelector('main').innerHTML='<div class="card">Owner / admin only.</div>'; return; }
+  $('btnSave').onclick=saveJob; $('btnClose').onclick=()=>{cur=null;$('edit').classList.add('hidden');renderJobs();}; $('btnSaveClient').onclick=saveClient; $('btnNewClient').onclick=()=>{ $('cName').focus(); $('cName').scrollIntoView({behavior:'smooth'}); }; $('btnCancelClient').onclick=()=>{curClient=null; clearClient();};
+  show('vJ'); await load(); const u=new URLSearchParams(location.search).get('job'); if(u) openJob(u); }
+async function load(){ const [{data:j},{data:c}]=await Promise.all([sb.from('jobs').select('*').order('status').order('name'),sb.from('clients').select('*').order('name')]); jobs=j||[]; clients=c||[]; renderJobs(); renderClients(); $('jClient').innerHTML='<option value="">— none —</option>'+clients.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join(''); }
+const cn=id=>clients.find(c=>c.id===id)?.name||'';
+function renderJobs(){ $('tj').innerHTML=`<thead><tr><th>Job</th><th>Status</th><th>Client</th><th>Site</th><th>Claim day</th><th>Retention</th><th>PC / DLP</th><th></th></tr></thead><tbody>${jobs.map(j=>`<tr class="${cur?.id===j.id?'sel':''}"><td><b>${esc(j.name)}</b>${j.ref?'<div class="mut" style="font-size:11px">'+esc(j.ref)+'</div>':''}</td><td><span class="pill">${esc(j.status||'')}</span></td><td class="${j.client_id?'':'amb'}">${j.client_id?esc(cn(j.client_id)):(j.status==='Active'?'— set':'')}</td><td class="${j.site_address?'':'amb'}">${esc(j.site_address||(j.status==='Active'?'— set':''))}</td><td>${j.claim_day||''}</td><td>${j.retention_pct!=null?j.retention_pct+'% (cap '+(j.retention_cap_pct??'')+'%)':''}</td><td>${j.pc_date?fmtD(j.pc_date)+(j.dlp_weeks?' · '+j.dlp_weeks+' wks':''):''}</td><td><button class="btn sm secondary" data-id="${j.id}">Edit</button></td></tr>`).join('')}</tbody>`;
+  $('tj').querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>openJob(b.dataset.id)); }
+function openJob(id){ cur=jobs.find(j=>j.id===id); if(!cur) return; $('edit').classList.remove('hidden'); $('eTitle').textContent=cur.name; renderJobs();
+  const S=(k,v)=>{ $(k).value=v==null?'':v; }; S('jName',cur.name); S('jRef',cur.ref); S('jStatus',cur.status||'Active'); S('jClient',cur.client_id||''); S('jSite',cur.site_address); S('jClaimDay',cur.claim_day); S('jRet',cur.retention_pct); S('jRetCap',cur.retention_cap_pct); S('jPC',cur.pc_date); S('jDLP',cur.dlp_weeks); S('jR1',cur.ret_release1); S('jR1on',cur.ret_release1_on); S('jR2',cur.ret_release2); S('jR2on',cur.ret_release2_on); S('jMS',cur.maint_start); S('jMW',cur.maint_weeks); S('jMF',cur.maint_freq||''); S('jMScope',cur.maint_scope); S('jNotes',cur.site_notes); S('jRetNote',cur.ret_note); $('msg').textContent=''; $('edit').scrollIntoView({behavior:'smooth'}); }
+const num=id=>{ const v=$(id).value; return v===''?null:+v; }; const str=id=>$(id).value.trim()||null;
+async function saveJob(){ if(!cur) return; const name=$('jName').value.trim(); if(!name) return alert('Name?'); const upd={name,ref:str('jRef'),status:$('jStatus').value,client_id:$('jClient').value||null,site_address:str('jSite'),claim_day:num('jClaimDay'),retention_pct:num('jRet'),retention_cap_pct:num('jRetCap'),pc_date:str('jPC'),dlp_weeks:num('jDLP'),ret_release1:num('jR1'),ret_release1_on:str('jR1on'),ret_release2:num('jR2'),ret_release2_on:str('jR2on'),maint_start:str('jMS'),maint_weeks:num('jMW'),maint_freq:str('jMF'),maint_scope:str('jMScope'),site_notes:str('jNotes'),ret_note:str('jRetNote')};
+  if(upd.site_address&&upd.site_address!==cur.site_address){ upd.site_lat=null; upd.site_lng=null; } // let the hub re-geocode
+  $('btnSave').disabled=true; const {error}=await sb.from('jobs').update(upd).eq('id',cur.id); $('btnSave').disabled=false; if(error){ $('msg').innerHTML='<span class="neg">'+esc(error.message)+'</span>'; return; } $('msg').innerHTML='<span class="ok">Saved.</span>'; await load(); cur=jobs.find(j=>j.id===cur.id); renderJobs(); }
+function renderClients(){ const used=id=>jobs.filter(j=>j.client_id===id).map(j=>j.name.split(' — ')[0]).join(', ');
+  $('tc').innerHTML=`<thead><tr><th>Client</th><th>Contact</th><th>Phone / email</th><th>ABN</th><th>Jobs</th><th></th></tr></thead><tbody>${clients.length?clients.map(c=>`<tr><td><b>${esc(c.name)}</b>${c.address?'<div class="mut" style="font-size:11px">'+esc(c.address)+'</div>':''}</td><td>${esc(c.contact||'')}</td><td>${esc(c.phone||'')}${c.email?'<div class="mut" style="font-size:11px">'+esc(c.email)+'</div>':''}</td><td>${esc(c.abn||'')}</td><td class="mut">${esc(used(c.id))||'—'}</td><td><button class="btn sm secondary" data-c="${c.id}">Edit</button></td></tr>`).join(''):'<tr><td colspan="6" class="mut">No clients yet — add GemLife / QA Build below, then pick them on the job.</td></tr>'}</tbody>`;
+  $('tc').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{ curClient=clients.find(c=>c.id===b.dataset.c); ['Name','Contact','Phone','Email','Addr','Abn','Notes'].forEach(k=>{ const key={Name:'name',Contact:'contact',Phone:'phone',Email:'email',Addr:'address',Abn:'abn',Notes:'notes'}[k]; $('c'+k).value=curClient[key]||''; }); $('btnSaveClient').textContent='Update client'; $('btnCancelClient').classList.remove('hidden'); $('cName').scrollIntoView({behavior:'smooth'}); }); }
+function clearClient(){ ['Name','Contact','Phone','Email','Addr','Abn','Notes'].forEach(k=>$('c'+k).value=''); $('btnSaveClient').textContent='Save client'; $('btnCancelClient').classList.add('hidden'); }
+async function saveClient(){ const name=$('cName').value.trim(); if(!name) return alert('Client name?'); const row={name,contact:str('cContact'),phone:str('cPhone'),email:str('cEmail'),address:str('cAddr'),abn:str('cAbn'),notes:str('cNotes')}; let r;
+  if(curClient) r=await sb.from('clients').update(row).eq('id',curClient.id); else r=await sb.from('clients').insert({org_id:prof.org_id,...row});
+  if(r.error){ $('cMsg').innerHTML='<span class="neg">'+esc(r.error.message)+'</span>'; return; } $('cMsg').innerHTML='<span class="ok">'+(curClient?'Updated.':'Added — now pick it on the job.')+'</span>'; curClient=null; clearClient(); await load(); if(cur){ $('jClient').value=cur.client_id||''; } }
+</script>
+<script>if("serviceWorker" in navigator&&location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
+</body>
+</html>
