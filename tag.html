@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MJGG Tag costs to areas</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="GreenGuard">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root{--g:#1f4e3d;--g2:#2e7d5b;--bg:#f4f6f3;--ink:#1a1f1c;--mut:#6b746f;--line:#dde3df;--yellow:#fff2cc;--red:#b91c1c;--ok:#15803d;--amber:#b45309}
+  *{box-sizing:border-box} body{margin:0;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:var(--g);color:#fff;padding:10px 18px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:5} header h1{font-size:16px;margin:0;flex:1;font-weight:600} header button,header a{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:8px;padding:7px 10px;font:inherit;cursor:pointer;text-decoration:none}
+  main{padding:14px 18px;max-width:1100px;margin:0 auto}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+  h2{font-size:13px;margin:0 0 10px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+  label{display:block;font-size:12px;color:var(--mut);margin:0 0 3px} input,select{font:inherit;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:#fff}
+  .btn{padding:8px 14px;border:0;border-radius:8px;background:var(--g2);color:#fff;font-weight:600;cursor:pointer;font:inherit} .btn.secondary{background:#fff;color:var(--g);border:1.5px solid var(--g)} .btn.sm{padding:4px 8px;font-size:12px;font-weight:500} .btn:disabled{opacity:.5}
+  .mut{color:var(--mut)} .hidden{display:none} .neg{color:var(--red)} .ok{color:var(--ok)} .amb{color:var(--amber)}
+  table{width:100%;border-collapse:collapse;font-size:13px} th,td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle} th{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.03em} td.n,th.n{text-align:right;white-space:nowrap} tr.chg td{background:#fffbe6}
+  .bar{display:flex;gap:10px;align-items:end;flex-wrap:wrap} select.a{min-width:120px}
+  .kpi{display:flex;gap:10px;flex-wrap:wrap} .kpi>div{flex:1;min-width:140px;background:#f7faf8;border-radius:10px;padding:10px} .kpi b{display:block;font-size:20px}
+</style>
+</head>
+<body>
+<header><h1>Tag costs to areas</h1><a href="./hub.html">Hub</a><a href="./jobpl.html">Job P&amp;L</a><button id="btnOut" class="hidden">Sign out</button></header>
+<main>
+<section id="vLogin" class="card" style="max-width:420px;margin:40px auto"><h2>Sign in</h2><label>Email</label><input id="email" type="email" style="width:100%"><label style="margin-top:8px">Password</label><input id="pw" type="password" style="width:100%"><button class="btn" id="btnLogin" style="margin-top:12px;width:100%">Sign in</button><div id="loginMsg"></div></section>
+<section id="vT" class="hidden">
+  <div class="card"><div class="bar"><div><label>Job</label><select id="job" style="min-width:260px"></select></div><div><label>Show</label><select id="show"><option value="untagged">Untagged only</option><option value="all">All costs</option></select></div><div><label>Supplier contains</label><input id="fSup" placeholder="filter"></div><div><label>Category</label><select id="fCat"><option value="">All</option></select></div></div>
+    <div class="kpi" style="margin-top:10px" id="k"></div>
+    <p class="mut" style="font-size:12px;margin:8px 0 0">Job P&amp;L "By area" can only split costs that carry an area code. Pick an area per line, or use the bulk row to set every line currently shown (filter by supplier first — e.g. all Centenary soil to the area it went to). <b>Site-wide</b> is for prelims, hire, fuel, admin that belong to the whole job. Nothing is saved until you press Save.</p></div>
+  <div class="card"><div class="bar" style="margin-bottom:8px"><div><label>Bulk: set every line shown to</label><select id="bulk" class="a"></select></div><button class="btn secondary sm" id="btnBulk">Apply to shown</button><span style="flex:1"></span><button class="btn" id="btnSave">Save changes</button><span id="msg" class="mut"></span></div>
+    <div style="overflow-x:auto"><table id="t"></table></div></div>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+const CFG_KEY='mjgg:cfg'; let cfg=null; try{cfg=JSON.parse(localStorage.getItem(CFG_KEY)||'null')}catch(e){}
+if(!cfg||!cfg.url||!cfg.key){ const url=prompt('Supabase Project URL:','https://xlmfkmswvwwddtkiuccz.supabase.co'); const key=url?prompt('anon public key:'):null; if(url&&key){cfg={url:url.trim(),key:key.trim()};localStorage.setItem(CFG_KEY,JSON.stringify(cfg));} else { document.body.innerHTML='<main><div class="card">Open the MJGG platform (index.html) on this device first and connect it.</div></main>'; throw new Error('no cfg'); } }
+const sb=supabase.createClient(cfg.url,cfg.key); const $=id=>document.getElementById(id); const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); const fmt=n=>'$'+Math.round(+n||0).toLocaleString('en-AU');
+let user=null,booted=false,prof=null,jobs=[],areas=[],costs=[],pending={};
+function show(v){['vLogin','vT'].forEach(x=>$(x).classList.toggle('hidden',x!==v)); $('btnOut').classList.toggle('hidden',v==='vLogin')}
+$('btnLogin').onclick=async()=>{const {error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('pw').value}); if(error) $('loginMsg').textContent=error.message};
+$('btnOut').onclick=async()=>{await sb.auth.signOut();location.reload()};
+sb.auth.onAuthStateChange((_e,s)=>{user=s?.user||null; if(user) start(); else show('vLogin')});
+async function start(){ if(booted) return; booted=true; const {data:p}=await sb.from('profiles').select('org_id,full_name,role').eq('id',user.id).maybeSingle(); if(!p){await sb.auth.signOut();show('vLogin');return} prof=p;
+  if(!['owner','admin'].includes(p.role)){ document.querySelector('main').innerHTML='<div class="card">Owner / admin only.</div>'; return; }
+  const {data:j}=await sb.from('jobs').select('id,name,status').order('name'); jobs=(j||[]).filter(x=>!/admin|overhead/i.test(x.name)); $('job').innerHTML=jobs.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join(''); const want=new URLSearchParams(location.search).get('job'); if(want&&jobs.some(x=>x.id===want)) $('job').value=want; else { const c=jobs.find(x=>/cotswold/i.test(x.name)); if(c) $('job').value=c.id; }
+  $('job').onchange=load; ['show','fSup','fCat'].forEach(id=>$(id).oninput=render); $('btnBulk').onclick=bulk; $('btnSave').onclick=save; window.onbeforeunload=()=>Object.keys(pending).length?'Unsaved area tags':null;
+  show('vT'); await load(); }
+async function load(){ pending={}; const jid=$('job').value; const [{data:a},{data:c}]=await Promise.all([sb.from('areas').select('code,name,sort').eq('job_id',jid).order('sort'),sb.from('costs').select('id,cost_date,supplier,description,invoice_ref,amount,category,area,status').eq('job_id',jid).order('cost_date',{ascending:false})]); areas=a||[]; costs=c||[];
+  const opts='<option value="">— none —</option><option value="SITE">Site-wide</option>'+areas.map(x=>`<option value="${esc(x.code)}">${esc(x.code)} — ${esc(x.name||'')}</option>`).join(''); $('bulk').innerHTML=opts; window.__opts=opts;
+  const cats=[...new Set(costs.map(c=>c.category||'Other'))].sort(); $('fCat').innerHTML='<option value="">All</option>'+cats.map(k=>`<option>${esc(k)}</option>`).join(''); render(); }
+function shown(){ const sup=$('fSup').value.trim().toLowerCase(), cat=$('fCat').value, mode=$('show').value; return costs.filter(c=>(mode==='all'||!(pending[c.id]??c.area))&&(!sup||(c.supplier||'').toLowerCase().includes(sup))&&(!cat||(c.category||'Other')===cat)); }
+function render(){ const L=shown(); const un=costs.filter(c=>!c.area); const unAmt=un.reduce((a,c)=>a+(+c.amount||0),0); const tot=costs.reduce((a,c)=>a+(+c.amount||0),0); const byArea={}; costs.forEach(c=>{ const k=pending[c.id]??c.area; if(k) byArea[k]=(byArea[k]||0)+(+c.amount||0); });
+  $('k').innerHTML=[['Untagged',fmt(unAmt),`${un.length} of ${costs.length} lines · ${tot?Math.round(unAmt/tot*100):0}% of job costs`],['Pending changes',String(Object.keys(pending).length),'not saved yet'],...Object.entries(byArea).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([k,v])=>[k==='SITE'?'Site-wide':k,fmt(v),'tagged'])].map(([a,b,c])=>`<div><small class="mut">${a}</small><b>${b}</b><small class="mut">${c}</small></div>`).join('');
+  $('t').innerHTML=`<thead><tr><th>Date</th><th>Supplier</th><th>Description</th><th>Inv</th><th>Category</th><th class="n">Ex GST</th><th>Area</th></tr></thead><tbody>${L.length?L.map(c=>{ const v=pending[c.id]??(c.area||''); return `<tr class="${c.id in pending?'chg':''}"><td style="white-space:nowrap">${esc(c.cost_date||'')}</td><td>${esc(c.supplier||'')}</td><td>${esc((c.description||'').slice(0,70))}</td><td class="mut">${esc(c.invoice_ref||'')}</td><td class="mut">${esc(c.category||'')}</td><td class="n">${fmt(c.amount)}</td><td><select class="a" data-id="${c.id}">${window.__opts.replace(`value="${esc(v)}"`,`value="${esc(v)}" selected`)}</select></td></tr>`; }).join(''):'<tr><td colspan="7" class="mut">Nothing to show — every cost on this job is tagged (or the filter is too narrow).</td></tr>'}</tbody>`;
+  $('t').querySelectorAll('select[data-id]').forEach(s=>s.onchange=()=>{ const c=costs.find(x=>x.id===s.dataset.id); if((c.area||'')===s.value) delete pending[c.id]; else pending[c.id]=s.value; render(); }); }
+function bulk(){ const v=$('bulk').value; if(!v) return alert('Pick an area first.'); const L=shown(); if(!L.length) return; if(!confirm(`Set ${L.length} line(s) shown to ${v==='SITE'?'Site-wide':v}?`)) return; L.forEach(c=>{ if((c.area||'')===v) delete pending[c.id]; else pending[c.id]=v; }); render(); }
+async function save(){ const ids=Object.keys(pending); if(!ids.length) return; $('btnSave').disabled=true; let n=0,err=null; const groups={}; ids.forEach(id=>{ (groups[pending[id]]=groups[pending[id]]||[]).push(id); });
+  for(const [v,g] of Object.entries(groups)){ for(let i=0;i<g.length;i+=100){ const {error}=await sb.from('costs').update({area:v||null}).in('id',g.slice(i,i+100)); if(error){ err=error.message; break; } n+=Math.min(100,g.length-i); } if(err) break; }
+  $('btnSave').disabled=false; $('msg').innerHTML=err?'<span class="neg">'+esc(err)+' — saved '+n+' before the error</span>':'<span class="ok">Saved '+n+' line'+(n===1?'':'s')+'.</span>'; await load(); }
+</script>
+<script>if("serviceWorker" in navigator&&location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
+</body>
+</html>
