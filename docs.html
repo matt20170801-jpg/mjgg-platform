@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MJGG Job documents</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="GreenGuard">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root{--g:#1f4e3d;--g2:#2e7d5b;--bg:#f4f6f3;--ink:#1a1f1c;--mut:#6b746f;--line:#dde3df;--yellow:#fff2cc;--red:#b91c1c;--ok:#15803d;--amber:#b45309}
+  *{box-sizing:border-box} body{margin:0;font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:var(--g);color:#fff;padding:10px 16px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:5} header h1{font-size:16px;margin:0;flex:1;font-weight:600} header button,header a{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:8px;padding:7px 10px;font:inherit;cursor:pointer;text-decoration:none}
+  main{padding:12px 14px;max-width:900px;margin:0 auto}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+  h2{font-size:13px;margin:0 0 10px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+  label{display:block;font-size:12px;color:var(--mut);margin:8px 0 3px} input,select{font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;width:100%} .y{background:var(--yellow)}
+  .row{display:flex;gap:10px;flex-wrap:wrap} .row>div{flex:1;min-width:140px}
+  .btn{padding:10px 16px;border:0;border-radius:8px;background:var(--g2);color:#fff;font-weight:600;cursor:pointer;font:inherit} .btn.secondary{background:#fff;color:var(--g);border:1.5px solid var(--g)} .btn.sm{padding:5px 9px;font-size:12px;font-weight:500} .btn:disabled{opacity:.5}
+  .mut{color:var(--mut)} .hidden{display:none} .neg{color:var(--red)} .ok{color:var(--ok)}
+  .doc{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)} .doc .ic{width:42px;height:42px;border-radius:8px;background:#eef3ef;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--g);flex:none} .doc .t{flex:1;min-width:0} .doc .t b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .doc.sup{opacity:.55}
+  .pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:600;background:#eef3ef;color:var(--g);margin-right:4px}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px} .tabs span{border:1.5px solid var(--line);border-radius:999px;padding:4px 11px;font-size:13px;cursor:pointer} .tabs span.on{background:var(--g2);border-color:var(--g2);color:#fff}
+</style>
+</head>
+<body>
+<header><h1>Job documents</h1><a href="./hub.html">Hub</a><button id="btnOut" class="hidden">Sign out</button></header>
+<main>
+<section id="vLogin" class="card" style="max-width:420px;margin:40px auto"><h2>Sign in</h2><label>Email</label><input id="email" type="email"><label>Password</label><input id="pw" type="password"><button class="btn" id="btnLogin" style="margin-top:12px;width:100%">Sign in</button><div id="loginMsg"></div></section>
+<section id="vD" class="hidden">
+  <div class="card"><label>Job</label><select id="job"></select>
+    <div class="tabs" id="tabs" style="margin-top:10px"></div>
+    <div id="list"></div></div>
+  <div class="card"><h2>Add a document</h2>
+    <div class="row"><div style="flex:2"><label>Title</label><input id="dTitle" class="y" placeholder="Landscape plan L-01 / Planting schedule / SWMS – excavation"></div><div><label>Kind</label><select id="dKind"><option>Drawing</option><option>Spec</option><option>SWMS</option><option>Permit</option><option>Contract</option><option>Certificate</option><option>Other</option></select></div></div>
+    <div class="row"><div><label>Revision</label><input id="dRev" placeholder="C / IFC / Rev 3"></div><div><label>Date on document</label><input id="dDate" type="date"></div><div style="flex:2"><label>File (PDF or photo, up to ~20 MB)</label><input id="dFile" type="file" accept="application/pdf,image/*"></div></div>
+    <label>Note</label><input id="dNote" placeholder="what changed in this revision / who issued it">
+    <div style="margin-top:12px;display:flex;gap:10px;align-items:center"><button class="btn" id="btnSave">Upload</button><span id="msg" class="mut"></span></div>
+    <p class="mut" style="font-size:12px;margin:8px 0 0">Uploading a Drawing with the same title as an existing one marks the old one superseded automatically, so the crew only ever opens the latest. Files are private to the team (signed links, 1 hour).</p></div>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+const CFG_KEY='mjgg:cfg'; let cfg=null; try{cfg=JSON.parse(localStorage.getItem(CFG_KEY)||'null')}catch(e){}
+if(!cfg||!cfg.url||!cfg.key){ const url=prompt('Supabase Project URL:','https://xlmfkmswvwwddtkiuccz.supabase.co'); const key=url?prompt('anon public key:'):null; if(url&&key){cfg={url:url.trim(),key:key.trim()};localStorage.setItem(CFG_KEY,JSON.stringify(cfg));} else { document.body.innerHTML='<main><div class="card">Open the MJGG platform (index.html) on this device first and connect it.</div></main>'; throw new Error('no cfg'); } }
+const sb=supabase.createClient(cfg.url,cfg.key); const $=id=>document.getElementById(id); const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const fmtD=s=>s?new Date(String(s).slice(0,10)+'T00:00').toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'2-digit'}):'';
+let user=null,booted=false,prof=null,owner=false,jobs=[],docs=[],cur=null,tab='All';
+function show(v){['vLogin','vD'].forEach(x=>$(x).classList.toggle('hidden',x!==v)); $('btnOut').classList.toggle('hidden',v==='vLogin')}
+$('btnLogin').onclick=async()=>{const {error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('pw').value}); if(error) $('loginMsg').textContent=error.message};
+$('btnOut').onclick=async()=>{await sb.auth.signOut();location.reload()};
+sb.auth.onAuthStateChange((_e,s)=>{user=s?.user||null; if(user) start(); else show('vLogin')});
+async function start(){ if(booted) return; booted=true; const {data:p}=await sb.from('profiles').select('org_id,full_name,role').eq('id',user.id).maybeSingle(); if(!p){await sb.auth.signOut();show('vLogin');return} prof=p; owner=['owner','admin'].includes(p.role);
+  const {data:j}=await sb.from('jobs').select('id,name,status').in('status',['Active','Quoting','On hold','Complete']).order('name'); jobs=(j||[]).filter(x=>!/admin|overhead/i.test(x.name));
+  $('job').innerHTML=jobs.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join(''); const want=new URLSearchParams(location.search).get('job'); if(want&&jobs.some(x=>x.id===want)) $('job').value=want;
+  $('job').onchange=load; $('btnSave').onclick=save; show('vD'); await load(); }
+async function load(){ cur=jobs.find(x=>x.id===$('job').value); if(!cur) return; const {data}=await sb.from('job_docs').select('*').eq('job_id',cur.id).order('created_at',{ascending:false}); docs=data||[]; render(); }
+async function render(){ const kinds=['All',...new Set(docs.map(d=>d.kind))]; $('tabs').innerHTML=kinds.map(k=>`<span class="${k===tab?'on':''}" data-k="${esc(k)}">${esc(k)}${k==='All'?' ('+docs.filter(d=>!d.superseded).length+')':''}</span>`).join(''); $('tabs').querySelectorAll('span').forEach(s=>s.onclick=()=>{tab=s.dataset.k;render();});
+  const list=docs.filter(d=>tab==='All'||d.kind===tab).sort((a,b)=>(a.superseded?1:0)-(b.superseded?1:0)||(a.kind>b.kind?1:-1)||(a.title>b.title?1:-1));
+  if(!list.length){ $('list').innerHTML='<p class="mut">No documents on this job yet — add the landscape plan, planting schedule and SWMS below so the crew can open them on site.</p>'; return; }
+  const {data:urls}=await sb.storage.from('site-photos').createSignedUrls(list.map(d=>d.path),3600); const U={}; (urls||[]).forEach((u,i)=>{ if(u.signedUrl) U[list[i].path]=u.signedUrl; });
+  $('list').innerHTML=list.map(d=>`<div class="doc ${d.superseded?'sup':''}"><div class="ic">${/pdf/i.test(d.mime||'')?'PDF':'IMG'}</div><div class="t"><b>${esc(d.title)}${d.revision?' <span class="mut">rev '+esc(d.revision)+'</span>':''}</b><span class="pill">${esc(d.kind)}</span><span class="mut" style="font-size:12px">${d.doc_date?fmtD(d.doc_date)+' · ':''}${d.size_kb?Math.round(d.size_kb/1024*10)/10+' MB · ':''}added ${fmtD(d.created_at)}${d.superseded?' · <b>superseded</b>':''}${d.note?' · '+esc(d.note):''}</span></div>${U[d.path]?`<a class="btn sm secondary" href="${U[d.path]}" target="_blank" rel="noopener">Open</a>`:''}${owner?`<button class="btn sm secondary" data-sup="${d.id}" data-v="${d.superseded?0:1}">${d.superseded?'Restore':'Supersede'}</button><button class="btn sm secondary" data-del="${d.id}" data-p="${esc(d.path)}">Delete</button>`:''}</div>`).join('');
+  $('list').querySelectorAll('[data-sup]').forEach(b=>b.onclick=async()=>{ const {error}=await sb.from('job_docs').update({superseded:b.dataset.v==='1'}).eq('id',b.dataset.sup); if(error) return alert(error.message); await load(); });
+  $('list').querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{ if(!confirm('Delete this document for good?')) return; const {error}=await sb.from('job_docs').delete().eq('id',b.dataset.del); if(error) return alert(error.message); await sb.storage.from('site-photos').remove([b.dataset.p]).catch(()=>{}); await load(); }); }
+async function save(){ if(!cur) return; const title=$('dTitle').value.trim(); const f=$('dFile').files[0]; if(!title||!f) return alert('Title and a file, please.'); if(f.size>25*1024*1024) return alert('File is over 25 MB — export a smaller PDF.');
+  $('btnSave').disabled=true; $('msg').textContent='Uploading…'; try{ const ext=(f.name.split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,''); const path=`${cur.id}/docs/${Date.now()}_${title.replace(/[^A-Za-z0-9]+/g,'-').slice(0,40)}.${ext}`; const {error:ue}=await sb.storage.from('site-photos').upload(path,f,{contentType:f.type||'application/octet-stream'}); if(ue) throw ue;
+    const kind=$('dKind').value; if(kind==='Drawing'){ const same=docs.filter(d=>!d.superseded&&d.kind==='Drawing'&&d.title.trim().toLowerCase()===title.toLowerCase()); if(same.length&&owner) await sb.from('job_docs').update({superseded:true}).in('id',same.map(d=>d.id)); }
+    const row={org_id:prof.org_id,job_id:cur.id,kind,title,revision:$('dRev').value.trim()||null,doc_date:$('dDate').value||null,path,mime:f.type||null,size_kb:Math.round(f.size/1024),note:$('dNote').value.trim()||null};
+    const {error}=await sb.from('job_docs').insert(row); if(error) throw error; $('msg').innerHTML='<span class="ok">Uploaded.</span>'; ['dTitle','dRev','dDate','dNote'].forEach(k=>$(k).value=''); $('dFile').value=''; await load(); }
+  catch(e){ $('msg').innerHTML='<span class="neg">'+esc(e.message||e)+'</span>'; } $('btnSave').disabled=false; }
+</script>
+<script>if("serviceWorker" in navigator&&location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
+</body>
+</html>
