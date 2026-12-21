@@ -138,9 +138,9 @@ async function readQuote(f){ try{ const buf=await f.arrayBuffer(); const wb=XLSX
   if(hdr<0) throw new Error('Could not find the Item / Description / Qty / Unit / Rate header row.');
   const H=rows[hdr].map(c=>String(c??'').toLowerCase()); const col=re=>H.findIndex(h=>re.test(h)); const ci={item:col(/^item/),desc:col(/description/),qty:col(/^qty|quantity/),unit:col(/^unit/),rate:col(/rate/),total:col(/total/)};
   lines=[]; let group='';
-  for(let i=hdr+1;i<rows.length;i++){ const r=rows[i]; const item=String(r[ci.item]??'').trim(), desc=String(r[ci.desc]??'').trim(); if(/^subtotal|^total|^gst/i.test(item)||/^subtotal|^total \(|^gst/i.test(desc)) break; if(!item&&!desc) continue;
+  for(let i=hdr+1;i<rows.length;i++){ const r=rows[i]; const item=String(r[ci.item]??'').trim(), desc=String(r[ci.desc]??'').trim(); if(/^subtotal|^total|^gst/i.test(item)||/^subtotal|^total|^gst \(|^gst$/i.test(desc)) break; if(!item&&!desc) continue;
     const qty=ci.qty>=0?r[ci.qty]:null, rate=ci.rate>=0?r[ci.rate]:null, unit=ci.unit>=0?String(r[ci.unit]??'').trim():'';
-    if(qty==null&&rate==null&&desc&&!/^pc:/i.test(desc)){ group=desc; lines.push({sec:true,code:item,desc}); continue; }
+    if(qty==null&&rate==null&&!/^pc:/i.test(desc)){ if(!desc) continue; group=desc; lines.push({sec:true,code:item,desc}); continue; }
     const pc=/^pc:/i.test(desc); lines.push({code:item||'', desc, qty:qty==null?0:num(qty), unit, rate:num(rate), pc, group}); }
   if(!lines.some(l=>!l.sec)) throw new Error('No priced lines found under the header.');
   if(!$('job').value){ if(quoteHead.project&&!$('jName').value) $('jName').value=(quoteHead.client?quoteHead.client+' – ':'')+quoteHead.project; if(quoteHead.site&&!$('jSite').value) $('jSite').value=quoteHead.site; if(quoteHead.client&&!$('jClient').value) $('jClient').value=quoteHead.client; }
