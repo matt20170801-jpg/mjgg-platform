@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1f4e3d">
+<title>MJGG Job setup — quote + contract</title>
+<link rel="manifest" href="hub.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root{--g:#1f4e3d;--g2:#2e7d5b;--bg:#f4f6f3;--card:#fff;--ink:#1a1f1c;--mut:#6b746f;--line:#dde3df;--yellow:#fff2cc;--warn:#b45309;--ok:#15803d}
+  *{box-sizing:border-box}
+  body{margin:0;font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:var(--g);color:#fff;padding:14px 16px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:5}
+  header h1{font-size:17px;margin:0;flex:1;font-weight:600}
+  header a{background:rgba(255,255,255,.15);color:#fff;border-radius:8px;padding:8px 10px;font-size:14px;text-decoration:none}
+  main{padding:14px;max-width:1000px;margin:0 auto}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+  h2{font-size:14px;margin:0 0 10px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+  .step{display:inline-block;background:var(--g);color:#fff;border-radius:999px;width:22px;height:22px;line-height:22px;text-align:center;font-size:12px;margin-right:6px}
+  label{display:block;font-size:12px;color:var(--mut);margin:8px 0 3px}
+  input,select,textarea{width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff}
+  input.y{background:var(--yellow)}
+  .row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:140px}
+  .btn{display:inline-block;padding:12px 16px;border:0;border-radius:10px;background:var(--g2);color:#fff;font-size:15px;font-weight:600;cursor:pointer;text-decoration:none}
+  .btn.secondary{background:#fff;color:var(--g);border:1.5px solid var(--g)}
+  .btn:disabled{opacity:.5}
+  .drop{border:2px dashed var(--line);border-radius:12px;padding:18px;text-align:center;color:var(--mut);background:#fafcfa}
+  .drop.on{border-color:var(--g2);background:#eef7f1}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:6px 6px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}
+  th.l,td.l{text-align:left}
+  td input{padding:5px 6px;font-size:13px;border-radius:6px}
+  td input.n{width:84px;text-align:right}
+  td input.c{width:64px}
+  tr.sec td{background:#f3f6f4;font-weight:700;text-align:left}
+  tr.pc td{color:var(--mut);font-style:italic}
+  .msg{padding:10px 12px;border-radius:10px;font-size:14px;margin-top:10px}
+  .msg.ok{background:#dcfce7;color:var(--ok)}.msg.err{background:#fee2e2;color:#b91c1c}.msg.info{background:#e0f2fe;color:#0369a1}
+  .mut{color:var(--mut);font-size:13px}
+  .hit{font-size:12px;color:var(--mut);background:#f8faf8;border-left:3px solid var(--line);padding:4px 8px;margin-top:4px;white-space:pre-wrap}
+  .tot{display:flex;gap:16px;flex-wrap:wrap;margin-top:8px;font-size:14px}.tot b{font-size:16px}
+  .hidden{display:none}
+  .wrap{overflow-x:auto}
+  @media (max-width:640px){ body{font-size:14px} td input.n{width:70px} }
+</style>
+</head>
+<body>
+<header><h1>Job setup — quote + contract → claim breakdown</h1><a href="./hub.html">Hub</a></header>
+<main>
+
+<section id="vLogin" class="card"><h2>Sign in</h2><p class="mut">Owner/admin only.</p><label>Email</label><input id="email" type="email" autocomplete="username"><label>Password</label><input id="pw" type="password" autocomplete="current-password"><div style="margin-top:10px"><button class="btn" id="btnLogin">Sign in</button></div><div id="loginMsg"></div></section>
+
+<div id="app" class="hidden">
+
+<div class="card">
+  <h2><span class="step">1</span>Job</h2>
+  <div class="row">
+    <div style="flex:2"><label>Existing job</label><select id="job"><option value="">— create a new job from the quote —</option></select></div>
+    <div><label>Job name (new)</label><input id="jName" class="y" placeholder="Builder – Project, Suburb"></div>
+    <div><label>Contract / PO ref</label><input id="jRef" class="y" placeholder="e.g. SC-2026-114"></div>
+  </div>
+  <div class="row">
+    <div style="flex:2"><label>Site address</label><input id="jSite" class="y"></div>
+    <div><label>Client (builder)</label><input id="jClient" class="y" list="clientList"><datalist id="clientList"></datalist></div>
+  </div>
+  <p class="mut" style="margin:8px 0 0">Pick an existing job to add a schedule to it, or leave it blank and the job is created from the quotation header.</p>
+</div>
+
+<div class="card">
+  <h2><span class="step">2</span>Quotation (.xlsx from the MJGG quote template, or .csv)</h2>
+  <div class="drop" id="dropQ">Drop the quote here or <label style="display:inline;color:var(--g2);font-weight:600;cursor:pointer">choose file<input type="file" id="fileQ" accept=".xlsx,.xlsm,.csv" style="display:none"></label></div>
+  <div id="qMeta" class="mut" style="margin-top:8px"></div>
+  <div class="wrap"><table id="qTbl" class="hidden"><thead><tr><th class="l">Item</th><th class="l">Description</th><th>Qty</th><th>Unit</th><th>Rate</th><th>Total</th><th></th></tr></thead><tbody></tbody></table></div>
+  <div class="tot" id="qTot"></div>
+  <p class="mut" style="margin:8px 0 0">Section headings become group labels, "PC:" lines are kept but flagged as provisional sums, "RATE ONLY" lines (no qty) are kept at qty 0 so they can be claimed when measured. Edit anything in yellow before saving.</p>
+</div>
+
+<div class="card">
+  <h2><span class="step">3</span>Contract / subcontract agreement (.pdf) — optional</h2>
+  <div class="drop" id="dropC">Drop the contract PDF here or <label style="display:inline;color:var(--g2);font-weight:600;cursor:pointer">choose file<input type="file" id="fileC" accept=".pdf" style="display:none"></label></div>
+  <div id="cMeta" class="mut" style="margin-top:8px"></div>
+  <div class="row" style="margin-top:6px">
+    <div><label>Contract sum (ex GST)</label><input id="cSum" class="y" type="number" step="0.01"><div class="hit hidden" id="hSum"></div></div>
+    <div><label>Retention %</label><input id="cRet" class="y" type="number" step="0.5" value="5"><div class="hit hidden" id="hRet"></div></div>
+    <div><label>Retention cap % of contract</label><input id="cCap" class="y" type="number" step="0.5" value="5"><div class="hit hidden" id="hCap"></div></div>
+  </div>
+  <div class="row">
+    <div><label>Claim day (day of month)</label><input id="cDay" class="y" type="number" min="1" max="31" value="25"><div class="hit hidden" id="hDay"></div></div>
+    <div><label>Payment terms (days)</label><input id="cTerms" class="y" type="number" value="30"><div class="hit hidden" id="hTerms"></div></div>
+    <div><label>Defects liability (weeks)</label><input id="cDlp" class="y" type="number" value="52"><div class="hit hidden" id="hDlp"></div></div>
+  </div>
+  <div id="cDiff" class="msg info hidden"></div>
+  <p class="mut" style="margin:8px 0 0">The PDF is read on this device only; the matched wording is shown under each box so you can check it. The contract file is saved to the job's Documents.</p>
+</div>
+
+<div class="card">
+  <h2><span class="step">4</span>Save &amp; generate</h2>
+  <label style="font-size:14px;color:var(--ink)"><input type="checkbox" id="replace" style="width:auto;margin-right:6px">Replace this job's existing contract schedule (otherwise new lines are added after it)</label>
+  <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="btnSave">Save job, schedule &amp; contract terms</button><a class="btn secondary hidden" id="btnClaim" href="#">Open claim breakdown →</a></div>
+  <div id="msg"></div>
+  <div class="mut" style="margin-top:10px">What you get: the job's <b>schedule of works</b> (every quote line with contract qty and rate), the contract terms on the job, and then on the Claims page each progress claim is broken down line by line — claimed to date, this claim, cumulative, % complete, retention held and GST — with crew site entries shown beside each line as a check.</div>
+</div>
+
+</div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+<script>
+const CFG_KEY='mjgg:cfg'; let cfg=null; try{cfg=JSON.parse(localStorage.getItem(CFG_KEY)||'null')}catch(e){}
+if(!cfg||!cfg.url||!cfg.key){ cfg={url:'https://xlmfkmswvwwddtkiuccz.supabase.co',key:'sb_publishable_WY0kc0sjZjKOG8lFdgToxg_46TdAtW5'}; localStorage.setItem(CFG_KEY,JSON.stringify(cfg)); } // built-in publishable key (safe for client apps; RLS protects data)
+const sb=supabase.createClient(cfg.url,cfg.key); const $=id=>document.getElementById(id); const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const money=n=>'$'+(+n||0).toLocaleString('en-AU',{minimumFractionDigits:2,maximumFractionDigits:2}); const num=v=>{ const n=parseFloat(String(v??'').replace(/[^0-9.\-]/g,'')); return isNaN(n)?0:n; };
+if(window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+let prof=null, user=null, jobs=[], clients=[], lines=[], quoteHead={}, contractFile=null;
+function show(id){ ['vLogin','app'].forEach(i=>$(i).classList.toggle('hidden',i!==id)); }
+function msg(t,k){ $('msg').innerHTML=t?`<div class="msg ${k||'info'}">${t}</div>`:''; }
+
+// ---------- auth
+$('btnLogin').onclick=async()=>{ const {error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('pw').value}); $('loginMsg').innerHTML=error?`<div class="msg err">${esc(error.message)}</div>`:''; if(!error) start(); };
+async function start(){ const {data:{session}}=await sb.auth.getSession(); if(!session) return show('vLogin'); user=session.user; const {data:p}=await sb.from('profiles').select('*').eq('id',user.id).single(); prof=p; if(!prof||!['owner','admin'].includes(prof.role)){ show('vLogin'); $('loginMsg').innerHTML='<div class="msg err">Owner/admin only.</div>'; return; }
+  const [{data:j},{data:c}]=await Promise.all([sb.from('jobs').select('id,name,ref,status,site_address,client_id,retention_pct,retention_cap_pct,dlp_weeks,claim_day').order('name'),sb.from('clients').select('id,name').order('name')]); jobs=j||[]; clients=c||[];
+  $('job').innerHTML='<option value="">— create a new job from the quote —</option>'+jobs.map(x=>`<option value="${x.id}">${esc(x.name)}${x.status&&x.status!=='Active'?' ('+esc(x.status)+')':''}</option>`).join('');
+  $('clientList').innerHTML=clients.map(c=>`<option value="${esc(c.name)}">`).join('');
+  const want=new URLSearchParams(location.search).get('job'); if(want&&jobs.some(x=>x.id===want)) $('job').value=want; $('job').onchange=pickJob; pickJob(); show('app'); }
+function pickJob(){ const j=jobs.find(x=>x.id===$('job').value); if(!j) return; $('jName').value=j.name||''; $('jRef').value=j.ref||''; $('jSite').value=j.site_address||''; const c=clients.find(x=>x.id===j.client_id); if(c) $('jClient').value=c.name; if(j.retention_pct!=null) $('cRet').value=j.retention_pct; if(j.retention_cap_pct!=null) $('cCap').value=j.retention_cap_pct; if(j.dlp_weeks!=null) $('cDlp').value=j.dlp_weeks; if(j.claim_day!=null) $('cDay').value=j.claim_day; }
+
+// ---------- drop zones
+function wireDrop(zone,input,fn){ zone.ondragover=e=>{e.preventDefault();zone.classList.add('on')}; zone.ondragleave=()=>zone.classList.remove('on'); zone.ondrop=e=>{e.preventDefault();zone.classList.remove('on'); if(e.dataTransfer.files[0]) fn(e.dataTransfer.files[0]);}; input.onchange=()=>{ if(input.files[0]) fn(input.files[0]); }; }
+wireDrop($('dropQ'),$('fileQ'),readQuote); wireDrop($('dropC'),$('fileC'),readContract);
+
+// ---------- quotation parsing (MJGG template: CLIENT block then Item | Description | Qty | Unit | Rate ($) | Total ($))
+async function readQuote(f){ try{ const buf=await f.arrayBuffer(); const wb=XLSX.read(buf,{type:'array'}); const ws=wb.Sheets['Quotation']||wb.Sheets[wb.SheetNames[0]]; const rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:null});
+  quoteHead={}; let hdr=-1; rows.forEach((r,i)=>{ const a=String(r[0]??'').trim(), b=String(r[1]??'').trim(); if(/^client$/i.test(a)) quoteHead.client=b; if(/^project$/i.test(a)) quoteHead.project=b; if(/^site$/i.test(a)) quoteHead.site=b; r.forEach((c,k)=>{ if(/^quote no\.?$/i.test(String(c??'').trim())) quoteHead.quote_no=String(r[k+1]??'').trim(); }); if(hdr<0&&/^item/i.test(a)&&r.some(c=>/description/i.test(String(c??'')))) hdr=i; });
+  if(hdr<0) throw new Error('Could not find the Item / Description / Qty / Unit / Rate header row.');
+  const H=rows[hdr].map(c=>String(c??'').toLowerCase()); const col=re=>H.findIndex(h=>re.test(h)); const ci={item:col(/^item/),desc:col(/description/),qty:col(/^qty|quantity/),unit:col(/^unit/),rate:col(/rate/),total:col(/total/)};
+  lines=[]; let group='';
+  for(let i=hdr+1;i<rows.length;i++){ const r=rows[i]; const item=String(r[ci.item]??'').trim(), desc=String(r[ci.desc]??'').trim(); if(/^subtotal|^total|^gst/i.test(item)||/^subtotal|^total \(|^gst/i.test(desc)) break; if(!item&&!desc) continue;
+    const qty=ci.qty>=0?r[ci.qty]:null, rate=ci.rate>=0?r[ci.rate]:null, unit=ci.unit>=0?String(r[ci.unit]??'').trim():'';
+    if(qty==null&&rate==null&&desc&&!/^pc:/i.test(desc)){ group=desc; lines.push({sec:true,code:item,desc}); continue; }
+    const pc=/^pc:/i.test(desc); lines.push({code:item||'', desc, qty:qty==null?0:num(qty), unit, rate:num(rate), pc, group}); }
+  if(!lines.some(l=>!l.sec)) throw new Error('No priced lines found under the header.');
+  if(!$('job').value){ if(quoteHead.project&&!$('jName').value) $('jName').value=(quoteHead.client?quoteHead.client+' – ':'')+quoteHead.project; if(quoteHead.site&&!$('jSite').value) $('jSite').value=quoteHead.site; if(quoteHead.client&&!$('jClient').value) $('jClient').value=quoteHead.client; }
+  $('qMeta').textContent=`${f.name} · ${quoteHead.quote_no||''} ${quoteHead.project?'· '+quoteHead.project:''} · ${lines.filter(l=>!l.sec).length} lines`; renderQuote(); }catch(e){ $('qMeta').innerHTML=`<span style="color:#b91c1c">${esc(e.message)}</span>`; } }
+function renderQuote(){ const tb=$('qTbl').querySelector('tbody'); tb.innerHTML=lines.map((l,i)=>l.sec?`<tr class="sec"><td>${esc(l.code)}</td><td colspan="6">${esc(l.desc)}</td></tr>`:`<tr class="${l.pc?'pc':''}"><td class="l"><input class="c y" data-i="${i}" data-f="code" value="${esc(l.code)}"></td><td class="l"><input class="y" data-i="${i}" data-f="desc" value="${esc(l.desc)}"></td><td><input class="n y" data-i="${i}" data-f="qty" type="number" step="0.01" value="${l.qty}"></td><td><input class="c y" data-i="${i}" data-f="unit" value="${esc(l.unit)}"></td><td><input class="n y" data-i="${i}" data-f="rate" type="number" step="0.01" value="${l.rate}"></td><td>${money(l.qty*l.rate)}</td><td><button class="btn secondary" style="padding:4px 8px;font-size:12px" data-del="${i}">✕</button></td></tr>`).join(''); $('qTbl').classList.remove('hidden');
+  tb.oninput=e=>{ const i=+e.target.dataset.i, f=e.target.dataset.f; if(isNaN(i)) return; lines[i][f]=(f==='qty'||f==='rate')?num(e.target.value):e.target.value; if(f==='desc') lines[i].pc=/^pc:/i.test(e.target.value); e.target.closest('tr').children[5].textContent=money(lines[i].qty*lines[i].rate); totals(); };
+  tb.onclick=e=>{ const d=e.target.dataset.del; if(d!=null){ lines.splice(+d,1); renderQuote(); } }; totals(); }
+function totals(){ const items=lines.filter(l=>!l.sec); const ex=items.filter(l=>!l.pc).reduce((a,l)=>a+l.qty*l.rate,0), pc=items.filter(l=>l.pc).reduce((a,l)=>a+l.qty*l.rate,0); $('qTot').innerHTML=`<div>Schedule ex GST <b>${money(ex)}</b></div>${pc?`<div>PC sums (excluded) <b>${money(pc)}</b></div>`:''}<div>Inc GST <b>${money(ex*1.1)}</b></div>`; if(!$('cSum').value) $('cSum').value=ex.toFixed(2); diff(); }
+
+// ---------- contract parsing
+async function readContract(f){ contractFile=f; $('cMeta').textContent='Reading '+f.name+'…'; try{ const buf=await f.arrayBuffer(); const pdf=await pdfjsLib.getDocument({data:buf}).promise; let text=''; for(let p=1;p<=Math.min(pdf.numPages,60);p++){ const pg=await pdf.getPage(p); const c=await pg.getTextContent(); text+=c.items.map(i=>i.str).join(' ')+'\n'; }
+  const T=text.replace(/\s+/g,' '); const hit=(id,m)=>{ const el=$(id); el.classList.toggle('hidden',!m); if(m) el.textContent='“…'+m+'…”'; };
+  let m=T.match(/(?:sub-?contract(?:or)?s?\s*(?:sum|price|value)|contract\s*(?:sum|price|value)|lump\s*sum(?:\s*price)?)[^$]{0,80}\$\s?([\d,]+(?:\.\d{2})?)/i); if(m){ $('cSum').value=num(m[1]).toFixed(2); hit('hSum',m[0].slice(0,160)); }
+  m=T.match(/retention[^.]{0,120}?(\d{1,2}(?:\.\d)?)\s*%/i); if(m){ $('cRet').value=m[1]; hit('hRet',m[0].slice(0,160)); }
+  m=T.match(/(?:maximum|limit|cap|up to|not exceed)[^.]{0,80}?(\d{1,2}(?:\.\d)?)\s*%[^.]{0,60}?(?:contract|sub-?contract)/i)||T.match(/(\d{1,2}(?:\.\d)?)\s*%[^.]{0,40}?(?:of the )?(?:contract|sub-?contract) (?:sum|price|value)[^.]{0,40}?(?:retention|retained)/i); if(m){ $('cCap').value=m[1]; hit('hCap',m[0].slice(0,160)); }
+  m=T.match(/(?:claim|claims|payment claim)[^.]{0,120}?(?:on or before|by|on) the\s*(\d{1,2})(?:st|nd|rd|th)?\s*(?:day )?(?:of (?:each|every|the) (?:calendar )?month)/i)||T.match(/(\d{1,2})(?:st|nd|rd|th)\s*(?:day )?of (?:each|every|the) (?:calendar )?month[^.]{0,80}?claim/i); if(m){ $('cDay').value=m[1]; hit('hDay',m[0].slice(0,160)); } else if(/last (?:business |working )?day of (?:each|every|the) month[^.]{0,60}claim|claim[^.]{0,80}last (?:business |working )?day of (?:each|every|the) month/i.test(T)){ $('cDay').value=31; hit('hDay','last day of the month'); }
+  m=T.match(/(\d{1,3})\s*(?:business |calendar )?days?[^.]{0,80}?(?:after|from|of)[^.]{0,40}?(?:payment claim|claim|invoice|end of month)/i)||T.match(/(?:pay|payment)[^.]{0,80}?within\s*(\d{1,3})\s*(?:business |calendar )?days/i); if(m){ $('cTerms').value=m[1]; hit('hTerms',m[0].slice(0,160)); }
+  m=T.match(/defects? (?:liability|rectification)(?: period)?[^.]{0,80}?(\d{1,3})\s*(weeks?|months?|days?)/i); if(m){ let w=+m[1]; if(/month/i.test(m[2])) w=Math.round(w*52/12); if(/day/i.test(m[2])) w=Math.round(w/7); $('cDlp').value=w; hit('hDlp',m[0].slice(0,160)); }
+  if(!$('jRef').value){ m=T.match(/(?:sub-?contract|contract|agreement|order|PO)\s*(?:no\.?|number|#|ref(?:erence)?)[:\s]*([A-Z0-9][A-Z0-9\-\/]{3,})/i); if(m) $('jRef').value=m[1]; }
+  $('cMeta').textContent=`${f.name} · ${pdf.numPages} pages read · check the yellow boxes`; diff(); }catch(e){ $('cMeta').innerHTML=`<span style="color:#b91c1c">${esc(e.message)}</span>`; } }
+function diff(){ const sched=lines.filter(l=>!l.sec&&!l.pc).reduce((a,l)=>a+l.qty*l.rate,0), cs=num($('cSum').value); const el=$('cDiff'); if(sched&&cs&&Math.abs(sched-cs)>1){ el.classList.remove('hidden'); el.textContent=`Schedule total ${money(sched)} differs from contract sum ${money(cs)} by ${money(cs-sched)}. Usual causes: negotiated discount, PC sums, or a later quote revision. Claims are made against the schedule lines — adjust rates/qty above if the contract was let at a different figure.`; } else el.classList.add('hidden'); }
+['cSum'].forEach(id=>$(id).oninput=diff);
+
+// ---------- save
+$('btnSave').onclick=async()=>{ const items=lines.filter(l=>!l.sec); if(!items.length) return msg('Load a quotation first.','err'); $('btnSave').disabled=true; msg('Saving…'); try{
+  let jobId=$('job').value, job=jobs.find(x=>x.id===jobId);
+  let clientId=job?.client_id||null; const cName=$('jClient').value.trim(); if(cName){ const c=clients.find(x=>x.name.toLowerCase()===cName.toLowerCase()); if(c) clientId=c.id; else { const {data,error}=await sb.from('clients').insert({org_id:prof.org_id,name:cName}).select().single(); if(error) throw error; clients.push(data); clientId=data.id; } }
+  const terms={ref:$('jRef').value.trim()||null,site_address:$('jSite').value.trim()||null,retention_pct:num($('cRet').value),retention_cap_pct:num($('cCap').value),dlp_weeks:Math.round(num($('cDlp').value))||null,claim_day:Math.round(num($('cDay').value))||null,client_id:clientId};
+  if(!jobId){ const name=$('jName').value.trim(); if(!name) throw new Error('Give the new job a name.'); const {data,error}=await sb.from('jobs').insert({org_id:prof.org_id,name,status:'Active',...terms}).select().single(); if(error) throw error; jobId=data.id; jobs.push(data); }
+  else { const {error}=await sb.from('jobs').update(terms).eq('id',jobId); if(error) throw error; }
+  const {data:ex}=await sb.from('scope_items').select('id,sort,kind').eq('job_id',jobId); let sort=0;
+  if($('replace').checked&&(ex||[]).length){ if(!confirm(`Delete the ${ex.filter(s=>s.kind==='contract'||!s.kind).length} existing contract lines on this job and replace them? Claims already made against them keep their figures but lose the link.`)) throw new Error('Cancelled.'); const ids=ex.filter(s=>s.kind==='contract'||!s.kind).map(s=>s.id); if(ids.length){ const {error}=await sb.from('scope_items').delete().in('id',ids); if(error) throw error; } }
+  else sort=(ex||[]).reduce((a,s)=>Math.max(a,+s.sort||0),0);
+  const rows=items.map((l,i)=>({org_id:prof.org_id,job_id:jobId,code:(l.code||String(i+1)).replace(/\.$/,''),label:(l.group?l.group+' — ':'')+l.desc.slice(0,80),description:l.desc+(l.pc?' (PC sum)':''),unit:l.unit||null,kind:'contract',qty:l.pc?0:l.qty,rate:l.rate,opening_qty:0,sort:++sort}));
+  for(let i=0;i<rows.length;i+=100){ const {error}=await sb.from('scope_items').insert(rows.slice(i,i+100)); if(error) throw error; }
+  let docNote=''; if(contractFile){ try{ const path=`${jobId}/docs/${Date.now()}_contract.pdf`; const up=await sb.storage.from('site-photos').upload(path,contractFile,{contentType:'application/pdf'}); if(up.error) throw up.error; const {error}=await sb.from('job_docs').insert({org_id:prof.org_id,job_id:jobId,kind:'Contract',title:'Subcontract agreement'+($('jRef').value?' '+$('jRef').value.trim():''),doc_date:new Date().toISOString().slice(0,10),path,mime:'application/pdf',size_kb:Math.round(contractFile.size/1024),note:'Uploaded from Job setup'}); if(error) throw error; docNote=' Contract PDF filed under Documents.'; }catch(e){ docNote=' (Contract PDF not saved: '+e.message+')'; } }
+  msg(`Saved ${rows.length} schedule lines and contract terms to the job.${docNote}`,'ok'); $('btnClaim').href='./claim.html?job='+jobId; $('btnClaim').classList.remove('hidden'); localStorage.setItem('mjgg:job',jobId);
+ }catch(e){ msg(esc(e.message),'err'); } $('btnSave').disabled=false; };
+
+sb.auth.onAuthStateChange((ev)=>{ if(ev==='SIGNED_OUT') show('vLogin'); }); start();
+</script>
+</body>
+</html>
