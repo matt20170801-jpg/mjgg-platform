@@ -283,7 +283,7 @@ function rows(){ const out=[]; let lastGroup=null; scope.forEach(s=>{ const g=(s
   out.push({code:s.code||'',desc:s.description||'',unit:s.unit||'',cq,rate,contract:cq*rate,prev,q,cum,pct:cq?cum/cq:0,prevAmt:prev*rate,amt:q*rate,cumAmt:cum*rate,bal:cq*rate-cum*rate}); }); return out; }
 function meta(){ const t=window.__tot||{}; return {no:$('cNo').value, from:$('cFrom').value, to:$('cTo').value, ret:+$('cRet').value||0, t}; }
 const fname=()=>`${(job.name||'job').replace(/[^\w\- ]+/g,'').slice(0,40)} ${$('cNo').value} payment claim`;
-const money2=n=>Math.round((+n||0)*100)/100;
+const money2=n=>Math.round((+n||0)*100)/100; const fmtD=d=>{ if(!d) return ''; const x=new Date(d); return isNaN(x)?String(d):x.toLocaleDateString('en-AU',{day:'numeric',month:'long',year:'numeric'}); }; const todayD=()=>new Date().toLocaleDateString('en-AU',{day:'numeric',month:'long',year:'numeric'});
 
 // ---------- Excel
 $('btnXlsx').onclick=async()=>{ if(!job) return; const m=meta(), R=rows(), cname=await clientName(), logo=await logoB64();
@@ -294,9 +294,9 @@ $('btnXlsx').onclick=async()=>{ if(!job) return; const m=meta(), R=rows(), cname
   ws.getCell('A4').value='Payment Claim '+m.no; ws.getCell('A4').font={bold:true,size:14};
   ws.getCell('A5').value='Contractor:'; ws.getCell('B5').value=ORG+' · '+ORG_QBCC+' · '+ORG_ADDR;
   ws.getCell('A6').value='Client:'; ws.getCell('B6').value=cname; ws.getCell('A7').value='Project:'; ws.getCell('B7').value=job.name+(job.site_address?' — '+job.site_address:'');
-  ws.getCell('A8').value='Contract ref:'; ws.getCell('B8').value=job.ref||''; ws.getCell('E8').value='Period'; ws.getCell('F8').value=m.from+' to '+m.to;
+  ws.getCell('A8').value='Contract ref:'; ws.getCell('B8').value=job.ref||''; ws.getCell('E8').value='Period'; ws.getCell('F8').value=fmtD(m.from)+' to '+fmtD(m.to);
   ws.getCell('A9').value='Retention %:'; ws.getCell('B9').value=m.ret; ws.getCell('E9').value='Contract sum ex GST'; ws.getCell('F9').value=money2(m.t.tContract); ws.getCell('F9').numFmt='$#,##0.00';
-  ws.getCell('A10').value='Issued: '+new Date().toLocaleDateString('en-AU'); ws.getCell('A10').font={italic:true,color:{argb:'FF6B746F'}};
+  ws.getCell('A10').value='Issued: '+todayD(); ws.getCell('A10').font={italic:true,color:{argb:'FF6B746F'}};
   const H=['Item','Description','Unit','Contract qty','Rate','Contract $','Previous qty','This claim qty','Cum. qty','Cum. %','Previous $','This claim $','Cum. $','Balance $'];
   const hr=ws.getRow(12); hr.values=H; hr.font={bold:true,color:{argb:'FFFFFFFF'}}; hr.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF1F4E3D'}}; hr.alignment={wrapText:true,vertical:'middle'}; hr.height=30;
   let r=13, first=null;
@@ -315,9 +315,9 @@ $('btnXlsx').onclick=async()=>{ if(!job) return; const m=meta(), R=rows(), cname
 // ---------- PDF
 $('btnPdf').onclick=async()=>{ if(!job) return; const m=meta(), R=rows(), cname=await clientName(), logo=await logoB64(); const {jsPDF}=window.jspdf; const doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'}); const W=doc.internal.pageSize.getWidth();
   if(logo) doc.addImage(logo,'PNG',14,10,60,12.7);
-  doc.setFontSize(15); doc.setFont('helvetica','bold'); doc.text('Payment Claim '+m.no,W-14,16,{align:'right'}); doc.setFontSize(9); doc.setFont('helvetica','normal'); doc.text('Issued '+new Date().toLocaleDateString('en-AU'),W-14,21,{align:'right'});
+  doc.setFontSize(15); doc.setFont('helvetica','bold'); doc.text('Payment Claim '+m.no,W-14,16,{align:'right'}); doc.setFontSize(9); doc.setFont('helvetica','normal'); doc.text('Issued '+todayD(),W-14,21,{align:'right'});
   const gst=money2(m.t.tThis-m.t.retention+m.t.gst); doc.setFontSize(11); doc.setFont('helvetica','bold'); doc.text('Amount claimed: $'+fmt(gst)+' inc GST',W-14,27,{align:'right'}); doc.setFont('helvetica','normal'); doc.setFontSize(9);
-  const L=[['Contractor',ORG+' · '+ORG_QBCC],['',ORG_ADDR+' · '+ORG_EMAIL+' · '+ORG_PH],['Client',cname||''],['Project',job.name+(job.site_address?' — '+job.site_address:'')],['Contract ref',(job.ref||'')+'   Contract sum ex GST $'+fmt(m.t.tContract)],['Period',m.from+' to '+m.to+'   Retention '+m.ret+'%']];
+  const L=[['Contractor',ORG+' · '+ORG_QBCC],['',ORG_ADDR+' · '+ORG_EMAIL+' · '+ORG_PH],['Client',cname||''],['Project',job.name+(job.site_address?' — '+job.site_address:'')],['Contract ref',(job.ref||'')+'   Contract sum ex GST $'+fmt(m.t.tContract)],['Period',fmtD(m.from)+' to '+fmtD(m.to)+'   Retention '+m.ret+'%']];
   let y=30; L.forEach(([k,v])=>{ doc.setFont('helvetica','bold'); doc.text(k,14,y); doc.setFont('helvetica','normal'); doc.text(String(v),40,y); y+=4.5; });
   const body=[]; R.forEach(x=>{ if(x.sec){ body.push([{content:x.label,colSpan:11,styles:{fontStyle:'bold',fillColor:[238,243,239],halign:'left'}}]); return; } body.push([x.code,x.desc,x.unit,fq(x.cq),fmt(x.rate),fmt(x.contract),fq(x.prev),fq(x.q),fq(x.cum),Math.round(x.pct*100)+'%',fmt(x.amt),fmt(x.cumAmt)].slice(0,12)); });
   doc.autoTable({startY:y+2,head:[['Item','Description','Unit','Contract qty','Rate','Contract $','Previous qty','This claim qty','Cum. qty','%','This claim $','Cum. $']],body,styles:{fontSize:7.5,cellPadding:1.3},headStyles:{fillColor:[31,78,61]},columnStyles:{0:{cellWidth:12},1:{cellWidth:92},2:{cellWidth:10},3:{halign:'right'},4:{halign:'right'},5:{halign:'right'},6:{halign:'right'},7:{halign:'right'},8:{halign:'right'},9:{halign:'right'},10:{halign:'right'},11:{halign:'right'}},didParseCell:d=>{ if(d.section==='body'&&d.row.raw.length>1&&[3,4,5,6,7,8,9,10,11].includes(d.column.index)) d.cell.styles.halign='right'; }});
