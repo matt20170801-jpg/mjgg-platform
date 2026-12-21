@@ -120,5 +120,17 @@ const show=w=>{ document.getElementById('crew').classList.toggle('hidden',w!=='c
 document.getElementById('tCrew').onclick=()=>show('crew'); document.getElementById('tOwner').onclick=()=>show('owner'); if(location.hash==='#owner') show('owner');
 </script>
 <script>if("serviceWorker" in navigator&&location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
+<nav id="tabbar" aria-label="Main">
+<a href="./field.html"><b>&#9201;</b>Field</a><a href="./photos.html"><b>&#128247;</b>Photos</a><a href="./diary.html"><b>&#128221;</b>Diary</a><a href="./defects.html"><b>&#9888;</b>Defects</a><a href="./hub.html"><b>&#8962;</b>Hub</a>
+</nav>
+<style>
+#tabbar{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;background:#fff;border-top:1px solid #dde3df;padding:6px 0 calc(6px + env(safe-area-inset-bottom))}
+#tabbar a{flex:1;text-align:center;text-decoration:none;color:#6b746f;font-size:11px;line-height:1.1;padding:4px 0;min-height:44px}
+#tabbar a b{display:block;font-size:22px;font-weight:400;margin-bottom:3px}
+#tabbar a.on{color:#1f4e3d;font-weight:700}
+body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+@media print{#tabbar{display:none}body{padding-bottom:0}}
+</style>
+<script>(function(){var p=(location.pathname.split('/').pop()||'index.html');document.querySelectorAll('#tabbar a').forEach(function(a){if(a.getAttribute('href')==='./'+p)a.classList.add('on');});})();</script>
 </body>
 </html>
