@@ -88,6 +88,8 @@
       <button class="btn secondary" id="btnZero">Clear this claim</button>
       <button class="btn" id="btnSave">Save draft</button>
       <button class="btn secondary" id="btnPrint">Print claim pack</button>
+      <button class="btn secondary" id="btnXlsx">Export Excel</button>
+      <button class="btn secondary" id="btnPdf">Export PDF</button>
       <button class="btn secondary" id="btnCover">Cover note</button>
     </div>
     <div id="claimMsg"></div>
@@ -127,6 +129,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>
 const CFG_KEY='mjgg:cfg'; let cfg=null; try{cfg=JSON.parse(localStorage.getItem(CFG_KEY)||'null')}catch(e){}
+if(!cfg||!cfg.url||!cfg.key){ cfg={url:'https://xlmfkmswvwwddtkiuccz.supabase.co',key:'sb_publishable_WY0kc0sjZjKOG8lFdgToxg_46TdAtW5'}; localStorage.setItem(CFG_KEY,JSON.stringify(cfg)); } // built-in publishable key (safe for client apps; RLS protects data)
 if(!cfg||!cfg.url||!cfg.key){ const url=prompt('Supabase Project URL:','https://xlmfkmswvwwddtkiuccz.supabase.co'); const key=url?prompt('anon public key:'):null;
   if(url&&key){cfg={url:url.trim(),key:key.trim()};localStorage.setItem(CFG_KEY,JSON.stringify(cfg));} else { document.body.innerHTML='<main><div class="card">Open the MJGG platform (index.html) on this device first and connect it.</div></main>'; throw new Error('no cfg'); } }
 const sb=supabase.createClient(cfg.url,cfg.key); const $=id=>document.getElementById(id);
@@ -265,5 +268,67 @@ $('btnSave').onclick=async()=>{
 };
 </script>
 <script>if("serviceWorker" in navigator&&location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
+
+<!-- ---------- Excel / PDF export (added 21 Dec 2026) ---------- -->
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+<script>
+(function(){
+const ORG='Match International Pty Ltd T/A MJ GreenGuard Landscaping', ORG_ADDR='5/22 Magnolia Drive, Brookwater QLD 4300', ORG_QBCC='QBCC 15471933', ORG_EMAIL='admin@mjgreenguardlandscaping.com.au', ORG_PH='0404 276 148';
+async function logoB64(){ try{ const r=await fetch('./logo.png'); const b=await r.blob(); return await new Promise(res=>{const fr=new FileReader(); fr.onload=()=>res(fr.result); fr.readAsDataURL(b);}); }catch(e){ return null; } }
+async function clientName(){ if(!job||!job.client_id) return ''; try{ const {data}=await sb.from('clients').select('name').eq('id',job.client_id).single(); return data?data.name:''; }catch(e){ return ''; } }
+function rows(){ const out=[]; let lastGroup=null; scope.forEach(s=>{ const g=(s.code||'').split('-')[0]; if(g!==lastGroup){ out.push({sec:true,label:g+(s.kind&&s.kind!=='contract'?' · '+s.kind:'')}); lastGroup=g; }
+  const prev=prevCum[s.id]||0, q=lines[s.id]||0, cum=prev+q, rate=+s.rate||0, cq=+s.qty||0;
+  out.push({code:s.code||'',desc:s.description||'',unit:s.unit||'',cq,rate,contract:cq*rate,prev,q,cum,pct:cq?cum/cq:0,prevAmt:prev*rate,amt:q*rate,cumAmt:cum*rate,bal:cq*rate-cum*rate}); }); return out; }
+function meta(){ const t=window.__tot||{}; return {no:$('cNo').value, from:$('cFrom').value, to:$('cTo').value, ret:+$('cRet').value||0, t}; }
+const fname=()=>`${(job.name||'job').replace(/[^\w\- ]+/g,'').slice(0,40)} ${$('cNo').value} payment claim`;
+const money2=n=>Math.round((+n||0)*100)/100;
+
+// ---------- Excel
+$('btnXlsx').onclick=async()=>{ if(!job) return; const m=meta(), R=rows(), cname=await clientName(), logo=await logoB64();
+  const wb=new ExcelJS.Workbook(); wb.creator='MJGG platform'; const ws=wb.addWorksheet('Claim '+m.no,{views:[{state:'frozen',ySplit:12}],pageSetup:{orientation:'landscape',fitToWidth:1,fitToHeight:0,paperSize:9}});
+  ws.columns=[{width:8},{width:58},{width:7},{width:12},{width:11},{width:13},{width:12},{width:12},{width:11},{width:8},{width:13},{width:13},{width:13},{width:13}];
+  if(logo){ const id=wb.addImage({base64:logo,extension:'png'}); ws.addImage(id,{tl:{col:0,row:0},ext:{width:320,height:68}}); }
+  ws.getRow(1).height=20; ws.getRow(2).height=20; ws.getRow(3).height=20;
+  ws.getCell('A4').value='Payment Claim '+m.no; ws.getCell('A4').font={bold:true,size:14};
+  ws.getCell('A5').value='Contractor:'; ws.getCell('B5').value=ORG+' · '+ORG_QBCC+' · '+ORG_ADDR;
+  ws.getCell('A6').value='Client:'; ws.getCell('B6').value=cname; ws.getCell('A7').value='Project:'; ws.getCell('B7').value=job.name+(job.site_address?' — '+job.site_address:'');
+  ws.getCell('A8').value='Contract ref:'; ws.getCell('B8').value=job.ref||''; ws.getCell('E8').value='Period'; ws.getCell('F8').value=m.from+' to '+m.to;
+  ws.getCell('A9').value='Retention %:'; ws.getCell('B9').value=m.ret; ws.getCell('E9').value='Contract sum ex GST'; ws.getCell('F9').value=money2(m.t.tContract); ws.getCell('F9').numFmt='$#,##0.00';
+  ws.getCell('A10').value='Issued: '+new Date().toLocaleDateString('en-AU'); ws.getCell('A10').font={italic:true,color:{argb:'FF6B746F'}};
+  const H=['Item','Description','Unit','Contract qty','Rate','Contract $','Previous qty','This claim qty','Cum. qty','Cum. %','Previous $','This claim $','Cum. $','Balance $'];
+  const hr=ws.getRow(12); hr.values=H; hr.font={bold:true,color:{argb:'FFFFFFFF'}}; hr.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF1F4E3D'}}; hr.alignment={wrapText:true,vertical:'middle'}; hr.height=30;
+  let r=13, first=null;
+  R.forEach(x=>{ const row=ws.getRow(r); if(x.sec){ row.getCell(1).value=x.label; row.font={bold:true}; for(let c=1;c<=14;c++) row.getCell(c).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFEEF3EF'}}; r++; return; }
+    if(first===null) first=r; row.values=[x.code,x.desc,x.unit,x.cq,x.rate,{formula:`D${r}*E${r}`},x.prev,x.q,{formula:`G${r}+H${r}`},{formula:`IF(D${r}=0,0,I${r}/D${r})`},{formula:`G${r}*E${r}`},{formula:`H${r}*E${r}`},{formula:`I${r}*E${r}`},{formula:`F${r}-M${r}`}];
+    row.getCell(2).alignment={wrapText:true}; [5,6,11,12,13,14].forEach(c=>row.getCell(c).numFmt='$#,##0.00'); row.getCell(10).numFmt='0%'; row.getCell(4).numFmt='#,##0.00'; row.getCell(8).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFFFF2CC'}}; r++; });
+  const last=r-1, T=r; const tr=ws.getRow(T); tr.getCell(2).value='Contract works total'; tr.font={bold:true};
+  [['F',6],['K',11],['L',12],['M',13],['N',14]].forEach(([col,c])=>{ tr.getCell(c).value={formula:`SUM(${col}${first}:${col}${last})`}; tr.getCell(c).numFmt='$#,##0.00'; }); tr.getCell(10).value={formula:`IF(F${T}=0,0,M${T}/F${T})`}; tr.getCell(10).numFmt='0%';
+  r=T+2; const S=r; const put=(label,f,bold)=>{ ws.getCell(`K${r}`).value=label; if(bold) ws.getCell(`K${r}`).font={bold:true}; ws.getCell(`M${r}`).value=f; ws.getCell(`M${r}`).numFmt='$#,##0.00'; if(bold) ws.getCell(`M${r}`).font={bold:true,size:bold===2?12:11}; r++; };
+  put('Work completed to date (cum.)',{formula:`M${T}`}); put('Less previously claimed',{formula:`-K${T}`}); put('This claim — work (ex GST)',{formula:`L${T}`},1);
+  put(`Retention held this claim (${m.ret}%)`,{formula:`-L${T}*${m.ret}/100`}); put('Net this claim (ex GST)',{formula:`M${S+2}+M${S+3}`},1); put('GST 10%',{formula:`M${S+4}*0.1`}); put('AMOUNT CLAIMED (inc GST)',{formula:`M${S+4}+M${S+5}`},2);
+  r++; ws.getCell(`A${r}`).value='I certify that the work claimed has been carried out in accordance with the Subcontract.'; r+=2; ws.getCell(`A${r}`).value='Signed: ______________________   Matt Tseng, MJ GreenGuard Landscaping        Date: ___________';
+  r+=2; ws.getCell(`A${r}`).value='Yellow = this claim quantity (editable). Formulas recalculate. Variations appear as their own group.'; ws.getCell(`A${r}`).font={italic:true,color:{argb:'FF6B746F'}};
+  const buf=await wb.xlsx.writeBuffer(); dl(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),fname()+'.xlsx'); };
+
+// ---------- PDF
+$('btnPdf').onclick=async()=>{ if(!job) return; const m=meta(), R=rows(), cname=await clientName(), logo=await logoB64(); const {jsPDF}=window.jspdf; const doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'}); const W=doc.internal.pageSize.getWidth();
+  if(logo) doc.addImage(logo,'PNG',14,10,60,12.7);
+  doc.setFontSize(15); doc.setFont('helvetica','bold'); doc.text('Payment Claim '+m.no,W-14,16,{align:'right'}); doc.setFontSize(9); doc.setFont('helvetica','normal'); doc.text('Issued '+new Date().toLocaleDateString('en-AU'),W-14,21,{align:'right'});
+  const gst=money2(m.t.tThis-m.t.retention+m.t.gst); doc.setFontSize(11); doc.setFont('helvetica','bold'); doc.text('Amount claimed: $'+fmt(gst)+' inc GST',W-14,27,{align:'right'}); doc.setFont('helvetica','normal'); doc.setFontSize(9);
+  const L=[['Contractor',ORG+' · '+ORG_QBCC],['',ORG_ADDR+' · '+ORG_EMAIL+' · '+ORG_PH],['Client',cname||''],['Project',job.name+(job.site_address?' — '+job.site_address:'')],['Contract ref',(job.ref||'')+'   Contract sum ex GST $'+fmt(m.t.tContract)],['Period',m.from+' to '+m.to+'   Retention '+m.ret+'%']];
+  let y=30; L.forEach(([k,v])=>{ doc.setFont('helvetica','bold'); doc.text(k,14,y); doc.setFont('helvetica','normal'); doc.text(String(v),40,y); y+=4.5; });
+  const body=[]; R.forEach(x=>{ if(x.sec){ body.push([{content:x.label,colSpan:11,styles:{fontStyle:'bold',fillColor:[238,243,239],halign:'left'}}]); return; } body.push([x.code,x.desc,x.unit,fq(x.cq),fmt(x.rate),fmt(x.contract),fq(x.prev),fq(x.q),fq(x.cum),Math.round(x.pct*100)+'%',fmt(x.amt),fmt(x.cumAmt)].slice(0,12)); });
+  doc.autoTable({startY:y+2,head:[['Item','Description','Unit','Contract qty','Rate','Contract $','Previous qty','This claim qty','Cum. qty','%','This claim $','Cum. $']],body,styles:{fontSize:7.5,cellPadding:1.3},headStyles:{fillColor:[31,78,61]},columnStyles:{0:{cellWidth:12},1:{cellWidth:92},2:{cellWidth:10},3:{halign:'right'},4:{halign:'right'},5:{halign:'right'},6:{halign:'right'},7:{halign:'right'},8:{halign:'right'},9:{halign:'right'},10:{halign:'right'},11:{halign:'right'}},didParseCell:d=>{ if(d.section==='body'&&d.row.raw.length>1&&[3,4,5,6,7,8,9,10,11].includes(d.column.index)) d.cell.styles.halign='right'; }});
+  let y2=doc.lastAutoTable.finalY+6; if(y2>170){ doc.addPage(); y2=20; }
+  const S=[['Contract works + variations',m.t.tContract],['Work completed to date (cum.)',m.t.tCum],['Less previously claimed',-(m.t.tCum-m.t.tThis)],['This claim — work (ex GST)',m.t.tThis],[`Retention held (${m.ret}%)`,-m.t.retention],['Net this claim (ex GST)',m.t.tThis-m.t.retention],['GST 10%',m.t.gst],['AMOUNT CLAIMED (inc GST)',m.t.tThis-m.t.retention+m.t.gst]];
+  doc.autoTable({startY:y2,body:S.map(([k,v])=>[k,'$'+fmt(v)]),theme:'plain',styles:{fontSize:9,cellPadding:1.2},columnStyles:{0:{cellWidth:70},1:{cellWidth:35,halign:'right'}},margin:{left:W-14-105},didParseCell:d=>{ if(d.row.index===S.length-1||d.row.index===5) d.cell.styles.fontStyle='bold'; }});
+  let y3=doc.lastAutoTable.finalY+10; if(y3>185){ doc.addPage(); y3=20; } doc.setFontSize(9); doc.text('I certify that the work claimed has been carried out in accordance with the Subcontract.',14,y3); doc.text('Signed: ______________________   Matt Tseng, MJ GreenGuard Landscaping        Date: ___________',14,y3+10);
+  const n=doc.internal.getNumberOfPages(); for(let i=1;i<=n;i++){ doc.setPage(i); doc.setFontSize(7); doc.setTextColor(120); doc.text(`${job.name} · Payment Claim ${m.no} · page ${i} of ${n}`,14,doc.internal.pageSize.getHeight()-6); doc.setTextColor(0); }
+  doc.save(fname()+'.pdf'); };
+function dl(blob,name){ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},2000); }
+})();
+</script>
 </body>
 </html>
