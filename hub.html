@@ -45,6 +45,7 @@
     <a class="tile" href="./help.html"><b>Help</b><small>how to use the app (crew + owner)</small></a>
     <a class="tile" href="./index.html"><b>Platform</b><small>jobs, scope, costs, timesheets, claims</small></a>
     <div class="grp money">Money</div>
+    <a class="tile money" href="./setup.html"><b>Job setup</b><small>quote + contract → schedule &amp; claim breakdown</small></a>
     <a class="tile money" href="./claim.html"><b>Claims</b><small>build PC claim from site progress</small></a>
     <a class="tile money" href="./statement.html"><b>Statement of account</b><small>what the client owes, print + reminder text</small></a>
     <a class="tile money" href="./payables.html"><b>Payables</b><small>pay run, overdue, remittances</small></a>
@@ -133,5 +134,17 @@ async function start(){ if(booted) return; booted=true; const {data:p}=await sb.
 async function weather(){ try{ const {data:J}=await sb.from('jobs').select('name,site_lat,site_lng,status').eq('status','Active').not('site_lat','is',null); const jobs=(J||[]).filter(j=>!/admin|overhead/i.test(j.name)).slice(0,3); const out=[]; for(const j of jobs){ const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${j.site_lat}&longitude=${j.site_lng}&daily=temperature_2m_max,precipitation_sum,precipitation_probability_max&timezone=Australia%2FBrisbane&forecast_days=3`); const d=(await r.json()).daily; out.push(`<b>${j.name.split(/[—-]/)[0].trim()}</b>: today ${Math.round(d.temperature_2m_max[0])}° ${d.precipitation_probability_max[0]}% rain${d.precipitation_sum[0]>=1?' '+Math.round(d.precipitation_sum[0])+'mm':''} · tomorrow ${Math.round(d.temperature_2m_max[1])}° ${d.precipitation_probability_max[1]}%${d.temperature_2m_max[0]>=35?' 🔥':''}${d.precipitation_sum[0]>=10?' 🌧':''}`); } $('wx').innerHTML=out.join('<br>'); }catch(e){} }
 </script>
 <script>if("serviceWorker" in navigator&&location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
+<nav id="tabbar" aria-label="Main">
+<a href="./field.html"><b>&#9201;</b>Field</a><a href="./photos.html"><b>&#128247;</b>Photos</a><a href="./diary.html"><b>&#128221;</b>Diary</a><a href="./defects.html"><b>&#9888;</b>Defects</a><a href="./hub.html"><b>&#8962;</b>Hub</a>
+</nav>
+<style>
+#tabbar{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;background:#fff;border-top:1px solid #dde3df;padding:6px 0 calc(6px + env(safe-area-inset-bottom))}
+#tabbar a{flex:1;text-align:center;text-decoration:none;color:#6b746f;font-size:11px;line-height:1.1;padding:4px 0;min-height:44px}
+#tabbar a b{display:block;font-size:22px;font-weight:400;margin-bottom:3px}
+#tabbar a.on{color:#1f4e3d;font-weight:700}
+body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+@media print{#tabbar{display:none}body{padding-bottom:0}}
+</style>
+<script>(function(){var p=(location.pathname.split('/').pop()||'index.html');document.querySelectorAll('#tabbar a').forEach(function(a){if(a.getAttribute('href')==='./'+p)a.classList.add('on');});})();</script>
 </body>
 </html>
