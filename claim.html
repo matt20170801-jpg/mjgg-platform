@@ -276,7 +276,7 @@ $('btnSave').onclick=async()=>{
 <script>
 (function(){
 const ORG='Match International Pty Ltd T/A MJ GreenGuard Landscaping', ORG_ADDR='5/22 Magnolia Drive, Brookwater QLD 4300', ORG_QBCC='QBCC 15471933', ORG_EMAIL='admin@mjgreenguardlandscaping.com.au', ORG_PH='0404 276 148';
-async function logoB64(){ try{ const r=await fetch('./logo.png'); const b=await r.blob(); return await new Promise(res=>{const fr=new FileReader(); fr.onload=()=>res(fr.result); fr.readAsDataURL(b);}); }catch(e){ return null; } }
+async function logoB64(){ try{ const img=new Image(); img.src='./logo.png'; await img.decode(); const cv=document.createElement('canvas'); cv.width=img.naturalWidth; cv.height=img.naturalHeight; const cx=cv.getContext('2d'); cx.fillStyle='#fff'; cx.fillRect(0,0,cv.width,cv.height); cx.drawImage(img,0,0); return cv.toDataURL('image/png'); }catch(e){ return null; } }
 async function clientName(){ if(!job||!job.client_id) return ''; try{ const {data}=await sb.from('clients').select('name').eq('id',job.client_id).single(); return data?data.name:''; }catch(e){ return ''; } }
 function rows(){ const out=[]; let lastGroup=null; scope.forEach(s=>{ const g=(s.code||'').split('-')[0]; if(g!==lastGroup){ out.push({sec:true,label:g+(s.kind&&s.kind!=='contract'?' · '+s.kind:'')}); lastGroup=g; }
   const prev=prevCum[s.id]||0, q=lines[s.id]||0, cum=prev+q, rate=+s.rate||0, cq=+s.qty||0;
