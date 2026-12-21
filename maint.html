@@ -50,6 +50,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>
 const CFG_KEY='mjgg:cfg'; let cfg=null; try{cfg=JSON.parse(localStorage.getItem(CFG_KEY)||'null')}catch(e){}
+if(!cfg||!cfg.url||!cfg.key){ cfg={url:'https://xlmfkmswvwwddtkiuccz.supabase.co',key:'sb_publishable_WY0kc0sjZjKOG8lFdgToxg_46TdAtW5'}; localStorage.setItem(CFG_KEY,JSON.stringify(cfg)); } // built-in publishable key (safe for client apps; RLS protects data)
 if(!cfg||!cfg.url||!cfg.key){ const url=prompt('Supabase Project URL:','https://xlmfkmswvwwddtkiuccz.supabase.co'); const key=url?prompt('anon public key:'):null; if(url&&key){cfg={url:url.trim(),key:key.trim()};localStorage.setItem(CFG_KEY,JSON.stringify(cfg));} else { document.body.innerHTML='<main><div class="card">Open the MJGG platform (index.html) on this device first and connect it.</div></main>'; throw new Error('no cfg'); } }
 const sb=supabase.createClient(cfg.url,cfg.key); const $=id=>document.getElementById(id); const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
 const iso=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')}; const today=()=>iso(new Date()); const addDays=(s,n)=>{const d=new Date(s+'T00:00');d.setDate(d.getDate()+n);return iso(d)};
@@ -62,8 +63,8 @@ sb.auth.onAuthStateChange((_e,s)=>{user=s?.user||null; if(user) start(); else sh
 async function start(){ if(booted) return; booted=true; const {data:p}=await sb.from('profiles').select('org_id,full_name,role').eq('id',user.id).maybeSingle(); if(!p){await sb.auth.signOut();show('vLogin');return} prof=p; owner=['owner','admin'].includes(p.role);
   const [{data:j},{data:c}]=await Promise.all([sb.from('jobs').select('id,name,status,maint_start,maint_weeks,maint_freq,maint_scope,pc_date,dlp_weeks,site_address').in('status',['Active','Complete']).order('name'),sb.from('crew_public').select('id,name,active').eq('active',true).order('name')]);
   jobs=(j||[]).filter(x=>!/admin|overhead/i.test(x.name)).sort((a,b)=>(b.maint_start?1:0)-(a.maint_start?1:0)); crew=c||[];
-  $('job').innerHTML=jobs.map(x=>`<option value="${x.id}">${esc(x.name)}${x.maint_start?'':' (no maintenance plan)'}</option>`).join(''); const want=new URLSearchParams(location.search).get('job'); if(want&&jobs.some(x=>x.id===want)) $('job').value=want;
-  $('job').onchange=load; $('vDate').value=today(); $('btnSave').onclick=save;
+  $('job').innerHTML=jobs.map(x=>`<option value="${x.id}">${esc(x.name)}${x.maint_start?'':' (no maintenance plan)'}</option>`).join(''); const want=new URLSearchParams(location.search).get('job')||localStorage.getItem('mjgg:job'); if(want&&jobs.some(x=>x.id===want)) $('job').value=want;
+  $('job').onchange=()=>{localStorage.setItem('mjgg:job',$('job').value);load();}; $('vDate').value=today(); $('btnSave').onclick=save;
   $('crewChips').innerHTML=crew.map(c=>`<span class="chip" data-n="${esc(c.name)}">${esc(c.name)}</span>`).join('')+(prof.full_name&&!crew.some(c=>c.name===prof.full_name)?`<span class="chip" data-n="${esc(prof.full_name)}">${esc(prof.full_name)}</span>`:'');
   $('crewChips').querySelectorAll('.chip').forEach(ch=>ch.onclick=()=>{ ch.classList.toggle('on'); const n=ch.dataset.n; ch.classList.contains('on')?selCrew.add(n):selCrew.delete(n); });
   show('vM'); await load(); }
@@ -97,5 +98,17 @@ function copyReport(){ const S=schedule(cur); const vs=[...visits].sort((a,b)=>a
   navigator.clipboard.writeText(txt).then(()=>{ $('msg').innerHTML='<span class="ok">Report copied — paste into an email to the client.</span>'; }); }
 </script>
 <script>if("serviceWorker" in navigator&&location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
+<nav id="tabbar" aria-label="Main">
+<a href="./field.html"><b>&#9201;</b>Field</a><a href="./photos.html"><b>&#128247;</b>Photos</a><a href="./diary.html"><b>&#128221;</b>Diary</a><a href="./defects.html"><b>&#9888;</b>Defects</a><a href="./hub.html"><b>&#8962;</b>Hub</a>
+</nav>
+<style>
+#tabbar{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;background:#fff;border-top:1px solid #dde3df;padding:6px 0 calc(6px + env(safe-area-inset-bottom))}
+#tabbar a{flex:1;text-align:center;text-decoration:none;color:#6b746f;font-size:11px;line-height:1.1;padding:4px 0;min-height:44px}
+#tabbar a b{display:block;font-size:22px;font-weight:400;margin-bottom:3px}
+#tabbar a.on{color:#1f4e3d;font-weight:700}
+body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+@media print{#tabbar{display:none}body{padding-bottom:0}}
+</style>
+<script>(function(){var p=(location.pathname.split('/').pop()||'index.html');document.querySelectorAll('#tabbar a').forEach(function(a){if(a.getAttribute('href')==='./'+p)a.classList.add('on');});})();</script>
 </body>
 </html>
