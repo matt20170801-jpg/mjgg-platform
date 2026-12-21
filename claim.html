@@ -276,7 +276,7 @@ $('btnSave').onclick=async()=>{
 <script>
 (function(){
 const ORG='Match International Pty Ltd T/A MJ GreenGuard Landscaping', ORG_ADDR='5/22 Magnolia Drive, Brookwater QLD 4300', ORG_QBCC='QBCC 15471933', ORG_EMAIL='admin@mjgreenguardlandscaping.com.au', ORG_PH='0404 276 148';
-async function logoB64(){ try{ const img=new Image(); img.src='./logo.png'; await img.decode(); const cv=document.createElement('canvas'); cv.width=img.naturalWidth; cv.height=img.naturalHeight; const cx=cv.getContext('2d'); cx.fillStyle='#fff'; cx.fillRect(0,0,cv.width,cv.height); cx.drawImage(img,0,0); return cv.toDataURL('image/png'); }catch(e){ return null; } }
+async function logoB64(fmt){ try{ const img=new Image(); img.src='./logo.png'; await img.decode(); const cv=document.createElement('canvas'); cv.width=img.naturalWidth; cv.height=img.naturalHeight; const cx=cv.getContext('2d'); cx.fillStyle='#fff'; cx.fillRect(0,0,cv.width,cv.height); cx.drawImage(img,0,0); return fmt==='jpeg'?cv.toDataURL('image/jpeg',0.95):cv.toDataURL('image/png'); }catch(e){ return null; } }
 async function clientName(){ if(!job||!job.client_id) return ''; try{ const {data}=await sb.from('clients').select('name').eq('id',job.client_id).single(); return data?data.name:''; }catch(e){ return ''; } }
 function rows(){ const out=[]; let lastGroup=null; scope.forEach(s=>{ const g=(s.code||'').split('-')[0]; if(g!==lastGroup){ out.push({sec:true,label:g+(s.kind&&s.kind!=='contract'?' · '+s.kind:'')}); lastGroup=g; }
   const prev=prevCum[s.id]||0, q=lines[s.id]||0, cum=prev+q, rate=+s.rate||0, cq=+s.qty||0;
@@ -313,8 +313,8 @@ $('btnXlsx').onclick=async()=>{ if(!job) return; const m=meta(), R=rows(), cname
   const buf=await wb.xlsx.writeBuffer(); dl(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),fname()+'.xlsx'); };
 
 // ---------- PDF
-$('btnPdf').onclick=async()=>{ if(!job) return; const m=meta(), R=rows(), cname=await clientName(), logo=await logoB64(); const {jsPDF}=window.jspdf; const doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'}); const W=doc.internal.pageSize.getWidth();
-  if(logo) doc.addImage(logo,'PNG',14,10,60,12.7);
+$('btnPdf').onclick=async()=>{ if(!job) return; const m=meta(), R=rows(), cname=await clientName(), logo=await logoB64('jpeg'); const {jsPDF}=window.jspdf; const doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'}); const W=doc.internal.pageSize.getWidth();
+  if(logo) doc.addImage(logo,'JPEG',14,10,60,12.7);
   doc.setFontSize(15); doc.setFont('helvetica','bold'); doc.text('Payment Claim '+m.no,W-14,16,{align:'right'}); doc.setFontSize(9); doc.setFont('helvetica','normal'); doc.text('Issued '+todayD(),W-14,21,{align:'right'});
   const gst=money2(m.t.tThis-m.t.retention+m.t.gst); doc.setFontSize(11); doc.setFont('helvetica','bold'); doc.text('Amount claimed: $'+fmt(gst)+' inc GST',W-14,27,{align:'right'}); doc.setFont('helvetica','normal'); doc.setFontSize(9);
   const L=[['Contractor',ORG+' · '+ORG_QBCC],['',ORG_ADDR+' · '+ORG_EMAIL+' · '+ORG_PH],['Client',cname||''],['Project',job.name+(job.site_address?' — '+job.site_address:'')],['Contract ref',(job.ref||'')+'   Contract sum ex GST $'+fmt(m.t.tContract)],['Period',fmtD(m.from)+' to '+fmtD(m.to)+'   Retention '+m.ret+'%']];
